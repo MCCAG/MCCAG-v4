@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="index, follow">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="keywords" content="Minecraft, 头像, Minecraft 头像生成器, MCCAG, 可爱头像, Minecraft Skin, avatar generator, 皮肤站, MCCAG">
+    <meta name="application-name" content="MCCAG V4.0">
+    <meta name="theme-color" content="#ffffff">
+
+    <meta name="description" content="可爱头像生成器 Minecraft Cute Avatar Generator（MCCAG）支持正版ID、皮肤站和自定义上传，轻松生成个性化Minecraft头像，支持多语言切换和多种下载选项。">
+    <title i18n="title">可爱头像生成器 | Minecraft Cute Avatar Generator</title>
+    <link rel="icon" type="image/png" href="Resources/Logo.png">
+    
+<!-- analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-W8TBN24W92"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-W8TBN24W92');
+    </script>
+    
+<!-- /analytics -->
+    <link rel="stylesheet" href="studio/studio.css">
+    <script type="module" src="studio/app.js"></script>
+</head>
+<body>
+  <header class="header-bar">
+    <div class="brand">
+      <img width="60" height="60" alt="" src="Resources/Logo.png">
+      <h1 i18n="header-title">Minecraft CAG</h1>
+    </div>
+    <nav>
+      <button id="announce" class="icon-button" type="button" aria-haspopup="dialog" aria-controls="alert-dialog" aria-label="公告">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 0a1.75 1.75 0 0 1 1.75 1.75v.7A8 8 0 0 1 20 10.25v2.5c0 1.9.6 3.1 1.95 4.48A1.33 1.33 0 0 1 21 19.5H3a1.33 1.33 0 0 1-.95-2.27C3.4 15.85 4 14.65 4 12.75v-2.5a8 8 0 0 1 6.25-7.8v-.7A1.75 1.75 0 0 1 12 0Z"/>
+          <path d="M9 21a3 3 0 0 0 6 0Z"/>
+        </svg>
+      </button>
+      <div class="language-selector">
+        <button id="language-switch" class="language-selector-label" type="button" aria-label="选择语言">
+          <img class="language-selector-icon" alt="" src="Resources/Icons/Language.svg">
+        </button>
+        <select id="language" aria-label="Language">
+          <option value="zh">汉语</option><option value="en">English</option><option value="jp">日本語</option>
+          <option value="ko">한국어</option><option value="fr">Français</option><option value="de">Deutsch</option>
+        </select>
+      </div>
+    </nav>
+  </header>
+  <main class="workspace">
+    <section class="panel models">
+      <h2 class="title" i18n="model-section-title">选择模型</h2>
+      <div id="models"></div>
+      <div class="mobile-credit">
+        <a target="_blank" rel="noopener" id="credit"><span></span><i data-icon="link"></i></a>
+      </div>
+      <a class="button button-secondary community" href="https://qm.qq.com/q/apvmPE1Wes" rel="noopener" target="_blank" i18n="qq-group">MCCAG 交流群：597688340</a>
+    </section>
+    <section class="panel generate">
+      <div class="switch tab-switcher" id="sources">
+        <button class="tab-switcher-label" data-source="mojang" aria-pressed="true" i18n="tab-mojang">正版 ID</button>
+        <button class="tab-switcher-label" data-source="website" aria-pressed="false" i18n="tab-website">皮肤站</button>
+        <button class="tab-switcher-label" data-source="upload" aria-pressed="false" i18n="tab-upload">上传皮肤</button>
+        <span class="tab-switcher-glider"></span>
+      </div>
+      <div class="generator-content page-track">
+        <div id="active-content" class="tab-panel tab-panel-mojang active" data-page="mojang">
+          <form id="lookup" class="source-form">
+            <input type="text" id="player" class="text-input" autocomplete="off" spellcheck="false" maxlength="48" i18n-placeholder="placeholder-id">
+          </form>
+        </div>
+        <div class="tab-panel tab-panel-website" data-page="website" aria-hidden="true" inert>
+          <form id="websiteLookup" class="source-form form-section">
+            <div class="form-fields">
+              <input type="text" id="webPlayer" class="text-input" autocomplete="off" spellcheck="false" maxlength="48" i18n-placeholder="placeholder-id">
+              <input type="text" id="host" class="text-input" value="littleskin.cn" autocomplete="off" spellcheck="false" i18n-placeholder="placeholder-website">
+            </div>
+          </form>
+        </div>
+        <div class="tab-panel tab-panel-upload" data-page="upload" aria-hidden="true" inert>
+          <form id="uploader" class="source-form">
+            <button type="button" class="file-upload-label" id="uploadButton" i18n="click-upload">点击上传</button>
+            <input id="skinFile" type="file" accept="image/png,.png" hidden>
+          </form>
+        </div>
+      </div>
+      <template id="generatorActions">
+        <div class="action-list actions">
+          <button type="submit" class="button button-primary generate-button" i18n="btn-generate">生成</button>
+          <button type="button" class="button button-secondary" data-edit="style" i18n="btn-edit-generate">编辑生成</button>
+          <button type="button" class="button button-secondary" data-share aria-haspopup="dialog" aria-controls="share-dialog" i18n="share">分享参数</button>
+        </div>
+      </template>
+      <template id="generatorOutput">
+        <div class="preview-area">
+          <div class="canvas-container stage">
+            <canvas class="avatar-preview-canvas preview" width="800" height="800" role="img" aria-label="Avatar"></canvas>
+            <button type="button" class="restore floating" hidden><i data-icon="reset"></i></button>
+            <button type="button" class="play floating" hidden></button>
+            <button type="button" class="expand floating"><i data-icon="expand"></i></button>
+          </div>
+        </div>
+        <div class="action-list downloads">
+          <select class="resolution" aria-label="Size"></select>
+          <select class="format" aria-label="Format" hidden><option>PNG</option><option>GIF</option><option>APNG</option></select>
+          <button type="button" class="button button-secondary save" i18n="download-with-bg">保存图片</button>
+        </div>
+      </template>
+    </section>
+    <section class="panel settings">
+      <div class="editor-header">
+        <div class="switch tab-switcher" id="tabs">
+          <button class="tab-switcher-label" data-tab="style" aria-pressed="true" i18n="btn-edit-generate">编辑生成</button>
+          <button class="tab-switcher-label" data-tab="bg" aria-pressed="false" i18n="btn-edit-background">编辑背景</button>
+          <span class="tab-switcher-glider"></span>
+        </div>
+        <div class="heading">
+          <button id="mini" hidden><canvas width="220" height="220" aria-hidden="true"></canvas></button>
+          <h2 id="activeName">不死图腾</h2>
+          <button id="reset" class="textOnly"><i data-icon="reset"></i><span i18n="reset">重置</span></button>
+        </div>
+      </div>
+      <div class="editor-content page-track">
+        <div class="settings-body tab-panel active" data-editor="style"><div class="controls" id="controls"></div></div>
+        <div class="settings-body tab-panel" data-editor="bg" aria-hidden="true" inert><div class="controls"></div></div>
+      </div>
+    </section>
+    <section class="donate-section">
+      <a id="sponsor" rel="noopener" target="_blank" href="https://qm.qq.com/q/3Q4agiCu2A">
+        <div class="container">
+          <picture class="advertisement-image">
+            <source media="(min-width: 1580px) and (min-height: 801px)" srcset="Resources/Advertisement/Big.jpg">
+            <img src="Resources/Advertisement/Small.jpg" alt="">
+          </picture>
+          <div class="introduction">
+            <span i18n="click-ad">点击广告</span>
+            <span i18n="maintain-website">维持网站运营</span>
+          </div>
+        </div>
+      </a>
+      <a id="donate" href="https://afdian.com/a/Keishi/" rel="noopener" target="_blank">
+        <div class="container">
+          <div class="donate-us-title">
+            <img src="Resources/Icons/Love.svg" alt="" width="17" height="17">
+            <span i18n="donate-us">捐助我们！</span>
+          </div>
+          <div class="introduction">
+            <span i18n="help-development">助力我们开发</span>
+            <span i18n="perfect-product">更完美的产品</span>
+          </div>
+        </div>
+      </a>
+    </section>
+  </main>
+  <div class="float-tips" id="tips" role="tooltip" hidden></div>
+  <ul class="notification-list" role="status" aria-live="polite" aria-relevant="additions text"></ul>
+  <footer class="footer-bar">
+        <p class="footer-text">
+            <span i18n="production">制作：</span>
+            <a href="https://space.bilibili.com/23785358/" rel="noopener" target="_blank" class="footer-link">Keishi</a>
+            <a href="https://github.com/Lonely-Sails/" rel="noopener" target="_blank" class="footer-link">LonelySail</a> |
+            <a href="https://afdian.com/a/Keishi/" rel="noopener" target="_blank" i18n="donate" class="footer-link">打赏给作者一杯咖啡！</a>
+        </p>
+        <p class="footer-text">
+            <button class="footer-link" type="button" id="about-open" aria-controls="about-dialog" aria-haspopup="dialog" i18n="aboutUs">关于我们</button> |
+            <span i18n="friendly-links">友链：</span>
+            <a href="https://klpbbs.com/" rel="noopener" target="_blank" class="footer-link" i18n="friendly-link-1">苦力怕论坛</a>
+            <a href="https://www.mcnav.net/" rel="noopener" target="_blank" class="footer-link" i18n="friendly-link-2">MC导航网</a> |
+            <span id="visit-counter">
+                <span i18n="total-visits">本站总访问量</span> 
+                <span id="visit-total" class="footer-count">—</span> 
+                <span i18n="times">次</span>
+            </span>
+        </p>
+    </footer>
+    <dialog id="about-dialog" class="alert-dialog" aria-labelledby="about-title">
+      <h2 class="title" id="about-title" tabindex="-1" autofocus i18n="aboutUs">关于我们</h2>
+      <div class="about-tabs" role="tablist" aria-labelledby="about-title">
+        <button type="button" role="tab" aria-controls="about-panel" id="tab-about" data-info="about" aria-selected="true" i18n="aboutProject">关于 MCCAG</button>
+        <button type="button" role="tab" aria-controls="about-panel" id="tab-updates" data-info="updates" tabindex="-1" aria-selected="false" i18n="updates">更新信息</button>
+        <button type="button" role="tab" aria-controls="about-panel" id="tab-privacy" data-info="privacy" tabindex="-1" aria-selected="false" i18n="privacy">隐私政策</button>
+        <button type="button" role="tab" aria-controls="about-panel" id="tab-terms" data-info="terms" tabindex="-1" aria-selected="false" i18n="terms">服务条款</button>
+      </div>
+      <div class="alert-content" id="about-panel" tabindex="0" role="tabpanel" aria-labelledby="tab-about"></div>
+      <form method="dialog" class="alert-footer">
+        <span id="about-version">MCCAG V4.0</span>
+        <button type="submit" class="button button-primary" i18n="btn-confirm">知道了</button>
+      </form>
+    </dialog>
+    <dialog id="alert-dialog" class="alert-dialog" aria-labelledby="announcement-title" aria-describedby="message">
+      <h2 id="announcement-title" class="title" tabindex="-1" autofocus></h2>
+      <div class="alert-content">
+        <div id="message" class="alert-text"></div>
+      </div>
+      <form class="alert-footer" method="dialog">
+        <label class="alert-checkbox">
+          <input type="checkbox" id="dont-show-again">
+          <span i18n="dont-show-again">不再显示</span>
+        </label>
+        <button type="submit" class="button button-primary" id="alert-confirm" i18n="btn-confirm">知道了</button>
+      </form>
+    </dialog>
+    <dialog id="share-dialog" class="alert-dialog" aria-labelledby="share-title">
+      <div class="share-heading">
+        <svg class="share-emblem" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M2 8h2V6h6v2h2V6h6v2h2v8h-2v2h-2v2h-2v2h-2v2h-2v-2H8v-2H6v-2H4v-2H2z"/><path fill="#fff" d="M5 9h4v2H7v3H5z"/><path fill="#ffbf56" d="M24 0h2v4h4v2h-4v4h-2V6h-4V4h4z"/><path fill="#74b9ff" d="M24 17h2v4h4v2h-4v4h-2v-4h-4v-2h4z"/></svg>
+        <h2 id="share-title" tabindex="-1" autofocus></h2>
+        <button type="button" id="share-close" class="icon-button" aria-label="关闭"><i data-icon="close"></i></button>
+      </div>
+      <div class="alert-content share-content">
+        <figure id="share-preview">
+          <div class="share-art">
+            <img alt="" id="saved-image" hidden>
+            <canvas id="share-canvas" width="512" height="512" aria-hidden="true"></canvas>
+            <i class="pixel-glint" aria-hidden="true"></i>
+          </div>
+          <figcaption id="saved-detail"><strong id="share-model"></strong><span id="share-format"></span></figcaption>
+        </figure>
+        <div class="share-info">
+          <section id="after-export" hidden>
+            <p id="download-hint"><span i18n="downloadStart">已触发图片下载，若未下载</span><a id="download-retry" download i18n="downloadRetry">点击此处</a><span i18n="downloadPeriod">。</span><br><span i18n="downloadHint">请在浏览器默认下载位置或下载记录中查看。</span></p>
+          </section>
+          <section id="share-receive">
+            <label for="share-input" i18n="loadFriend">加载好友的参数</label>
+            <textarea id="share-input" class="code-input" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="4096" i18n-placeholder="shareHint"></textarea>
+            <div class="param-buttons">
+              <button type="button" class="button button-secondary" id="share-paste">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M14 5h3a2 2 0 0 1 2 2v2M8 3h6v4H8zM21 13H9m4-4-4 4 4 4"/></svg>
+                <span i18n="pasteParams">粘贴参数</span>
+              </button>
+              <button type="button" class="button button-secondary" id="share-load" i18n="loadParams">加载</button>
+            </div>
+          </section>
+          <div class="share-out">
+            <h3 id="share-invite" i18n="shareInvite">把这个造型分享给朋友</h3>
+            <div class="code-ticket">
+              <span class="share-label" i18n="codeLabel">我的分享码</span>
+              <div id="share-code" dir="ltr" tabindex="0"></div>
+            </div>
+            <p id="share-status" role="status"></p>
+            <div class="share-actions">
+              <button type="button" class="button button-primary" id="share-copy">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1"/></svg>
+                <span i18n="copyParams">复制分享码</span>
+              </button>
+              <button type="button" class="button button-secondary" id="share-native" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-8-7 18-3-7-8-3ZM11 14 21 3"/></svg>
+                <span i18n="shareNow">分享</span>
+              </button>
+            </div>
+          </div>
+          <p class="share-note" i18n="shareNote"></p>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="large">
+      <button id="close" class="floating" aria-label="Close"><i data-icon="close"></i></button>
+      <canvas width="1024" height="1024"></canvas>
+    </dialog>
+</body>
+</html>

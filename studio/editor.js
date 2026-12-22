@@ -1,0 +1,682 @@
+import { menu } from './menus.js'
+import { defaults, backgroundColors, backgroundLimit, backgroundScale, render, paint } from './render.js'
+import { patterns, patternTile } from './patterns.js'
+
+import { spritePoses } from './sprite.js'
+import { moves, stills } from './chibi.js'
+import { presets, joints, setView } from './rig.js'
+import { itemTile, firstItem, lastItem, pageSize } from './items.js'
+import { readPose, writePose } from './rig-params.js'
+import { localFile } from './source.js'
+
+function element(tag, className = '', str = '') {
+  const node = document.createElement(tag)
+  node.className = className
+  node.textContent = str
+  return node
+}
+function button(name, click, active = null) {
+  const b = element('button', '', name)
+  b.type = 'button'
+  b.onclick = click
+  if (active !== null) b.setAttribute('aria-pressed', active)
+  return b
+}
+export function syncRange(input, val) {
+  input.value = val
+  input.style.setProperty('--pc', ((input.value - input.min) / (input.max - input.min)) * 100 + '%')
+  input.parentNode.querySelector('output').textContent = input.value + input.dataset.unit
+}
+export function editor(root, state, t, refresh, notify, keep = false) {
+  const { skin, model, tab } = state,
+    o = state.all[model]
+  const scroller = root.closest('.settings-body')
+  const scroll = keep ? scroller.scrollTop : 0
+  const opened = keep ? [...root.querySelectorAll('details[open]')].map((n) => n.dataset.id) : []
+  const oldGrid = root.querySelector('.sampleGrid.scroll')
+  const offset = keep && oldGrid?.dataset.mode === String(o.animate) ? oldGrid.scrollTop : 0
+  scroller.querySelector('.model-tip-space')?.remove()
+  root.replaceChildren()
+  let parent = root
+  const redraw = () => {
+    refresh()
+    editor(root, state, t, refresh, notify, true)
+  }
+  function field(title) {
+    const wrap = element('div', 'field')
+    if (title) wrap.append(element('div', 'rowHead', title))
+    parent.append(wrap)
+    return wrap
+  }
+  function group(id, callback) {
+    const prev = parent
+    const details = element('details')
+    details.dataset.id = id
+    details.open = opened.includes(id)
+    details.append(element('summary', '', t(id)))
+    parent.append(details)
+    parent = details
+    callback()
+    parent = prev
+  }
+  function pick(title, items, value, onChange, cols = items.length) {
+    const area = field(title)
+    const grid = element('div', 'options')
+    grid.style.setProperty('--cols', cols)
+    for (const [key, name] of items)
+      grid.append(
+        button(
+          name,
+          () => {
+            onChange(key)
+            redraw()
+          },
+          value === key,
+        ),
+      )
+    if (title) area.classList.add('choice-row')
+    area.append(grid)
+    return area
+  }
+  function options(name, values, title = t(name)) {
+    pick(
+      title,
+      values.map((v) => [v, t(v)]),
+      o[name],
+      (v) => (o[name] = v),
+    )
+  }
+  function slider(key, label, min, max, unit = '%', step = 1, ref = o, index = key) {
+    const node = field(label),
+      input = element('input')
+    node.classList.add('dialog-row')
+    input.className = 'range-slider'
+    const value = element('output')
+    node.append(input, value)
+    input.type = 'range'
+    input.min = min
+    input.max = max
+    input.step = step
+    input.dataset.unit = unit
+    input.dataset.key = key
+    input.setAttribute('aria-label', label)
+    syncRange(input, ref[index])
+    input.oninput = () => {
+      ref[index] = Number(input.value)
+      syncRange(input, input.value)
+      refresh(true)
+    }
+    input.onchange = () => refresh()
+  }
+  function toggle(name, label = t(name), rebuild = false) {
+    const outer = element('label', 'toggle', label),
+      input = element('input')
+    input.type = 'checkbox'
+    input.checked = o[name]
+    input.dataset.key = name
+    input.onchange = () => {
+      o[name] = input.checked
+      if (name === 'onlyHead') o.view = (o.view % 3) + (o.onlyHead ? 0 : 3)
+      rebuild ? redraw() : refresh()
+    }
+    outer.append(input)
+    parent.append(outer)
+  }
+  function color(parent, label, value, callback) {
+    const input = element('input')
+    input.type = 'color'
+    input.value = value
+    input.style.backgroundColor = value
+    input.setAttribute('aria-label', label)
+    input.oninput = () => {
+      input.style.backgroundColor = input.value
+      callback(input.value)
+      refresh(true)
+    }
+    input.onchange = redraw
+    parent.append(input)
+  }
+  function select(label, values, names, value, set) {
+    const node = field(label),
+      sel = element('select')
+    values.forEach((value, i) => sel.add(new Option(names[i], value)))
+    sel.value = value
+    sel.setAttribute('aria-label', label)
+    sel.onchange = () => {
+      set(sel.value)
+      redraw()
+    }
+    node.append(sel)
+    menu(sel)
+  }
+  function upload(label, kind, assign) {
+    const node = field(),
+      b = button(label, () => input.click()),
+      input = element('input')
+    b.className = 'drop'
+    input.type = 'file'
+    input.hidden = true
+    input.accept = kind === 'item' ? 'image/png' : 'image/png,image/jpeg,image/webp,image/gif,image/bmp'
+    input.onchange = async () => {
+      if (!input.files.length) return
+      try {
+        const file = await localFile(input.files[0], kind)
+        if (state.all[model] === o) {
+          assign(file)
+          redraw()
+        }
+      } catch (e) {
+        notify(t(e.message) || t('fileError'), true)
+      }
+      input.value = ''
+    }
+    node.append(b, input)
+    return node
+  }
+  function samples(title, ids, names, selected, mutate, isList = false) {
+    const head = element('div', 'rowHead', title)
+    const current = names[ids.indexOf(selected)]
+    if (current) head.append(element('output', '', current))
+    const grid = element('div', 'sampleGrid' + (isList ? ' scroll' : ''))
+    grid.dataset.mode = String(o.animate)
+    parent.append(head, grid)
+    for (const [i, id] of ids.entries()) {
+      const b = button(
+        '',
+        () => {
+          mutate(o, id)
+          state.phase = 0
+          for (const btn of grid.children) btn.setAttribute('aria-pressed', btn === b)
+          head.querySelector('output').textContent = names[i]
+          if (model === 'rig') redraw()
+          else refresh()
+        },
+        id === selected,
+      )
+      const c = element('canvas')
+      c.width = c.height = model === 'rig' ? 144 : 128
+      const preview = { ...o, caption: '', scale: 100, dx: 0, dy: 0, raItem: 'none', laItem: 'none' }
+      mutate(preview, id)
+      paint(
+        c,
+        render(skin, model, preview, c.width, {
+          phase: id === 'turn' ? 0.15 : 0.23,
+          transparent: true,
+          quick: true,
+          thumb: true,
+        }),
+      )
+      b.className = 'sample'
+      b.title = names[i]
+      b.dataset.choice = String(id)
+      b.append(c, element('span', '', names[i]))
+      grid.append(b)
+    }
+    if (isList) {
+      grid.scrollTop = offset
+      const active = grid.querySelector('[aria-pressed=true]')
+      if (!offset && active) {
+        const diff = active.getBoundingClientRect().bottom - grid.getBoundingClientRect().bottom
+        if (diff > 0) grid.scrollTop = diff + 5
+      }
+    }
+  }
+  function scale() {
+    slider('scale', t('dialog-minimal-image-scale'), model === 'rig' ? 30 : 45, model === 'rig' ? 250 : 155)
+  }
+  function shadow() {
+    slider('shadow', t('dialog-minimal-shadow-depth'), 0, 100)
+  }
+  function bodyShading() {
+    pick(
+      t('dialog-side-shadow-rendering'),
+      [
+        [true, t('dialog-side-enable')],
+        [false, t('dialog-side-disable')],
+      ],
+      o.texture,
+      (v) => (o.texture = v),
+    )
+  }
+  function layers() {
+    options('arms', ['auto', 'wide', 'slim'])
+    options('layer', ['raised', 'flat', 'off'])
+    if (!skin.old) toggle('coat')
+  }
+  function stroke() {
+    const area = element('div', 'rowHead', t('border'))
+    color(area, t('ink'), o.ink, (v) => (o.ink = v))
+    parent.append(area)
+    pick(
+      '',
+      [0, 1, 2].map((v) => [v, v + ' px']),
+      o.border,
+      (v) => (o.border = v),
+    )
+  }
+  function swatches(list, current, update, radial = false) {
+    const node = field(t('dialog-minimal-preset-colors')),
+      grid = element('div', 'swatches')
+    node.classList.add('palette-row')
+    for (const val of list) {
+      const b = button(
+        '',
+        () => {
+          update(val)
+          redraw()
+        },
+        val.join() === current.join(),
+      )
+      b.style.background =
+        val.length === 1
+          ? val[0]
+          : radial
+            ? `repeating-conic-gradient(from 11.25deg, ${val[0]} 0 22.5deg, ${val[1]} 22.5deg 45deg)`
+            : 'linear-gradient(to right,' + val.join(',') + ')'
+      b.title = val.join(' / ')
+      b.setAttribute('aria-label', b.title)
+      grid.append(b)
+    }
+    node.append(grid)
+  }
+  function applyBackground(style) {
+    if (o.bgStyle !== style) {
+      o.savedColors ??= {}
+      if (o.bgStyle !== 'pattern') o.savedColors[o.bgStyle] = o.colors
+      if (style !== 'pattern') o.colors = o.savedColors[style] ?? [...backgroundColors[style][0]]
+      o.bgStyle = style
+    }
+    o.image = null
+    if (o.shape === 'clear') o.shape = model === 'sprite' ? 'circle' : 'square'
+    o.bgScale = backgroundScale(o)
+  }
+  function patternPicker() {
+    const grid = element('div', 'patterns')
+    for (const kind of patterns) {
+      const b = button(
+        '',
+        () => {
+          o.pattern = kind
+          redraw()
+        },
+        o.pattern === kind,
+      )
+      const thumb = element('canvas')
+      thumb.width = thumb.height = 64
+      thumb.getContext('2d').drawImage(patternTile(kind), 0, 0)
+      b.append(thumb, element('span', '', t(kind)))
+      grid.append(b)
+    }
+    field().append(grid)
+  }
+  function bg() {
+    const style = o.bgStyle
+    options('shape', ['square', 'circle', 'clear'], t('bg'))
+    if (o.shape !== 'clear') {
+      const styles = ['solid', 'gradient', 'radial', 'pattern']
+      pick(
+        t('bgStyle'),
+        styles.map((k) => [k, t(k)]),
+        o.image ? null : style,
+        (key) => applyBackground(key),
+      ).classList.add('bg-styles')
+      if (!o.image) {
+        if (style === 'pattern') patternPicker()
+        else {
+          swatches(
+            backgroundColors[style],
+            o.colors,
+            (value) => {
+              o.colors = [...value]
+            },
+            style === 'radial',
+          )
+          const line = element('div', 'toggle', t('dialog-minimal-select-color'))
+          const row = element('div', 'inline')
+          o.colors.forEach((v, i) => color(row, t('color') + ' ' + (i + 1), v, (c) => (o.colors[i] = c)))
+          line.append(row)
+          parent.append(line)
+          if (style === 'radial') {
+            slider('count', t('dialog-vintage-background-stripes'), 6, 26, '', 2)
+            slider('vignette', t('dialog-vintage-vignette-depth'), 0, 100)
+          }
+        }
+      }
+      if (o.image || style === 'gradient' || style === 'radial') {
+        slider(o.image ? 'imageAngle' : 'angle', t('dialog-minimal-tilt-angle'), 0, 360, '°')
+      }
+      const max = backgroundLimit(o)
+      o.bgScale = backgroundScale(o)
+      if (max !== null) slider('bgScale', t('bgScale'), 25, max)
+    }
+    upload(t('dialog-minimal-upload-background'), 'bg', (v) => {
+      o.image = v
+      o.imageAngle = 0
+      o.bgScale = 100
+      if (o.shape === 'clear') o.shape = model === 'sprite' ? 'circle' : 'square'
+    })
+    if (o.image && o.shape !== 'clear')
+      parent.append(
+        button(t('remove'), () => {
+          o.image = null
+          redraw()
+        }),
+      )
+  }
+  function framing(body) {
+    pick(
+      t('dialog-minimal-generation-mode'),
+      [
+        [body, t(body === 'full' ? 'avatar-full' : 'avatar-half')],
+        ['head', t('avatar-head')],
+      ],
+      o.type,
+      (v) => (o.type = v),
+    )
+  }
+  function rotations() {
+    group('rotateParts', () => {
+      const axes = [['turnHead', 1]]
+      if (o.type !== 'head') axes.push(['turnLA', 3], ['turnRA', 4])
+      if (model === 'minimal' && o.type === 'full') axes.push(['turnLL', 5], ['turnRL', 6])
+      for (const [key, i] of axes) slider(key, t('jointNames')[i], -180, 180, '°')
+    })
+  }
+  function tools() {
+    const id = state.hand || 'la',
+      key = id + 'Item'
+    const hands = ['la', 'ra']
+    const chooser = pick(
+      '',
+      hands.map((hand, i) => [hand, t('hands')[i]]),
+      id,
+      (v) => {
+        state.hand = v
+        state.itemPage = null
+      },
+    )
+    chooser.classList.add('hand-select')
+    chooser.querySelectorAll('button').forEach((b, i) => {
+      const hand = hands[i],
+        item = o[hand + 'Item']
+      const img = item === 'custom' ? o[hand + 'File'] : itemTile(item)
+      if (!img) return
+      const icon = element('canvas')
+      icon.width = icon.height = 32
+      icon.getContext('2d').drawImage(img, 0, 0, 32, 32)
+      b.prepend(icon)
+      if (typeof item === 'number') b.title = '#' + item
+    })
+    const total = Math.ceil((lastItem - firstItem + 1) / pageSize)
+    let page = state.itemPage ?? (Number.isInteger(o[key]) ? Math.floor((o[key] - firstItem) / pageSize) : 0)
+    const bar = element('div', 'item-nav'),
+      grid = element('div', 'item-grid')
+    const pages = element('div', 'item-pages')
+    function drawPage(next) {
+      page = state.itemPage = (next + total) % total
+      const start = firstItem + page * pageSize
+      const prev = button('‹', () => drawPage(page - 1)),
+        forward = button('›', () => drawPage(page + 1))
+      prev.setAttribute('aria-label', t('prevPage'))
+      forward.setAttribute('aria-label', t('nextPage'))
+      bar.replaceChildren(
+        prev,
+        element(
+          'span',
+          '',
+          page + 1 + ' / ' + total + ' · ' + start + ' – ' + Math.min(start + pageSize - 1, lastItem),
+        ),
+        forward,
+      )
+      grid.replaceChildren()
+      for (let i = start; i < start + pageSize && i <= lastItem; i++) {
+        const tile = itemTile(i)
+        if (!tile) continue
+        const b = button(
+          '',
+          () => {
+            o[key] = i
+            delete o[id + 'File']
+            o[id + 'Visible'] = true
+            redraw()
+          },
+          o[key] === i,
+        )
+        b.title = '#' + i
+        b.setAttribute('aria-label', b.title)
+        const icon = element('canvas')
+        icon.width = icon.height = 32
+        icon.getContext('2d').drawImage(tile, 0, 0)
+        b.append(icon)
+        grid.append(b)
+      }
+      pages.replaceChildren(
+        ...Array.from({ length: total }, (_, i) => button(i + 1, () => drawPage(i), page === i)),
+      )
+    }
+    drawPage(page)
+    parent.append(bar, grid, pages)
+    if (o[key] !== 'none') {
+      toggle(id + 'Visible', t('itemVisible'))
+      toggle(id + 'Grip', t('itemGrip'))
+      slider(id + 'ItemScale', t('itemScale'), 25, 200)
+    }
+    const actions = upload(t('uploadItem'), 'item', (file) => {
+      o[id + 'File'] = file
+      o[key] = 'custom'
+      o[id + 'Visible'] = true
+    })
+    if (o[key] !== 'none') {
+      const clear = button(t('remove'), () => {
+        o[key] = 'none'
+        o[id + 'ItemScale'] = 100
+        delete o[id + 'File']
+        redraw()
+      })
+      clear.className = 'drop'
+      actions.classList.add('item-actions')
+      actions.append(clear)
+    }
+  }
+  function parameters() {
+    const input = element('textarea', 'code-input'),
+      row = element('div', 'param-buttons')
+    input.placeholder = t('poseHint')
+    input.setAttribute('aria-label', t('params'))
+    input.rows = 6
+    input.spellcheck = false
+    input.maxLength = 12000
+    input.value = state.poseDraft || ''
+    input.oninput = () => (state.poseDraft = input.value)
+    const load = button(t('importParams'), () => {
+      try {
+        const next = readPose(input.value)
+        state.all.rig = { ...next, waitText: t('wait') }
+        state.part = 'model'
+        state.itemPage = null
+        redraw()
+        notify(t('loaded'))
+      } catch {
+        notify(t('invalidParams'), true)
+      }
+    })
+    const save = button(t('exportParams'), () => {
+      state.poseDraft = input.value = writePose(o)
+      input.focus()
+      input.select()
+    })
+    load.className = 'button button-primary'
+    save.className = 'button button-secondary'
+    row.append(load, save)
+    parent.append(input, row)
+  }
+  if (tab === 'bg') bg()
+  else if (model === 'minimal') {
+    shadow()
+    scale()
+    pick(
+      t('dialog-minimal-generation-mode'),
+      [
+        ['full', t('avatar-full')],
+        ['big-head', t('avatar-half')],
+        ['head', t('avatar-head')],
+      ],
+      o.type,
+      (v) => {
+        o.type = v
+        o.scale = 100
+      },
+    )
+
+    rotations()
+  } else if (model === 'vintage') {
+    framing('full')
+    slider('border', t('dialog-vintage-border-thickness'), 1, 5, ' px')
+    scale()
+    const line = element('div', 'toggle', t('ink'))
+    color(line, t('ink'), o.color, (v) => (o.color = v))
+    parent.append(line)
+    rotations()
+  } else if (model === 'side') {
+    framing('big-head')
+    toggle('mirror')
+    shadow()
+    scale()
+    bodyShading()
+  } else if (model === 'sprite') {
+    samples(t('pose'), spritePoses, t('spriteNames'), o.pose, (cfg, v) => (cfg.pose = v))
+    options('facing', ['right', 'left'])
+    options('layer', ['raised', 'flat', 'off'])
+    stroke()
+    bodyShading()
+    shadow()
+    scale()
+    options('arms', ['auto', 'wide', 'slim'])
+    if (!skin.old) toggle('coat')
+  } else if (model === 'chibi') {
+    pick(
+      '',
+      [
+        [true, t('animation') + ' · ' + moves.length],
+        [false, t('static') + ' · ' + stills.length],
+      ],
+      o.animate,
+      (v) => {
+        o.animate = v
+        state.phase = 0
+        state.paused = false
+        state.format = v ? 'GIF' : 'PNG'
+      },
+    )
+    const key = o.animate ? 'motion' : 'still'
+    samples(
+      t(o.animate ? 'motion' : 'pose'),
+      o.animate ? moves : stills,
+      t(o.animate ? 'moveNames' : 'stillNames'),
+      o[key],
+      (cfg, v) => (cfg[key] = v),
+      true,
+    )
+    if (o.animate) slider('speed', t('speed'), 0.5, 2, '×', 0.25)
+    const line = field(t('caption')),
+      input = element('input')
+    input.type = 'text'
+    input.placeholder = t('optional')
+    input.value = o.caption
+    input.maxLength = 24
+    input.oninput = () => {
+      o.caption = input.value.trim()
+      refresh()
+    }
+    line.append(input)
+    pick(
+      t('captionPosition'),
+      [
+        [true, t('above')],
+        [false, t('below')],
+      ],
+      o.captionTop,
+      (v) => (o.captionTop = v),
+    )
+    scale()
+    stroke()
+    toggle('floor')
+    layers()
+  } else {
+    samples(
+      t('view'),
+      presets.map((_, i) => i),
+      t('viewNames'),
+      o.view,
+      (cfg, v) => setView(cfg, v),
+    )
+    const zip = button(t('viewsZip'), () => state.saveAll())
+    zip.className = 'textOnly pack'
+    parent.append(zip)
+    parent.append(element('p', 'hint', t('rigHint')))
+    scale()
+    group('joint', () => {
+      toggle('onlyHead', t('avatar-head'), true)
+      const ids = o.onlyHead ? joints.slice(0, 2) : joints
+      if (!ids.includes(state.part)) state.part = 'model'
+      select(t('part'), ids, t('jointNames'), state.part, (v) => (state.part = v))
+      const joint = o[state.part]
+      for (let i = 0; i < 3; i++) slider('axis' + i, 'XYZ'[i], -180, 180, '°', 1, joint, i)
+      if (joint.length > 3) slider('bend', t('bend'), 0, 155, '°', 1, joint, 3)
+      slider('dx', '↔ X', -70, 70)
+      slider('dy', '↕ Y', -70, 70)
+    })
+    group('scene', () => {
+      pick(
+        t('quality'),
+        ['low', 'medium', 'high'].map((key, i) => [i, t(key)]),
+        o.quality,
+        (v) => (o.quality = v),
+      )
+      toggle('shadows')
+      if (!o.onlyHead) toggle('floor', t('floor'), true)
+      slider('ambient', t('ambient'), 0, 130)
+      slider('light', t('light'), 0, 130)
+      for (const key of ['lightColor', ...(o.floor && !o.onlyHead ? ['floorColor'] : [])]) {
+        const line = element('div', 'toggle', t(key))
+        color(line, t(key), o[key], (v) => (o[key] = v))
+        parent.append(line)
+      }
+      slider('sun', t('sun'), -180, 180, '°')
+      slider('elevation', t('elevation'), -90, 90, '°')
+    })
+    if (!o.onlyHead) group('tools', tools)
+    layers()
+    toggle('voxelLayer')
+    group('params', parameters)
+  }
+  const other = { minimal: 'chibi', vintage: 'sprite', side: 'rig' }[model]
+  if (tab === 'style' && other) {
+    const space = element('div', 'model-tip-space')
+    const tip = button('', () => document.querySelector('[data-model="' + other + '"]').click())
+    tip.className = 'model-tip'
+    const scene = element('div', 'tip-figure')
+    const avatar = element('canvas')
+    avatar.width = avatar.height = 152
+    const opts = defaults(other)
+    opts.scale = 100
+    if (other === 'sprite') {
+      opts.pose = 'reach'
+      opts.facing = 'right'
+    }
+    paint(
+      avatar,
+      render(skin, other, opts, 152, { quick: true, phase: 0.18, thumb: true, transparent: true }),
+    )
+    scene.append(avatar)
+    const text = element('span', 'tip-message')
+    text.append(
+      element('span', '', t('modelPrompt')[other]),
+      element('strong', '', t('tryModel').replace('{model}', t('modelNames')[other]) + ' →'),
+    )
+    tip.append(scene, text)
+    space.append(tip)
+    scroller.append(space)
+  }
+  scroller.scrollTop = scroll
+}

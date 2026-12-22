@@ -1,0 +1,259 @@
+import { canvas, pixelContext } from './skin.js'
+import { legacyAvatar, legacyScale, rays } from './legacy.js'
+import { patternTile } from './patterns.js'
+import { sprite } from './sprite.js'
+import { chibi, caption } from './chibi.js'
+import { renderRig, setView } from './rig.js'
+export const models = ['minimal', 'vintage', 'side', 'sprite', 'chibi', 'rig']
+export const colors = [
+  ['#ffcccb'],
+  ['#add8e6'],
+  ['#fefefe'],
+  ['#fde4a7'],
+  ['#bce6db'],
+  ['#c7b7ff'],
+  ['#f1eef9', '#f5ccf6'],
+  ['#a9c9ff', '#ffbbec'],
+  ['#41d8dd', '#5583ee'],
+  ['#ffe792', '#ff8493'],
+  ['#98efd6', '#91bbfc'],
+  ['#454964', '#191b31'],
+]
+const vintageColors = [
+  ['#aed8e6', '#fef9ef'],
+  ['#f7b3c2', '#fef9ef'],
+  ['#fffaec', '#5572fb'],
+  ['#604880', '#cd485c'],
+  ['#447d94', '#a9efcf'],
+]
+const peach = ['#ffc9b9']
+const sunset = ['#fff1c9', '#ffcae0']
+const sky = ['#adcaff', '#ddedff']
+export const backgroundColors = {
+  solid: [
+    ...colors.slice(0, 6),
+    peach,
+    ['#000000'],
+    ['#ff788e'],
+    ['#f6a457'],
+    ['#caeb76'],
+    ['#3fc3b6'],
+    ['#6489e9'],
+    ['#a572ce'],
+    ['#263650'],
+  ],
+  gradient: [
+    ...colors.slice(6),
+    sunset,
+    sky,
+    ['#ff997c', '#c34487'],
+    ['#fff694', '#ffad57'],
+    ['#ddffa7', '#56cca1'],
+    ['#8ae4f4', '#3b77d3'],
+    ['#7373d9', '#d493fa'],
+    ['#344a7c', '#fdac94'],
+    ['#103c50', '#328980'],
+  ],
+  radial: vintageColors,
+}
+export function defaults(model) {
+  const basic = {
+    scale: 100,
+    shadow: 0,
+    arms: 'auto',
+    layer: 'raised',
+    coat: true,
+    shape: 'square',
+    bgScale: 100,
+    pattern: 'grass',
+    count: 16,
+    vignette: 20,
+    angle: 90,
+    imageAngle: 0,
+    colors: [...colors[0]],
+    image: null,
+  }
+  const each = {
+    minimal: { type: 'full', angle: 45, turnHead: 0, turnLA: 0, turnRA: 0, turnLL: 0, turnRL: 0 },
+    vintage: {
+      type: 'full',
+      turnHead: 0,
+      turnLA: 0,
+      turnRA: 0,
+      border: 2,
+      scale: 90,
+      color: '#171727',
+      angle: 0,
+      colors: [...vintageColors[0]],
+    },
+    side: { type: 'big-head', mirror: false, texture: true, shadow: 10, colors: [...colors[7]] },
+    sprite: {
+      scale: 80,
+      pose: 'stand',
+      facing: 'right',
+      shape: 'circle',
+      shadow: 100,
+      texture: true,
+      border: 1,
+      ink: '#181826',
+      colors: [...peach],
+    },
+    chibi: {
+      scale: 90,
+      motion: 'wave',
+      still: 'stand',
+      speed: 1,
+      animate: true,
+      border: 1,
+      ink: '#38345e',
+      floor: true,
+      caption: '',
+      captionTop: false,
+      waitText: 'Please wait',
+      colors: [...sunset],
+      angle: 120,
+    },
+    rig: setView(
+      {
+        sun: -13,
+        elevation: 42,
+        light: 46,
+        lightColor: '#ffffff',
+        floorColor: '#171f43',
+        raGrip: false,
+        laGrip: false,
+        laItemScale: 100,
+        raItemScale: 100,
+        raVisible: true,
+        laVisible: true,
+        ambient: 67,
+        shadows: true,
+        voxelLayer: false,
+        floor: true,
+        raItem: 'none',
+        laItem: 'none',
+        quality: 1,
+        colors: [...sky],
+        angle: 120,
+      },
+      5,
+    ),
+  }[model]
+  const config = { ...basic, ...each }
+  config.bgStyle = model === 'vintage' ? 'radial' : config.colors.length === 1 ? 'solid' : 'gradient'
+  return config
+}
+// Keep the same zoom limits in the editor, shared parameters and saved files.
+export function backgroundLimit(o) {
+  if (!o.image && o.bgStyle === 'radial') return null
+  return o.shape === 'circle' || (!o.image && o.bgStyle === 'solid') ? 100 : 200
+}
+export function backgroundScale(o) {
+  const max = backgroundLimit(o)
+  return max === null ? 100 : Math.max(25, Math.min(max, o.bgScale))
+}
+function background(g, model, o, n, phase) {
+  if (o.shape === 'clear') return
+  g.save()
+  const zoom = backgroundScale(o) / 100
+  if (zoom !== 1) {
+    g.translate(n / 2, n / 2)
+    g.scale(zoom, zoom)
+    g.translate(-n / 2, -n / 2)
+  }
+  if (zoom < 1 && o.image) {
+    g.beginPath()
+    g.rect(0, 0, n, n)
+    g.clip()
+  }
+  const a = ((o.image ? o.imageAngle : o.angle) * Math.PI) / 180,
+    c = Math.cos(a),
+    s = Math.sin(a)
+  if (o.image) {
+    const { width: w, height: h } = o.image,
+      k = (n * (Math.abs(c) + Math.abs(s))) / Math.min(w, h)
+    g.translate(n / 2, n / 2)
+    g.rotate(a)
+    g.drawImage(o.image, (-w * k) / 2, (-h * k) / 2, w * k, h * k)
+  } else if (o.bgStyle === 'pattern') {
+    g.imageSmoothingEnabled = false
+    g.drawImage(patternTile(o.pattern, model === 'chibi' && o.animate ? phase : 0), 0, 0, n, n)
+  } else if (o.bgStyle === 'radial') {
+    g.drawImage(rays(o), 0, 0, n, n)
+  } else if (o.bgStyle === 'solid') {
+    g.fillStyle = o.colors[0]
+    g.fillRect(0, 0, n, n)
+  } else {
+    const paint = g.createLinearGradient(
+      (n * (1 - c)) / 2,
+      (n * (1 - s)) / 2,
+      (n * (1 + c)) / 2,
+      (n * (1 + s)) / 2,
+    )
+    paint.addColorStop(0, o.colors[0])
+    paint.addColorStop(1, o.colors.at(-1))
+    g.fillStyle = paint
+    g.fillRect(0, 0, n, n)
+  }
+  g.restore()
+}
+export function render(
+  skin,
+  model,
+  o,
+  n,
+  { transparent = false, phase = 0, quick = false, thumb = false } = {},
+) {
+  const out = canvas(n),
+    g = out.getContext('2d')
+  // Clip the entire composition, including shadows, captions and uploaded backgrounds.
+  if (o.shape === 'circle' && !thumb) {
+    g.beginPath()
+    g.arc(n / 2, n / 2, (n / 2) * (backgroundScale(o) / 100), 0, Math.PI * 2)
+    g.clip()
+  }
+  if (!transparent) background(g, model, o, n, phase)
+  const pixel = ['chibi', 'sprite'].includes(model)
+  const parts = models.indexOf(model) > 2 ? skin.parts(o.arms, o.layer, o.coat) : null
+  let avatar,
+    d = n
+  if (model === 'rig') {
+    const factor = quick ? 1 : [0.65, 1, 1.65][o.quality]
+    avatar = renderRig(parts, o, Math.min(3072, Math.ceil(n * factor)), quick)
+  } else if (pixel) {
+    avatar = model === 'sprite' ? sprite(parts, o) : chibi(parts, o, phase, thumb)
+    d = Math.round((n * o.scale) / 100)
+    if (model === 'chibi' && o.caption) d = Math.round(d * 0.83)
+  } else {
+    avatar = legacyScale(legacyAvatar(skin.image, model, o), o)
+  }
+  g.imageSmoothingEnabled = !pixel
+  g.imageSmoothingQuality = 'high'
+  const x = Math.round((n - d) / 2),
+    y = model === 'chibi' && o.caption ? x + (o.captionTop ? 1 : -1) * Math.round(n * 0.074) : x
+  g.drawImage(avatar, x, y, d, d)
+  if (model === 'chibi') {
+    const str = caption(o, phase)
+    if (str) {
+      const span = o.shape === 'circle' ? Math.max(0.1, (0.6 * o.bgScale) / 100) : 0.9
+      const offset = o.shape === 'circle' ? 0.38 * (o.bgScale / 100) : 0.41
+      const textY = n * (0.5 + (o.captionTop ? -offset : offset))
+      const fs = n * 0.091 * (o.shape === 'circle' ? o.bgScale / 100 : 1)
+      g.font = 'bold ' + fs + 'px "Microsoft YaHei",sans-serif'
+      g.textAlign = 'center'
+      g.textBaseline = 'middle'
+      g.lineJoin = 'round'
+      g.strokeStyle = '#fff'
+      g.fillStyle = o.ink
+      g.lineWidth = n * 0.014
+      g.strokeText(str, n * 0.5, textY, n * span)
+      g.fillText(str, n * 0.5, textY, n * span)
+    }
+  }
+  return out
+}
+export function paint(target, source) {
+  const g = pixelContext(target)
+  g.clearRect(0, 0, target.width, target.height)
+  g.drawImage(source, 0, 0, target.width, target.height)
+}

@@ -1,0 +1,770 @@
+import { menu, syncMenu, closeMenu } from './menus.js'
+import { setItems } from './items.js'
+import { sharePanel } from './share-panel.js'
+import { sizes, makeCode } from './share.js'
+import { connectSite } from './site.js'
+import { presets, setView } from './rig.js'
+import { banner } from './banners.js'
+import { readSkin } from './skin.js'
+import { render, paint, models, defaults } from './render.js'
+import { loadImage, lookup, localFile } from './source.js'
+import { editor, syncRange } from './editor.js'
+import { png, gif, saveFile } from './export.js'
+import { duration } from './chibi.js'
+import { apng, viewsZip } from './formats.js'
+
+const $ = (selector) => document.querySelector(selector)
+const $$ = (selector) => [...document.querySelectorAll(selector)]
+const offline = window.MCCAG_OFFLINE
+const site = connectSite(offline)
+const paths = {
+  link: 'M14 4h6v6M20 4l-9 9m-1-8H4v15h15v-6',
+  up: 'M5 16v4h14v-4M12 4v12M7 9l5-5 5 5',
+  expand: 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
+  reset: 'M3 10a9 9 0 1 1 1 7m-1-13v6h6',
+  close: 'M5 5l14 14M5 19 19 5',
+  pause: 'M8 5v14M16 5v14',
+  play: 'M7 4v16l13-8Z',
+}
+function icon(id) {
+  return (
+    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+    paths[id] +
+    '"/></svg>'
+  )
+}
+// Each source keeps its own inputs, preview and actions while the full page is sliding.
+const prepareShare = sharePanel((key) => t(key), applyShare, site.save)
+const pages = $$('.generator-content > .tab-panel')
+const output = (selector) => $('#active-content ' + selector)
+for (const page of pages) {
+  page.querySelector('form').append($('#generatorActions').content.cloneNode(true))
+  page.append($('#generatorOutput').content.cloneNode(true))
+  page.querySelector('.resolution').replaceChildren(...sizes.map((n) => new Option(n + ' px', n)))
+}
+$$('select').forEach(menu)
+$$('[data-icon]').forEach((i) => (i.innerHTML = icon(i.dataset.icon)))
+const references = [
+  ['https://www.bilibili.com/video/BV1rB4y1F7dW/'],
+  [null],
+  ['https://www.youtube.com/watch?v=2_VWUkZH06g'],
+  ['https://sss.1m3.jp/', 'SkinSprite Studio'],
+  ['https://dot-chibiko.chabo.tokyo/', 'Dot Chibiko'],
+  ['https://mcskins.top/avatar-maker', 'MCSkins'],
+]
+const state = {
+  skin: null,
+  source: 'mojang',
+  model: 'minimal',
+  tab: 'style',
+  part: 'model',
+  all: Object.fromEntries(models.map((k) => [k, defaults(k)])),
+  paused: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  phase: 0,
+  format: 'GIF',
+  pngSize: 1024,
+  gifSize: 512,
+}
+const current = () => state.all[state.model]
+const isMotion = () => state.model === 'chibi' && current().animate
+const isAnimation = () => isMotion() && state.format !== 'PNG'
+let words = {},
+  sample,
+  languageSerial = 0,
+  requestId = 0,
+  progressNotice,
+  announcement
+const t = (key) => words[key]
+function storage(key, val) {
+  try {
+    if (val === undefined) return localStorage.getItem(key)
+    if (val === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, val)
+  } catch {}
+}
+// The original MCCAG notice moves in, waits, moves out and collapses its row.
+const noticeMotion = { duration: 700, easing: 'ease-out' }
+const offscreen = (node) => 'translateX(-' + (node.offsetWidth + 40) + 'px)'
+async function dismissNotice(node) {
+  await node.animate([{ transform: 'translateX(0)' }, { transform: offscreen(node) }], noticeMotion).finished
+  node.style.transform = 'translateX(-200%)'
+  await node.animate(
+    [{ maxHeight: node.offsetHeight + 'px' }, { padding: 0, margin: 0, maxHeight: 0 }],
+    noticeMotion,
+  ).finished
+  node.remove()
+}
+function finishProgress() {
+  if (!progressNotice) return
+  dismissNotice(progressNotice)
+  progressNotice = null
+}
+function notify(message, error = false, sticky = false) {
+  const node = (sticky && progressNotice) || document.createElement('li')
+  const content = node.firstElementChild || document.createElement('p')
+  content.textContent = message || t('failed') || '加载失败'
+  node.className = error ? 'error' : 'success'
+  if (node.isConnected) return
+  node.append(content)
+  $('.notification-list').append(node)
+  node.animate([{ transform: offscreen(node) }, { transform: 'translateX(0)' }], noticeMotion)
+  if (sticky) progressNotice = node
+  else setTimeout(() => dismissNotice(node), 8000)
+}
+async function language(lang) {
+  const seq = ++languageSerial
+  const data = offline
+    ? offline.languages[lang]
+    : await (await fetch('Resources/Data/Languages/' + lang + '.json')).json()
+  if (seq !== languageSerial) return
+  words = data
+  document.documentElement.lang = lang === 'jp' ? 'ja' : lang
+  $('#language').value = lang
+  $$('[i18n]').forEach((n) => {
+    const label = t(n.getAttribute('i18n'))
+    if (label) n.textContent = label
+  })
+  $$('[i18n-placeholder]').forEach((n) => {
+    n.placeholder = t(n.getAttribute('i18n-placeholder'))
+    n.setAttribute('aria-label', n.placeholder)
+  })
+  if ($('#uploadButton').title) $('#uploadButton').textContent = $('#uploadButton').title
+  for (const key of ['expand', 'restore']) {
+    $$('.' + key).forEach((b) => {
+      b.title = t(key)
+      b.setAttribute('aria-label', t(key))
+    })
+  }
+  $$('.resolution').forEach((el) => el.setAttribute('aria-label', t('sizeLabel')))
+  $$('.format').forEach((el) => el.setAttribute('aria-label', t('formatLabel')))
+  $('#language').setAttribute('aria-label', t('language-alt'))
+  syncMenu($('#language'))
+  $('#mini').title = t('expand')
+  $('#announce').title = t('news')
+  $('#announce').setAttribute('aria-label', t('news'))
+  $('#language-switch').title = t('language-alt')
+  updateModelCards()
+  for (const o of Object.values(state.all)) o.waitText = t('wait')
+  if (state.skin) rebuild()
+}
+function metadata() {
+  const i = models.indexOf(state.model)
+  const name = t('modelNames')[state.model]
+  $('#activeName').textContent = name
+  $('#mini').setAttribute('aria-label', t('expand') + ' · ' + name)
+  $('#large').setAttribute('aria-label', name)
+  output('.restore').hidden = state.skin === sample
+  output('.preview').setAttribute('aria-label', name)
+  output('.stage').classList.toggle('interactive', state.model === 'rig')
+  const [url] = references[i],
+    credit = $('#credit')
+  if (url) credit.href = url
+  else credit.removeAttribute('href')
+  credit.querySelector('span').textContent = creditLabel(i)
+  credit.dataset.tip = t('float-tips-' + state.model) || creditLabel(i)
+  credit.querySelector('i').hidden = !url
+  $$('[data-model]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.model === state.model))
+  $$('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === state.tab))
+  slideEditor()
+  const motion = isMotion(),
+    gifMode = isAnimation()
+  output('.format').hidden = !motion
+  output('.format').value = motion ? state.format : 'PNG'
+  output('.play').hidden = !motion
+  output('.play').innerHTML = icon(state.paused ? 'play' : 'pause')
+  output('.play').title = t(state.paused ? 'play' : 'pause')
+  const res = output('.resolution')
+  res.value = gifMode ? state.gifSize : state.pngSize
+  syncMenu(res)
+  syncMenu(output('.format'))
+}
+
+function creditLabel(i) {
+  const source = references[i][1]
+  return source
+    ? t('inspired') + (document.documentElement.lang === 'zh' ? '：' : ' · ') + source
+    : t('model-' + models[i] + '-inspiration')
+}
+function updateModelCards() {
+  for (const card of $$('[data-model]')) {
+    card.querySelector('b').textContent = t('modelNames')[card.dataset.model]
+  }
+  $$('.inspiration').forEach((link, i) => {
+    const label = creditLabel(i)
+    const author = references[i][1] || label.split(/[：:]/).pop().trim()
+    const prefix = document.createElement('span')
+    prefix.className = 'credit-prefix'
+    prefix.textContent = label.slice(0, -author.length)
+    link.querySelector('span').replaceChildren(prefix, author)
+    link.classList.toggle('long', author.length > 14)
+    link.dataset.tip = t('float-tips-' + models[i]) || label
+    if (link.href) link.setAttribute('aria-label', label)
+  })
+}
+function thumbnails() {
+  models.forEach((model) => {
+    const item = $('[data-model="' + model + '"]')
+    const art = banner(state.skin, model, state.skin === sample, offline)
+    item.style.setProperty('--art', 'url("' + art + '")')
+  })
+}
+let drawing = 0,
+  fast = false,
+  qualityTimeout
+function draw(quick = false) {
+  if (!state.skin) return
+  const zoomed = $('#large').open,
+    length =
+      state.model === 'rig'
+        ? quick
+          ? 340
+          : zoomed
+            ? 1200
+            : 800
+        : state.model === 'chibi'
+          ? 640
+          : state.model === 'sprite'
+            ? 800
+            : 1000
+  const c = render(state.skin, state.model, current(), length, { phase: state.phase, quick })
+  const target = output('.preview')
+  if (target.width !== length) target.width = target.height = length
+  paint(target, c)
+  if (zoomed) paint($('#large canvas'), c)
+  if (!$('#mini').hidden) paint($('#mini canvas'), c)
+}
+function refresh(quick = false) {
+  fast = quick === true
+  clearTimeout(qualityTimeout)
+  if (fast && state.model === 'rig') qualityTimeout = setTimeout(() => refresh(), 130)
+  if (!drawing)
+    drawing = requestAnimationFrame(() => {
+      drawing = 0
+      draw(fast)
+    })
+}
+function updateControls(quick = false) {
+  if (!quick) metadata()
+  refresh(quick)
+}
+function rebuild() {
+  metadata()
+  editor($('#controls'), state, t, updateControls, notify)
+  refresh()
+}
+function useSkin(skin, identity = null) {
+  state.identity = identity
+  state.skin = skin
+  thumbnails()
+  rebuild()
+}
+function shareSnapshot(options = current()) {
+  const format = isAnimation() ? state.format : 'PNG'
+  return {
+    model: state.model,
+    identity: state.identity,
+    options,
+    format,
+    size: isAnimation() ? state.gifSize : state.pngSize,
+    phase: state.phase,
+  }
+}
+async function applyShare({ model, options, format, size, identity, phase }) {
+  const id = ++requestId
+  const same =
+    identity && state.identity && ['method', 'name', 'host'].every((k) => identity[k] === state.identity[k])
+  closeMenu()
+  busy(false)
+  source(identity?.method || 'mojang')
+  if (identity?.method === 'website') {
+    $('#webPlayer').value = identity.name
+    $('#host').value = identity.host
+  } else $('#player').value = identity?.name || ''
+  state.model = model
+  state.all[model] = { ...options, waitText: t('wait') }
+  state.tab = 'style'
+  state.part = 'model'
+  state.itemPage = null
+  state.poseDraft = ''
+  state.phase = phase
+  if (model === 'chibi') {
+    state.format = options.animate ? format : 'GIF'
+    state.paused = format === 'PNG' || matchMedia('(prefers-reduced-motion: reduce)').matches
+  }
+  state[format === 'PNG' ? 'pngSize' : 'gifSize'] = size
+  if (!identity || same) {
+    useSkin(same ? state.skin : sample, identity)
+    notify(t('loaded'))
+    return
+  }
+  useSkin(sample)
+  busy(true)
+  try {
+    const skin = await lookup(identity.method, identity.name, identity.host, true)
+    if (id !== requestId) return
+    useSkin(skin, identity)
+    notify(t('loaded'))
+  } catch {
+    if (id === requestId) notify(t('fallbackSkin'), true)
+  } finally {
+    if (id === requestId) busy(false)
+  }
+}
+function updateModel(model) {
+  if (state.model === model) return
+  state.model = model
+  state.phase = 0
+  rebuild()
+}
+function slide(track, index) {
+  track.style.setProperty('--page', index)
+  Array.from(track.children).forEach((child, i) => {
+    child.inert = index !== i
+    child.setAttribute('aria-hidden', String(index !== i))
+    child.classList.toggle('active', i === index)
+  })
+}
+function source(method) {
+  if (state.source === method) return
+  closeMenu()
+  const i = pages.findIndex((p) => p.dataset.page === method)
+  state.source = method
+  $$('[data-source]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.source === method))
+  $('#sources').style.setProperty('--active', i)
+  $('#active-content').removeAttribute('id')
+  pages[i].id = 'active-content'
+  slide($('.generator-content'), i)
+  if (state.skin) {
+    metadata()
+    refresh()
+  }
+}
+function slideEditor() {
+  const i = state.tab === 'style' ? 0 : 1
+  $('#tabs').style.setProperty('--active', i)
+  const panel = $('[data-editor="' + state.tab + '"] .controls')
+  if (panel.id === 'controls') return
+  closeMenu()
+  $('#controls').removeAttribute('id')
+  panel.id = 'controls'
+  slide($('.editor-content'), i)
+}
+function edit(tab, shortcut = false) {
+  if (state.tab !== tab) {
+    state.tab = tab
+    rebuild()
+  }
+  if (shortcut) {
+    $('#controls').closest('.settings-body').scrollTop = 0
+    if (narrow.matches)
+      $('.settings').scrollIntoView({
+        block: 'start',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      })
+    else $('#tabs [aria-pressed=true]').focus({ preventScroll: true })
+  }
+}
+const narrow = matchMedia('(max-width:980px)')
+function attachTip(link) {
+  const tip = $('#tips')
+  const hide = () => (tip.hidden = true)
+  function show(x, y) {
+    if (!link.dataset.tip) return
+    tip.textContent = link.dataset.tip
+    tip.hidden = false
+    tip.style.left =
+      Math.max(6, Math.min(x + 10, document.documentElement.clientWidth - tip.offsetWidth - 8)) + 'px'
+    tip.style.top = Math.max(6, Math.min(y + 10, window.innerHeight - tip.offsetHeight - 8)) + 'px'
+  }
+  function follow(e) {
+    if (e.pointerType === 'touch') {
+      const bounds = link.getBoundingClientRect()
+      show(bounds.left, bounds.top - 56)
+    } else show(e.clientX, e.clientY)
+  }
+  link.onpointerenter = link.onpointermove = link.onpointerdown = follow
+  link.onfocus = () => {
+    if (!link.matches(':focus-visible')) return
+    const bounds = link.getBoundingClientRect()
+    show(bounds.left, bounds.bottom)
+  }
+  link.onblur = link.onpointercancel = link.onpointerleave = link.onclick = hide
+}
+function setupButtons() {
+  attachTip($('#credit'))
+  const container = $('#models')
+  models.forEach((model, i) => {
+    const card = document.createElement('div')
+    card.className = 'model-card'
+    const b = document.createElement('button')
+    b.className = 'model'
+    b.dataset.model = model
+    b.innerHTML = '<span class="thumb" aria-hidden="true"></span><b></b>'
+    b.onclick = () => updateModel(model)
+    const link = document.createElement(references[i][0] ? 'a' : 'span')
+    if (references[i][0]) {
+      link.href = references[i][0]
+      link.target = '_blank'
+      link.rel = 'noopener'
+    }
+    link.className = 'inspiration'
+    link.innerHTML = '<span></span>' + (references[i][0] ? icon('link') : '')
+    attachTip(link)
+    if (!references[i][0]) link.addEventListener('click', b.onclick)
+    card.append(b, link)
+    container.append(card)
+  })
+  updateModelCards()
+  $$('[data-source]').forEach((b) => (b.onclick = () => source(b.dataset.source)))
+  $$('[data-tab]').forEach((b) => (b.onclick = () => edit(b.dataset.tab)))
+  $$('[data-edit]').forEach((b) => (b.onclick = () => edit(b.dataset.edit, true)))
+  $$('[data-share]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        closeMenu()
+        prepareShare({ ...shareSnapshot(), preview: output('.preview') })()
+      }),
+  )
+  $('#reset').onclick = () => {
+    state.itemPage = null
+    state.poseDraft = ''
+    state.all[state.model] = { ...defaults(state.model), waitText: t('wait') }
+    state.part = 'model'
+    state.phase = 0
+    if (state.model === 'chibi') state.format = 'GIF'
+    rebuild()
+  }
+  for (const page of pages) {
+    const el = (key) => page.querySelector('.' + key)
+    el('play').onclick = () => {
+      state.paused = !state.paused
+      metadata()
+    }
+    el('format').onchange = (e) => {
+      state.format = e.target.value
+      metadata()
+    }
+    el('resolution').onchange = (e) => {
+      state[isAnimation() ? 'gifSize' : 'pngSize'] = Number(e.target.value)
+    }
+    el('expand').onclick = () => {
+      $('#large').showModal()
+      refresh()
+    }
+    el('save').onclick = download
+    el('restore').onclick = () => {
+      requestId++
+      busy(false)
+      useSkin(sample)
+    }
+    gestures(el('preview'))
+  }
+  $('#language').onchange = (e) => {
+    storage('language', e.target.value)
+    language(e.target.value).catch(() => notify(t('failed'), true))
+  }
+  $('#close').onclick = () => $('#large').close()
+  $('#large').onclick = (e) => {
+    const d = e.currentTarget
+    if (e.target !== d) return
+    const r = d.getBoundingClientRect()
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close()
+  }
+  const dialog = $('#alert-dialog')
+  $('#announce').onclick = showAnnouncement
+  dialog.oncancel = (e) => e.preventDefault()
+  dialog.querySelector('form').onsubmit = () => {
+    const optOut = $('#dont-show-again')
+    if (optOut.checked) storage('announcement', announcement.stamp)
+    else if (storage('announcement') === announcement.stamp) storage('announcement', null)
+    optOut.checked = false
+    $('#announce').classList.remove('unread')
+  }
+}
+function showAnnouncement() {
+  if (!announcement || $('#alert-dialog').open) return
+  closeMenu()
+  $('#announcement-title').textContent = announcement.title
+  $('#message').textContent = announcement.content.replace(/<\/?br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '')
+  $('#dont-show-again').checked = storage('announcement') === announcement.stamp
+  $('#alert-dialog').showModal()
+}
+function busy(value) {
+  $$('.generate-button').forEach((b) => (b.disabled = value))
+  $$('.stage').forEach((n) => n.classList.toggle('loading', value))
+}
+async function acquire(task, identity = null) {
+  const id = ++requestId
+  busy(true)
+  try {
+    const skin = await task()
+    if (id === requestId) useSkin(skin, identity)
+  } catch (e) {
+    if (id === requestId) notify(t(e.message) || t('network'), true)
+  } finally {
+    if (id === requestId) busy(false)
+  }
+}
+function setupInputs() {
+  for (const page of pages) {
+    page.querySelector('form').onsubmit = (e) => {
+      e.preventDefault()
+      const method = page.dataset.page
+      if (method === 'upload') {
+        if (uploaded) accept(uploaded)
+        else $('#skinFile').click()
+        return
+      }
+      const name = page.querySelector('.text-input').value.trim()
+      const host =
+        method === 'website'
+          ? $('#host')
+              .value.trim()
+              .replace(/^https?:\/\//i, '')
+              .replace(/\/+$/, '')
+          : ''
+      acquire(() => lookup(method, name, host), { method, name, host })
+    }
+  }
+  let uploaded
+  const accept = (file) => {
+    if (!file) return
+    acquire(async () => {
+      const skin = await localFile(file, 'skin')
+      uploaded = file
+      $('#uploadButton').textContent = file.name
+      $('#uploadButton').title = file.name
+      return skin
+    })
+  }
+  $('#uploadButton').onclick = () => $('#skinFile').click()
+  $('#skinFile').onchange = (e) => {
+    accept(e.target.files[0])
+    e.target.value = ''
+  }
+  for (const node of $$('#uploader, .stage')) {
+    node.ondragover = (e) => {
+      e.preventDefault()
+      output('.stage').classList.add('dragging')
+    }
+    node.ondragleave = () => output('.stage').classList.remove('dragging')
+    node.ondrop = (e) => {
+      e.preventDefault()
+      output('.stage').classList.remove('dragging')
+      source('upload')
+      accept(e.dataTransfer.files[0])
+    }
+  }
+}
+function gestures(c) {
+  const points = new Map()
+  const clamp = (n, l, h) => Math.max(l, Math.min(h, n))
+  const wrap = (v) => ((Math.round(v) + 540) % 360) - 180
+  const distance = () => {
+    const [p, q] = [...points.values()]
+    return Math.hypot(p.x - q.x, p.y - q.y)
+  }
+  function update(o) {
+    for (const input of $$('#controls input[type=range]')) {
+      const key = input.dataset.key
+      if (key.startsWith('axis')) {
+        if (state.part === 'model') syncRange(input, o.model[+key.slice(-1)])
+      } else if (['scale', 'dx', 'dy'].includes(key)) syncRange(input, o[key])
+    }
+    refresh(true)
+  }
+  c.onpointerdown = (e) => {
+    if (state.model !== 'rig') return
+    c.setPointerCapture(e.pointerId)
+    points.set(e.pointerId, { x: e.clientX, y: e.clientY })
+  }
+  c.onpointermove = (e) => {
+    if (state.model !== 'rig' || !points.has(e.pointerId)) return
+    const prev = points.get(e.pointerId),
+      dx = e.clientX - prev.x,
+      dy = e.clientY - prev.y,
+      o = current()
+    const dist = points.size > 1 ? distance() : 0
+    points.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (dist > 0) o.scale = clamp(Math.round((o.scale * distance()) / dist), 30, 250)
+    if (e.shiftKey || e.buttons === 2 || points.size > 1) {
+      const k = 100 / c.clientWidth / points.size
+      o.dx = clamp(o.dx + dx * k, -70, 70)
+      o.dy = clamp(o.dy + dy * k, -70, 70)
+    } else {
+      o.model[1] = wrap(o.model[1] + (dx * 180) / c.clientWidth)
+      o.model[0] = wrap(o.model[0] - (dy * 180) / c.clientWidth)
+    }
+    update(o)
+  }
+  c.onlostpointercapture =
+    c.onpointerup =
+    c.onpointercancel =
+      (e) => {
+        if (points.delete(e.pointerId)) refresh()
+      }
+  c.oncontextmenu = (e) => {
+    if (state.model === 'rig') e.preventDefault()
+  }
+  c.addEventListener(
+    'wheel',
+    (e) => {
+      if (state.model !== 'rig') return
+      e.preventDefault()
+      const o = current()
+      o.scale = clamp(o.scale - Math.sign(e.deltaY) * 5, 30, 250)
+      update(o)
+    },
+    { passive: false },
+  )
+}
+let exporting = false
+async function download() {
+  if (exporting || !state.skin) return
+  const o = structuredSettings(current()),
+    skin = state.skin,
+    model = state.model,
+    animated = isAnimation(),
+    transparent = o.shape === 'clear',
+    format = animated ? state.format : 'PNG'
+  exporting = true
+  $$('.downloads button, [data-share]').forEach((b) => (b.disabled = true))
+  try {
+    const showSaved = prepareShare(shareSnapshot(o), true)
+    let blob
+    if (animated) {
+      const label = t('exporting')
+      const encode = format === 'APNG' ? apng : gif
+      blob = await encode(
+        skin,
+        o,
+        state.gifSize,
+        transparent,
+        (v) => notify(label + ' ' + Math.round(v * 100) + '%', false, true),
+        png,
+      )
+    } else blob = await png(render(skin, model, o, state.pngSize, { transparent, phase: state.phase }))
+    const pose =
+      model === 'chibi'
+        ? o.animate
+          ? o.motion
+          : o.still
+        : model === 'sprite'
+          ? o.pose
+          : model === 'rig'
+            ? 'view' + (o.view + 1)
+            : ''
+    const filename = ['MCCAG', model, pose, transparent ? 'transparent' : ''].filter(Boolean).join('-')
+    const downloadName = filename + '.' + format.toLowerCase()
+    saveFile(blob, downloadName)
+    showSaved(blob, downloadName)
+  } catch (e) {
+    console.error(e)
+    notify(t('failed'), true)
+  } finally {
+    finishProgress()
+    exporting = false
+    $$('.downloads button, [data-share]').forEach((b) => (b.disabled = false))
+  }
+}
+state.saveAll = async () => {
+  if (exporting || state.model !== 'rig') return
+  exporting = true
+  $$('.downloads button, [data-share]').forEach((b) => (b.disabled = true))
+  try {
+    const skin = state.skin,
+      o = structuredSettings(current()),
+      n = state.pngSize
+    const snapshot = shareSnapshot(o)
+    const codes = presets.map((_, index) => makeCode({ ...snapshot, options: setView({ ...o }, index) }))
+    const blob = await viewsZip(
+      skin,
+      o,
+      n,
+      (v) => notify(t('exporting') + ' ' + Math.round(v * 6) + ' / 6', false, true),
+      png,
+    )
+    saveFile(blob, 'MCCAG-3D-' + n + 'px.zip')
+    site.save('rig', codes, 'zip')
+  } catch (e) {
+    console.error(e)
+    notify(t('failed'), true)
+  } finally {
+    finishProgress()
+    exporting = false
+    $$('.downloads button, [data-share]').forEach((b) => (b.disabled = false))
+  }
+}
+function structuredSettings(options) {
+  return Object.fromEntries(
+    Object.entries(options).map(([key, v]) => [key, Array.isArray(v) ? v.slice() : v]),
+  )
+}
+function miniPreview() {
+  const node = $('#mini')
+  const mobile = matchMedia('(max-width: 720px)')
+  node.onclick = () =>
+    output('.stage').scrollIntoView({
+      block: 'center',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    })
+  const show = () => {
+    node.hidden = !mobile.matches
+    if (mobile.matches) paint(node.querySelector('canvas'), output('.preview'))
+  }
+  mobile.addEventListener('change', show)
+  show()
+}
+function tick() {
+  let last = performance.now()
+  setInterval(() => {
+    const time = performance.now(),
+      elapsed = Math.min(180, time - last)
+    last = time
+    if (document.hidden || state.paused || !isMotion()) return
+    const o = current()
+    state.phase = (state.phase + (elapsed * o.speed) / duration(o.motion)) % 1
+    refresh()
+  }, 1000 / 20)
+}
+async function init() {
+  const lang = storage('language') || navigator.language.split('-')[0].replace(/^ja$/, 'jp')
+  const supported = [...$('#language').options].map((o) => o.value)
+  const [, im, items] = await Promise.all([
+    language(supported.includes(lang) ? lang : 'zh'),
+    loadImage(offline?.skin || 'Resources/Default.png'),
+    loadImage(offline?.items || 'Resources/Items.png').catch(() => null),
+  ])
+  if (items) setItems(items)
+  sample = readSkin(im)
+  setupButtons()
+  setupInputs()
+  useSkin(sample)
+  miniPreview()
+  tick()
+  site.listen(({ data, version }) => {
+    const next = data.announcement
+    if (!next?.title || !next.content || next.enabled === false) {
+      $('#announce').hidden = true
+      return
+    }
+    $('#announce').hidden = false
+    if (announcement?.stamp === version) return
+    announcement = { ...next, stamp: version }
+    const hidden = storage('announcement')
+    if (hidden === next.date) storage('announcement', version)
+    const unread = hidden !== next.date && hidden !== version
+    $('#announce').classList.toggle('unread', unread)
+    if ($('#alert-dialog').open) {
+      $('#announcement-title').textContent = announcement.title
+      $('#message').textContent = announcement.content
+        .replace(/<\/?br\s*\/?>/gi, '\n')
+        .replace(/<[^>]*>/g, '')
+      $('#dont-show-again').checked = !unread
+    } else if (unread && !$('dialog[open]')) showAnnouncement()
+  })
+}
+init().catch((e) => {
+  console.error(e)
+  notify(t('failed') || '请通过 HTTP 访问本站，或直接打开离线版 HTML。', true, true)
+})

@@ -1,0 +1,233 @@
+{
+  "announcement": {
+    "title": "公告",
+    "date": "2026-6-18",
+    "content": "1. 偷偷告诉你，移动端下滑页面还可以选择其他头像样式的模型，快来试试吧!\n2. MCCAG交流群：597688340\n3. 助力MCCAG持续运营，广告位招租请联系QQ：1291596219\n4. Github仓库更新了API使用方法，需要的友友自取喔！喜欢的话不妨点个Star哦～\n5.本网站已续费到2029年7月8日，链接不会挂，欢迎分享给同好!"
+  },
+  "about": {
+    "title": "关于 MCCAG",
+    "version": "V4.0",
+    "sections": [
+      {
+        "heading": "Minecraft Cute Avatar Generator",
+        "text": "MCCAG 是为 Minecraft 玩家制作的头像生成器。输入正版 ID、使用皮肤站或上传 PNG，就能把同一张皮肤做成像素头像、Q版动图或 3D 形象。\n\n第四代提供六种模型。调好姿势、光照和背景后，可以保存图片，也可以把分享码发给朋友，让对方接着编辑。"
+      },
+      {
+        "heading": "GitHub",
+        "links": [
+          {
+            "label": "MCCAG 项目主页",
+            "url": "https://github.com/MCCAG/"
+          },
+          {
+            "label": "第四代前端",
+            "url": "https://github.com/MCCAG/MCCAG-v4"
+          },
+          {
+            "label": "第四代渲染 API",
+            "url": "https://github.com/MCCAG/MCCAG-v4-Api"
+          },
+          {
+            "label": "初代项目",
+            "url": "https://github.com/Natsusomekeishi/MCCAG"
+          },
+          {
+            "label": "第三代前端",
+            "url": "https://github.com/MCCAG/MCCAG-v3"
+          },
+          {
+            "label": "第三代渲染 API",
+            "url": "https://github.com/MCCAG/MCCAG-v3-Api"
+          }
+        ]
+      },
+      {
+        "heading": "团队介绍",
+        "text": "Keishi 发起了 MCCAG 并制作初代版本。Keishi 与 LonelySail 共同参与了第三代网站的开发。感谢为项目提供建议、反馈问题和分享作品的玩家。",
+        "links": [
+          {
+            "label": "Keishi · 哔哩哔哩",
+            "url": "https://space.bilibili.com/23785358/"
+          },
+          {
+            "label": "LonelySail · GitHub",
+            "url": "https://github.com/Lonely-Sails/"
+          }
+        ]
+      },
+      {
+        "heading": "联系方式",
+        "text": "使用交流与问题反馈可加入 QQ 群。广告合作请联系 QQ 1291596219。",
+        "links": [
+          {
+            "label": "MCCAG 交流群 · 597688340",
+            "url": "https://qm.qq.com/q/apvmPE1Wes"
+          },
+          {
+            "label": "hello@keishi.cn",
+            "url": "mailto:hello@keishi.cn"
+          }
+        ]
+      }
+    ]
+  },
+  "updates": {
+    "title": "更新信息",
+    "sections": [
+      {
+        "heading": "V4.0 · 第四代 · 当前版本",
+        "text": "模型增加到六种，新增 Q版 侧身、Q版 GIF 和 3D 自定义。加入坐姿、立体皮肤外层、文字位置、关节旋转、手持物、光照颜色、十二种背景图案和圆形裁切。\n\n新增分享码与参数导入导出。保存后可预览图片、复制分享步骤、调用设备的分享面板或重新下载。页面布局适配桌面、平板和手机。新增站内访问统计、内容同步与广告排期。"
+      },
+      {
+        "heading": "2026.08.25 · 渲染 API",
+        "text": "更新第三代 JavaScript 渲染 API 的使用文档。",
+        "links": [
+          {
+            "label": "GitHub 提交记录",
+            "url": "https://github.com/MCCAG/MCCAG-v3-Api/commit/45726d118659ee017bb2d98aabcb179205726936"
+          }
+        ]
+      },
+      {
+        "heading": "2026.02.08 · 广告展示",
+        "text": "加入广告到期自动切换功能，同日改进了页面交互。",
+        "links": [
+          {
+            "label": "GitHub 提交记录",
+            "url": "https://github.com/MCCAG/MCCAG-v3/commit/ba2d31f3e43fc852bbf2257d2b1e2602c448b495"
+          }
+        ]
+      },
+      {
+        "heading": "2025.10.05 · 站内公告",
+        "text": "加入公告弹窗并优化公告内容的请求方式。",
+        "links": [
+          {
+            "label": "GitHub 提交记录",
+            "url": "https://github.com/MCCAG/MCCAG-v3/commit/d310a8e843fbd467743a92c870881e4475714ac0"
+          }
+        ]
+      },
+      {
+        "heading": "2025.08.16 · API 缓存",
+        "text": "渲染接口增加缓存和访问口令，后续修正缓存启用后的头像生成问题。",
+        "links": [
+          {
+            "label": "GitHub 提交记录",
+            "url": "https://github.com/MCCAG/MCCAG-v3-Api/commit/a89855dd1bf35c22a56d4304773a3846486abc13"
+          }
+        ]
+      },
+      {
+        "heading": "2025.06 · 第三代",
+        "text": "新前端在浏览器内绘制不死图腾、复古风和 2D 侧身三种头像，支持正版 ID、皮肤站与本地上传，完善了移动端布局。",
+        "links": [
+          {
+            "label": "第三代前端",
+            "url": "https://github.com/MCCAG/MCCAG-v3"
+          }
+        ]
+      },
+      {
+        "heading": "2025.06.24 · 第二代代码归档",
+        "text": "第二代的网站前端与 Python 后端分别上传到 MCCAG 组织。",
+        "links": [
+          {
+            "label": "第二代前端",
+            "url": "https://github.com/MCCAG/MCCAG-v2-Website"
+          },
+          {
+            "label": "第二代后端",
+            "url": "https://github.com/MCCAG/MCCAG-v2-Backend"
+          }
+        ]
+      },
+      {
+        "heading": "2024.07.22 · 初代项目",
+        "text": "Keishi 创建初代 MCCAG 项目。初代仓库保留了 V1.3 版本和早期开发说明。",
+        "links": [
+          {
+            "label": "初代项目",
+            "url": "https://github.com/Natsusomekeishi/MCCAG"
+          }
+        ]
+      }
+    ]
+  },
+  "privacy": {
+    "title": "隐私政策",
+    "sections": [
+      {
+        "heading": "谁在处理信息",
+        "text": "MCCAG 团队运营本网站。我们使用必要的网络信息来提供皮肤查询、记录访问次数、了解模型使用情况和排查故障。有关个人信息的问题，请通过下方邮箱联系我们。"
+      },
+      {
+        "heading": "打开网站时",
+        "text": "每次打开或刷新页面，本站服务器记录一次访问，包括打开时间、服务器看到的 IP 地址、随机生成的本次访问编号和停留时长。页面定期上报时长，在切到后台或离开时尝试更新。网络中断或强制关机可能导致时长有偏差。"
+      },
+      {
+        "heading": "保存图片与分享码",
+        "text": "每次点击保存并触发下载，服务器会将时间、所用模型和分享码记入本次访问。重复保存会分别记录。分享码可以还原玩家 ID、皮肤站域名、模型设置及自定义文字，请勿在这些字段填写敏感内容。\n\n本地上传的皮肤、背景、物品图片与生成图片在浏览器中处理，不随统计上传。保存时会尝试把说明与分享码写入剪贴板，只有主动点「粘贴参数」才会请求读取剪贴板。"
+      },
+      {
+        "heading": "皮肤查询与本地缓存",
+        "text": "输入玩家 ID 或加载含 ID 的分享码时，本站代理或浏览器会向 Mojang、Minotar 或所选皮肤站请求相关资料和图片。浏览器会在本地保存语言偏好、公告阅读状态和站点内容缓存。可在浏览器设置中清除。"
+      },
+      {
+        "heading": "Google Analytics",
+        "text": "在线网站还使用 Google Analytics 了解页面访问和使用情况。Google 可能处理浏览器、设备及访问活动有关的信息，使用 Cookie 等技术。其处理方式与本站自有访问统计相互独立。点击外部链接后还需留意对应网站的政策。",
+        "links": [
+          {
+            "label": "Google 如何使用这些信息",
+            "url": "https://policies.google.com/technologies/partner-sites?hl=zh-CN"
+          },
+          {
+            "label": "Google Analytics 停用工具",
+            "url": "https://tools.google.com/dlpage/gaoptout"
+          }
+        ]
+      },
+      {
+        "heading": "保存期限与联系",
+        "text": "本站自有访问明细按北京时间逐月归档，包含 IP、访问时间、停留时长以及保存时的模型与分享码。明细与汇总长期保存，不自动删除。明细不对外提供查询。\n\n如需了解、更正或删除与你有关的记录，请说明大致访问时间和请求事项。请勿发送账号密码。",
+        "links": [
+          {
+            "label": "hello@keishi.cn",
+            "url": "mailto:hello@keishi.cn"
+          }
+        ]
+      }
+    ]
+  },
+  "terms": {
+    "title": "服务条款",
+    "sections": [
+      {
+        "heading": "关于本工具",
+        "text": "MCCAG 用于制作、预览和保存 Minecraft 皮肤头像。使用时请遵守适用的法律法规及素材提供方的使用条件。MCCAG 是独立的玩家项目，与 Mojang 或 Microsoft 没有官方隶属关系。"
+      },
+      {
+        "heading": "素材与作品",
+        "text": "请仅使用你有权使用的皮肤、背景、道具和文字。素材原有权利归相应权利人所有。公开分享或商业使用作品前，请确认所用素材的授权范围。"
+      },
+      {
+        "heading": "合理使用",
+        "text": "请勿冒用他人身份、侵犯他人权益、传播违法内容或干扰服务运行。请勿将皮肤查询接口用作与头像生成无关的代理。"
+      },
+      {
+        "heading": "保存与分享",
+        "text": "分享码可以被持有者读取和修改。分享前请检查玩家 ID、文字和参数。分享码不含本地上传的图片，在线皮肤变化也可能影响复现结果。请自行保存需要长期保留的图片和参数。"
+      },
+      {
+        "heading": "外部服务与反馈",
+        "text": "第三方皮肤站、下载服务、广告与捐助平台由对应提供方运营。网络环境、浏览器权限和第三方服务变化会影响部分功能。如有使用问题、内容异议或侵权反馈，请提供相关页面和说明。",
+        "links": [
+          {
+            "label": "联系 MCCAG 团队",
+            "url": "mailto:hello@keishi.cn"
+          }
+        ]
+      }
+    ]
+  }
+}
