@@ -140,6 +140,8 @@ async function language(lang) {
   $('#language').setAttribute('aria-label', t('language-alt'))
   syncMenu($('#language'))
   $('#mini').title = t('expand')
+  $('#theme-switch').title = t('themeSwitch')
+  $('#theme-switch').setAttribute('aria-label', t('themeSwitch'))
   $('#announce').title = t('news')
   $('#announce').setAttribute('aria-label', t('news'))
   $('#language-switch').title = t('language-alt')
@@ -500,7 +502,11 @@ async function acquire(task, identity = null) {
     const skin = await task()
     if (id === requestId) useSkin(skin, identity)
   } catch (e) {
-    if (id === requestId) notify(t(e.message) || t('network'), true)
+    if (id !== requestId) return
+    if (identity && e.message !== 'missing') {
+      useSkin(sample)
+      notify(t(e.message === 'lookupFailed' ? 'lookupFailed' : 'lookupOffline'), true)
+    } else notify(t(e.message) || t('network'), true)
   } finally {
     if (id === requestId) busy(false)
   }
@@ -573,8 +579,10 @@ function gestures(c) {
     }
     refresh(true)
   }
+  let rotateAfter = 0
   c.onpointerdown = (e) => {
     if (state.model !== 'rig') return
+    if (e.pointerType === 'touch') rotateAfter = points.size ? Infinity : performance.now() + 180
     c.setPointerCapture(e.pointerId)
     points.set(e.pointerId, { x: e.clientX, y: e.clientY })
   }
@@ -592,6 +600,7 @@ function gestures(c) {
       o.dx = clamp(o.dx + dx * k, -70, 70)
       o.dy = clamp(o.dy + dy * k, -70, 70)
     } else {
+      if (e.pointerType === 'touch' && performance.now() < rotateAfter) return
       o.model[1] = wrap(o.model[1] + (dx * 180) / c.clientWidth)
       o.model[0] = wrap(o.model[0] - (dy * 180) / c.clientWidth)
     }
@@ -723,7 +732,7 @@ function tick() {
     last = time
     if (document.hidden || state.paused || !isMotion()) return
     const o = current()
-    state.phase = (state.phase + (elapsed * o.speed) / duration(o.motion)) % 1
+    state.phase = (state.phase + (elapsed * o.speed) / duration(o.motion, o.pixelated)) % 1
     refresh()
   }, 1000 / 20)
 }
@@ -768,3 +777,69 @@ init().catch((e) => {
   console.error(e)
   notify(t('failed') || '请通过 HTTP 访问本站，或直接打开离线版 HTML。', true, true)
 })
+
+// A manual choice lasts until the next local 07:00 / 20:00 boundary or reload.
+function setupTheme() {
+  const root = document.documentElement,
+    button = $('#theme-switch')
+  let period,
+    busy = false
+  function apply(night) {
+    root.dataset.theme = night ? 'night' : 'day'
+    button.setAttribute('aria-pressed', String(night))
+    document.querySelector('meta[name="theme-color"]').content = night ? '#16253c' : '#ffffff'
+  }
+  function clock() {
+    const now = new Date(),
+      h = now.getHours()
+    const boundary = new Date(now)
+    boundary.setHours(h < 7 ? -4 : h < 20 ? 7 : 20, 0, 0, 0)
+    if (period !== +boundary) apply(h < 7 || h >= 20)
+    period = +boundary
+  }
+  clock()
+  setInterval(clock, 30000)
+  document.addEventListener('visibilitychange', clock)
+  button.onclick = async () => {
+    if (busy) return
+    const next = root.dataset.theme !== 'night'
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return apply(next)
+    const box = button.getBoundingClientRect()
+    const x = box.left + box.width / 2,
+      y = box.top + box.height / 2
+    const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)))
+    const circle = (r) => 'circle(' + r + 'px at ' + x + 'px ' + y + 'px)'
+    const timing = { duration: 510, easing: 'cubic-bezier(.2,.65,.25,1)' }
+    busy = true
+    try {
+      if (document.startViewTransition) {
+        const change = document.startViewTransition(() => apply(next))
+        await change.ready
+        root.animate(
+          { clipPath: [circle(0), circle(radius)] },
+          { ...timing, pseudoElement: '::view-transition-new(root)' },
+        )
+        await change.finished
+      } else {
+        // Older engines can still show the circular reveal without duplicating the editor.
+        const veil = document.createElement('div')
+        veil.className = 'theme-veil'
+        veil.style.background = next ? '#0e182b' : '#fff'
+        document.body.append(veil)
+        try {
+          await veil.animate({ clipPath: [circle(0), circle(radius)] }, { ...timing, fill: 'forwards' })
+            .finished
+          apply(next)
+          await veil.animate({ opacity: [1, 0] }, { duration: 140 }).finished
+        } finally {
+          veil.remove()
+        }
+      }
+    } catch {
+      apply(next)
+    } finally {
+      busy = false
+    }
+  }
+}
+setupTheme()

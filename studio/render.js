@@ -2,7 +2,7 @@ import { canvas, pixelContext } from './skin.js'
 import { legacyAvatar, legacyScale, rays } from './legacy.js'
 import { patternTile } from './patterns.js'
 import { sprite } from './sprite.js'
-import { chibi, caption } from './chibi.js'
+import { chibi, caption, snapPhase } from './chibi.js'
 import { renderRig, setView } from './rig.js'
 export const models = ['minimal', 'vintage', 'side', 'sprite', 'chibi', 'rig']
 export const colors = [
@@ -103,6 +103,7 @@ export function defaults(model) {
       motion: 'wave',
       still: 'stand',
       speed: 1,
+      pixelated: true,
       animate: true,
       border: 1,
       ink: '#38345e',
@@ -128,7 +129,7 @@ export function defaults(model) {
         laVisible: true,
         ambient: 67,
         shadows: true,
-        voxelLayer: false,
+        voxelLayer: true,
         floor: true,
         raItem: 'none',
         laItem: 'none',
@@ -212,9 +213,10 @@ export function render(
     g.arc(n / 2, n / 2, (n / 2) * (backgroundScale(o) / 100), 0, Math.PI * 2)
     g.clip()
   }
+  if (model === 'chibi') phase = snapPhase(o, phase)
   if (!transparent) background(g, model, o, n, phase)
   const pixel = ['chibi', 'sprite'].includes(model)
-  const parts = models.indexOf(model) > 2 ? skin.parts(o.arms, o.layer, o.coat) : null
+  const parts = models.indexOf(model) >= 2 ? skin.parts(o.arms, o.layer, o.coat) : null
   let avatar,
     d = n
   if (model === 'rig') {
@@ -225,7 +227,7 @@ export function render(
     d = Math.round((n * o.scale) / 100)
     if (model === 'chibi' && o.caption) d = Math.round(d * 0.83)
   } else {
-    avatar = legacyScale(legacyAvatar(skin.image, model, o), o)
+    avatar = legacyScale(legacyAvatar(skin.image, model, o, parts), o)
   }
   g.imageSmoothingEnabled = !pixel
   g.imageSmoothingQuality = 'high'

@@ -9,7 +9,6 @@ export function sharePanel(t, apply, onSave = () => {}) {
     load = get('share-load'),
     paste = get('share-paste')
   const retry = get('download-retry'),
-    native = get('share-native'),
     canvas = get('share-canvas')
   get('share-close').onclick = () => dialog.close()
   dialog.addEventListener('click', (event) => {
@@ -23,26 +22,6 @@ export function sharePanel(t, apply, onSave = () => {}) {
     )
       dialog.close()
   })
-  // Open the system share sheet only after an explicit press. Never attach source files.
-  function sharingOptions(blob, filename, instructions) {
-    const payload = { title: 'MCCAG', text: instructions }
-    if (blob && typeof File !== 'undefined' && navigator.canShare) {
-      const files = [new File([blob], filename, { type: blob.type })]
-      try {
-        if (navigator.canShare({ ...payload, files })) payload.files = files
-      } catch {}
-    }
-    return payload
-  }
-  native.onclick = async () => {
-    const payload = activeShare.payload,
-      token = ++serial
-    try {
-      await navigator.share(payload)
-    } catch (e) {
-      if (token === serial && dialog.open && e.name !== 'AbortError') report('nativeError', true)
-    }
-  }
   let activeShare,
     url = '',
     timer,
@@ -142,10 +121,7 @@ export function sharePanel(t, apply, onSave = () => {}) {
     const copied = saving ? copy(instructions) : null
     return (blob = null, filename = '') => {
       const token = ++serial
-      const payload = sharingOptions(blob, filename, instructions)
-      activeShare = { code, instructions, payload }
-      native.hidden = typeof navigator.share !== 'function'
-      native.querySelector('span').textContent = t(payload.files ? 'shareImage' : 'shareNow')
+      activeShare = { code, instructions }
       get('share-close').setAttribute('aria-label', t('closePanel'))
       get('share-model').textContent = t('modelNames')[snapshot.model]
       get('share-format').textContent =

@@ -1,6 +1,6 @@
 import { GIFEncoder, quantize, applyPalette } from './gifenc.js'
 import { render } from './render.js'
-import { duration } from './chibi.js'
+import { framePlan } from './chibi.js'
 
 export function png(frame) {
   return new Promise((resolve, reject) =>
@@ -9,10 +9,15 @@ export function png(frame) {
 }
 export async function gif(skin, o, n, transparent, progress = () => {}) {
   const stream = GIFEncoder(),
-    frames = 16
-  const delay = Math.max(20, Math.round(duration(o.motion) / frames / o.speed / 10) * 10)
+    plan = framePlan(o),
+    frames = plan.length
+  let elapsed = 0,
+    encoded = 0
   for (let frame = 0; frame < frames; frame++) {
-    const c = render(skin, 'chibi', o, n, { transparent, phase: frame / frames })
+    elapsed += plan[frame].delay
+    const delay = Math.max(20, Math.round((elapsed - encoded) / 10) * 10)
+    encoded += delay
+    const c = render(skin, 'chibi', o, n, { transparent, phase: plan[frame].phase })
     const { data } = c.getContext('2d').getImageData(0, 0, n, n)
     // Keep a dedicated transparent entry. Opaque black pixels must survive color reduction.
     const alpha = transparent || o.shape !== 'square' || o.bgScale < 100 || o.image

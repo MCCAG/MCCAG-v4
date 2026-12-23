@@ -1,5 +1,5 @@
 {
-  "title": "可爱头像生成器 | Minecraft Cute Avatar Generator",
+  "title": "MCCAG | 可爱头像生成器 | Minecraft Cute Avatar Generator",
   "header-title": "Minecraft CAG",
   "language-alt": "选择语言",
   "model-section-title": "选择模型",
@@ -213,7 +213,6 @@
     "左腿",
     "右腿"
   ],
-  "viewsZip": "打包下载 6 个预设视角 · ZIP",
   "sizeLabel": "导出尺寸",
   "formatLabel": "保存格式",
   "modelNames": {
@@ -291,13 +290,15 @@
   "closePanel": "关闭",
   "loadFriend": "加载好友的参数",
   "shareInvite": "把这个造型分享给朋友",
-  "shareNow": "分享",
-  "shareImage": "分享图片和参数",
-  "nativeError": "此设备无法直接分享，请复制分享码。",
   "tryModel": "试试 {model}",
   "modelPrompt": {
     "chibi": "想看我挥挥手吗？",
     "sprite": "换个角度看我吧！",
     "rig": "坐下来，换个姿势吧！"
-  }
+  },
+  "pixelated": "像素化",
+  "rigTouch": "单指长按拖动旋转，双指捏合缩放，双指拖动平移。",
+  "themeSwitch": "切换日间与夜间模式",
+  "lookupFailed": "未找到该玩家或皮肤，已恢复示例皮肤。",
+  "lookupOffline": "皮肤加载失败，已恢复示例皮肤。请稍后重试。"
 }

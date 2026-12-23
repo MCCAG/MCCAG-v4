@@ -1,5 +1,5 @@
 {
-  "title": "かわいいアバター生成器 | Minecraft Cute Avatar Generator",
+  "title": "MCCAG | 可爱头像生成器 | Minecraft Cute Avatar Generator",
   "header-title": "Minecraft CAG",
   "language-alt": "言語選択",
   "model-section-title": "モデル選択",
@@ -213,7 +213,6 @@
     "左脚",
     "右脚"
   ],
-  "viewsZip": "6つのアングルを一括保存 · ZIP",
   "sizeLabel": "画像サイズ",
   "formatLabel": "形式",
   "modelNames": {
@@ -291,13 +290,15 @@
   "closePanel": "閉じる",
   "loadFriend": "友達の設定を読み込む",
   "shareInvite": "この姿を友達にシェア",
-  "shareNow": "共有",
-  "shareImage": "画像と設定を共有",
-  "nativeError": "共有できません。コードをコピーしてください。",
   "tryModel": "{model} を試す",
   "modelPrompt": {
     "chibi": "手を振ってみようか？",
     "sprite": "横から見てみよう！",
     "rig": "座ってみよう！"
-  }
+  },
+  "pixelated": "ピクセル化",
+  "rigTouch": "長押ししてドラッグで回転、ピンチで拡大縮小、2本指でドラッグして移動。",
+  "themeSwitch": "ライト・ダークモードを切り替え",
+  "lookupFailed": "プレイヤーまたはスキンが見つかりません。サンプルに戻しました。",
+  "lookupOffline": "スキンを読み込めません。サンプルに戻しました。後ほどお試しください。"
 }

@@ -1,5 +1,5 @@
 import { render } from './render.js'
-import { duration } from './chibi.js'
+import { framePlan } from './chibi.js'
 import { setView, presets } from './rig.js'
 
 // PNG chunks and uncompressed ZIP records both use the standard CRC-32 checksum.
@@ -38,13 +38,14 @@ async function bytesOf(frame, encode) {
 }
 // The browser's PNG encoder supplies lossless IDAT data, including its alpha channel.
 export async function apng(skin, o, n, transparent, progress, encode) {
-  const frames = 16,
-    delay = Math.round(duration(o.motion) / frames / o.speed)
+  const plan = framePlan(o),
+    frames = plan.length
   let sequence = 0,
     header
   const output = []
   for (let i = 0; i < frames; i++) {
-    const frame = render(skin, 'chibi', o, n, { transparent, phase: i / frames })
+    const { phase, delay } = plan[i]
+    const frame = render(skin, 'chibi', o, n, { transparent, phase })
     const bytes = await bytesOf(frame, encode)
     const view = new DataView(bytes.buffer)
     const blocks = []

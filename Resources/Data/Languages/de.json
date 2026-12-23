@@ -1,5 +1,5 @@
 {
-  "title": "Niedlicher Avatar-Generator | Minecraft Cute Avatar Generator",
+  "title": "MCCAG | 可爱头像生成器 | Minecraft Cute Avatar Generator",
   "header-title": "Minecraft CAG",
   "language-alt": "Sprache auswählen",
   "model-section-title": "Modell auswählen",
@@ -213,7 +213,6 @@
     "Linkes Bein",
     "Rechtes Bein"
   ],
-  "viewsZip": "Alle 6 Ansichten laden · ZIP",
   "sizeLabel": "Bildgröße",
   "formatLabel": "Format",
   "modelNames": {
@@ -291,13 +290,15 @@
   "closePanel": "Schließen",
   "loadFriend": "Geteilte Einstellungen laden",
   "shareInvite": "Zeig Freunden deinen Look",
-  "shareNow": "Teilen",
-  "shareImage": "Bild und Code teilen",
-  "nativeError": "Teilen nicht möglich. Bitte Code kopieren.",
   "tryModel": "{model} testen",
   "modelPrompt": {
     "chibi": "Soll ich winken?",
     "sprite": "Auch mal von der Seite?",
     "rig": "Ein Bild im Sitzen?"
-  }
+  },
+  "pixelated": "Pixelstil",
+  "rigTouch": "Gedrückt halten und ziehen zum Drehen. Mit zwei Fingern zoomen und verschieben.",
+  "themeSwitch": "Helles oder dunkles Design",
+  "lookupFailed": "Spieler oder Skin nicht gefunden. Der Beispiel-Skin ist wieder aktiv.",
+  "lookupOffline": "Skin konnte nicht geladen werden. Der Beispiel-Skin ist wieder aktiv."
 }

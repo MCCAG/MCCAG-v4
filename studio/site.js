@@ -32,7 +32,7 @@ function information() {
     }
     body.replaceChildren()
     const doc = data[key]
-    byId('about-version').textContent = 'MCCAG ' + (data.about?.version || 'V4.0')
+    byId('about-version').textContent = 'MCCAG ' + (data.about?.version || 'V4.1')
     if (!Array.isArray(doc?.sections)) {
       body.textContent = '…'
       return
@@ -118,7 +118,7 @@ function adDisplay() {
       !/^([a-zA-Z0-9 _.-]|[^\x00-\x7F])+\.(png|jpe?g|webp|gif|avif)$/i.test(file.name)
     )
       return null
-    return serviceRoot + encodeURIComponent(file.name) + '?v=' + encodeURIComponent(file.version)
+    return serviceRoot + 'Ads/' + encodeURIComponent(file.name) + '?v=' + encodeURIComponent(file.version)
   }
   function display() {
     clearTimeout(timer)
@@ -192,7 +192,24 @@ export function connectSite(offline) {
     listener?.(latest)
     return latest
   }
+  let checking = false
+  function updateLink(result) {
+    if (checking) return
+    if (result?.mcgifDue && !document.hidden) {
+      checking = true
+      post('mcgif', {}, false)
+        .then((checked) => {
+          byId('mcgif-link').hidden = !checked.mcgif
+        })
+        .catch(() => {})
+        .finally(() => {
+          checking = false
+        })
+    }
+    if (typeof result?.mcgif === 'boolean') byId('mcgif-link').hidden = !result.mcgif
+  }
   function update(result) {
+    updateLink(result)
     let dirty = false
     for (const key of sections) {
       if (!result.changed?.[key] || !result.versions?.[key]) continue
@@ -258,7 +275,9 @@ export function connectSite(offline) {
         if (navigator.sendBeacon(serviceRoot + '?api=stay', JSON.stringify(payload))) return
       } catch {}
     }
-    post('stay', payload).catch(() => {})
+    post('stay', payload)
+      .then(updateLink)
+      .catch(() => {})
   }
   function save(model, codes, kind = 'image') {
     if (!page?.active) return
@@ -273,7 +292,7 @@ export function connectSite(offline) {
     if (!document.hidden) checkpoint()
   }, 30000)
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) checkpoint(true)
+    checkpoint(document.hidden)
   })
   window.addEventListener('pagehide', () => {
     checkpoint(true)

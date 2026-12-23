@@ -1,3 +1,4 @@
+import { classic, holds, frameIndex } from './chibi-frames.js'
 import { canvas, pixelContext, outline, shade } from './skin.js'
 
 export const stills =
@@ -6,10 +7,26 @@ export const moves =
   'idle walk diagonal crouch run wave shake bow clap nod laugh cry angry shock surprise unsure ok no circle cross jump turn sleep skip leap dance rain apple roll chicken balloon happy sing mine load wait spinLoad spinWait spin'.split(
     ' ',
   )
-export function duration(id) {
+export function duration(id, pixelated = true) {
+  if (!pixelated) return holds[id].reduce((a, b) => a + b, 0)
   if (['run', 'clap', 'laugh', 'dance', 'angry'].includes(id)) return 960
   if (['sleep', 'balloon', 'idle', 'rain', 'load', 'wait', 'spinLoad', 'spinWait'].includes(id)) return 1920
   return 1440
+}
+export function framePlan(o) {
+  const total = duration(o.motion, o.pixelated)
+  const times = o.pixelated === false ? holds[o.motion] : Array(16).fill(total / 16)
+  let elapsed = 0
+  return times.map((ms) => {
+    const phase = elapsed / total
+    elapsed += ms
+    return { phase, delay: Math.round(ms / o.speed) }
+  })
+}
+export function snapPhase(o, phase) {
+  if (!o.animate || o.pixelated !== false) return phase
+  const i = frameIndex(o.motion, phase)
+  return holds[o.motion].slice(0, i).reduce((a, b) => a + b, 0) / duration(o.motion, false)
 }
 const art = {
   heart: ['.rr.rr.', 'rpprppr', 'rwppppr', 'rpppppr', '.rpppr.', '..rpr..', '...r...'],
@@ -387,6 +404,7 @@ function animation(id, phase, animated) {
 }
 
 export function chibi(parts, o, phase = 0, thumb = false) {
+  if (o.pixelated === false) return classic(parts, o, phase, effects, stamp, symbol)
   const id = o.animate ? o.motion : o.still,
     p = animation(id, phase, o.animate)
   if (o.captionTop && !o.caption && ['load', 'wait', 'spinLoad', 'spinWait'].includes(id)) p.y = 5
@@ -494,6 +512,28 @@ export function chibi(parts, o, phase = 0, thumb = false) {
   if (['ok', 'no', 'circle', 'cross'].includes(id))
     symbol(g, id === 'ok' || id === 'circle', id === 'ok' || id === 'no', 0, 7 - rounded(s))
   g.restore()
+  effects(g, id, phase)
+  // Remove subpixel coverage left by rotated canvas edges before outlining the sprite.
+  const pixels = g.getImageData(0, 0, 64, 64)
+  for (let j = 3; j < pixels.data.length; j += 4) pixels.data[j] = pixels.data[j] < 112 ? 0 : 255
+  g.putImageData(pixels, 0, 0)
+  const framed = outline(board, o.border, o.ink, 0, true),
+    out = canvas(64),
+    ctx = pixelContext(out)
+  if (o.floor && !only) {
+    ctx.fillStyle = 'rgba(44,38,84,.19)'
+    for (let dy = -2; dy <= 2; dy++) {
+      const width = rounded((14 - dy * dy) * p.scale)
+      ctx.fillRect(32 - width, id === 'sleep' ? 54 + dy : 57 + dy, width * 2, 1)
+    }
+  }
+  ctx.drawImage(framed, 0, 0)
+  return out
+}
+function effects(g, id, phase) {
+  const rounded = Math.round,
+    c = Math.cos(phase * Math.PI * 2),
+    s = Math.sin(phase * Math.PI * 2)
   // Props, punctuation and particles are drawn on the same pixel grid as the character.
   if (id === 'rain') {
     umbrella(g, 22, 30 + rounded(s))
@@ -544,22 +584,6 @@ export function chibi(parts, o, phase = 0, thumb = false) {
     stamp(g, id === 'sleep' ? 'zz' : 'star', 47, 7 + c * 3, 2)
     stamp(g, id === 'sleep' ? 'zz' : 'star', 41, 16 + c * 3)
   }
-  // Remove subpixel coverage left by rotated canvas edges before outlining the sprite.
-  const pixels = g.getImageData(0, 0, 64, 64)
-  for (let j = 3; j < pixels.data.length; j += 4) pixels.data[j] = pixels.data[j] < 112 ? 0 : 255
-  g.putImageData(pixels, 0, 0)
-  const framed = outline(board, o.border, o.ink, 0, true),
-    out = canvas(64),
-    ctx = pixelContext(out)
-  if (o.floor && !only) {
-    ctx.fillStyle = 'rgba(44,38,84,.19)'
-    for (let dy = -2; dy <= 2; dy++) {
-      const width = rounded((14 - dy * dy) * p.scale)
-      ctx.fillRect(32 - width, id === 'sleep' ? 54 + dy : 57 + dy, width * 2, 1)
-    }
-  }
-  ctx.drawImage(framed, 0, 0)
-  return out
 }
 export function caption(o, phase) {
   const key = o.animate ? o.motion : o.still

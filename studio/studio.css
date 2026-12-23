@@ -21,6 +21,14 @@
 @font-face {
   font-family: Pixel;
   src: url(../Resources/Font.ttf);
+  unicode-range: U+0000-005E, U+0060-10FFFF;
+}
+/* Original U+005F raised by two pixel rows. Independent of the nightly Font.ttf subset. */
+@font-face {
+  font-family: Pixel;
+  unicode-range: U+005F;
+  src: url(data:font/woff;base64,d09GRgABAAAAAAK8AAoAAAAAAxQAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABZAAAAEsAAABkiqBgpmNtYXAAAAG4AAAAKgAAADQADACyZ2x5ZgAAAewAAAAYAAAAGBJmmdRoZWFkAAAA9AAAADYAAAA2KsxaWmhoZWEAAAEsAAAAIAAAACQGQgMjaG10eAAAAbAAAAAIAAAACAMgAABsb2NhAAAB5AAAAAYAAAAGAAwAAG1heHAAAAFMAAAAFwAAACAABAAFbmFtZQAAAgQAAACiAAABChJxLPVwb3N0AAACqAAAABQAAAAg/58AZAABAAAAAQAA3tWPZ18PPPUAAwSwAAAAAOIOresAAAAA51BrIgAA/5wCWAAAAAAADAAAAAAAAAAAeJxjYGRgYH7x34KBgVmBgYHhBFMEAyMDKmACAFuSA2x4nGNgZGBgYGJgYQDRDFASCQAAAQEACgB4nGNgZWVl/MLAysDAsoFlAwMDUwSMZkhh/MLAwMSABBiROd5OeQEMBxjiGeKZX/y3YGBgfsFwAqaGKYJZgYGBAYQZ/v8HAMT4DyQAAAAAAAMgAAB4nCXHQQ0AIAwAscImAQE4wxtGRzI+dykmAksY/bSRsn2qfuu2PVUNBrsAAAAAAAAADAAAAAEAAP+cAlgAAAADAAAxIRUhAlj9qGQAeJxNzU1qwmAUBdBjtT9OHHbsAqqx4sihC6jFQpGMtBr1g2jERChdSlcrhg9x9A6Xy314lmpqtNqYE93wYh79oGMR3fTmEN266zx69R/9VOc7lcpRaSyR2AoqO2c/+lYKe4kvhVywlpqamUr8OQp+9eLN5Ho2CgeVNKYzma2z3NLJpF4vffgUrCzrv91b++qhgaGRb5mTUqgXu971DS6txCODAAB4nGNgZgCD/3MYUiAsVAAALp0CAw==)
+    format('woff');
 }
 @keyframes spin {
   0% {
@@ -2703,9 +2711,6 @@ dialog::backdrop {
   min-width: 0;
   width: auto;
 }
-.share-actions #share-native {
-  flex: 0.55 1 auto;
-}
 .share-info .share-note {
   color: #667d9e;
   font-size: 13px;
@@ -3051,4 +3056,278 @@ dialog::backdrop {
   :is(:lang(de), :lang(fr), :lang(ja), :lang(ko)) .about-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* V4.1 • Theme colors apply to the editor only, never to exported pixels. */
+#mcgif-link[hidden],
+.rig-touch,
+#theme-switch .sun,
+[data-theme='night'] #theme-switch .moon {
+  display: none;
+}
+[data-theme='night'] #theme-switch .sun {
+  display: block;
+}
+@media (pointer: coarse), (hover: none), (max-width: 720px) {
+  .rig-desktop {
+    display: none;
+  }
+  .rig-touch {
+    display: block;
+  }
+}
+@media (max-width: 380px) {
+  nav {
+    gap: 0;
+  }
+  .brand {
+    gap: 6px;
+  }
+  .brand h1 {
+    font-size: clamp(14px, 4.8vw, 18px);
+  }
+  .header-bar {
+    padding-inline: 8px;
+  }
+  .brand img {
+    width: 35px;
+    height: 35px;
+  }
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  z-index: 1;
+}
+.theme-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  pointer-events: none;
+}
+:root[data-theme='night'] {
+  color-scheme: dark;
+  --theme-color: #94c1ff;
+  --theme-color-alpha: #78aaff40;
+  --theme-shadow: 0 5px 18px #030a1859;
+  --white: #16253c;
+  --field: #1f3350;
+  --line: #365173;
+  --ink: #e0edff;
+  --muted: #a2b9d7;
+  --footer-color: #a1b9da;
+  --footer-bg: #142238;
+  --footer-hover: #e1f0ff;
+  --action-bg: #326bbe;
+  --error-color: #b54357;
+  --success-color: #257658;
+  background: #0e182b;
+  color: var(--ink);
+}
+[data-theme='night'] body {
+  background: #0e182b;
+  color: var(--ink);
+}
+[data-theme='night']
+  :is(
+    .header-bar,
+    .editor-header,
+    .item-nav button,
+    .item-grid button,
+    .item-pages button,
+    .code-input,
+    .text-input,
+    textarea,
+    dialog,
+    #share-dialog,
+    #share-input,
+    #about-dialog
+  ) {
+  background-color: var(--white);
+}
+[data-theme='night']
+  :is(
+    h1,
+    .alert-text,
+    .alert-checkbox,
+    .dialog-row output,
+    .share-info,
+    .code-input,
+    .text-input,
+    #share-input,
+    #share-code,
+    .about-tabs button[aria-selected='true']
+  ) {
+  color: var(--ink);
+}
+[data-theme='night']
+  :is(
+    .button-primary,
+    .file-upload-label,
+    .item-pages button[aria-pressed='true'],
+    #share-dialog #share-copy,
+    .toggle input[type='checkbox']:checked,
+    #dont-show-again:checked
+  ) {
+  background: var(--action-bg);
+  color: #fff;
+}
+[data-theme='night']
+  :is(
+    output,
+    .sample,
+    .tip-message,
+    .share-label,
+    #saved-detail,
+    .share-info .share-note,
+    #download-hint span:last-child,
+    .about-tabs button,
+    #about-version
+  ) {
+  color: var(--muted);
+}
+[data-theme='night'] :is(input, textarea)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+[data-theme='night']
+  :is(
+    .floating,
+    .tip-message strong,
+    .about-links a,
+    #share-model,
+    #share-title,
+    #share-invite,
+    #share-receive label,
+    #download-retry,
+    #share-dialog .button-secondary,
+    .textOnly:hover,
+    summary:hover
+  ) {
+  color: var(--blue);
+}
+[data-theme='night']
+  :is(
+    .model-card .model[aria-pressed='true'],
+    .sample[aria-pressed='true'],
+    .options button[aria-pressed='true'],
+    .item-grid button[aria-pressed='true'],
+    input:focus,
+    .options button:hover,
+    .sample:hover
+  ) {
+  border-color: var(--blue);
+}
+[data-theme='night'] .model b,
+[data-theme='night'] .model[aria-pressed='true'] b {
+  background: transparent;
+  color: #d9eaff;
+  text-shadow: 0 1px 2px #05192e;
+}
+[data-theme='night'] :is(.options button, .sample) {
+  background-color: var(--white);
+}
+[data-theme='night'] :is(.options button, .sample)[aria-pressed='true'] {
+  background-color: #25466f;
+  color: #eef6ff;
+}
+[data-theme='night'] :is(.button-secondary, .picker-trigger) {
+  background-color: var(--field);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 3px 10px #08132150;
+}
+[data-theme='night'] :is(.button-secondary, .picker-trigger):hover {
+  background-color: #284979;
+}
+[data-theme='night'] .notification-list li p {
+  color: var(--ink);
+}
+[data-theme='night'] :is(#share-dialog, #about-dialog, .alert-footer) {
+  border-color: var(--line);
+}
+[data-theme='night'] .model {
+  background-color: var(--white);
+  border-color: var(--line);
+}
+[data-theme='night'] .thumb::after {
+  background: linear-gradient(95deg, #0c203bee, #12233dc9 32%, transparent 91%);
+}
+[data-theme='night'] .inspiration {
+  color: #d5e5fb;
+  background: rgb(14 29 50 / 28%);
+  text-shadow: 0 1px 2px #10213888;
+}
+[data-theme='night'] .inspiration:hover {
+  color: #fff;
+  background: rgb(14 29 50 / 42%);
+}
+[data-theme='night'] :is(.floating, #share-close, .mobile-credit a:hover) {
+  background: #132642ee;
+}
+[data-theme='night']
+  :is(
+    .floating:hover,
+    .model-tip:hover,
+    #share-close:hover,
+    #share-dialog .button-secondary:hover
+  ) {
+  color: #fff;
+  background: #284979;
+}
+[data-theme='night'] :is(.language-selector-list, .settings-body, .sampleGrid.scroll) {
+  scrollbar-color: #45668d transparent;
+}
+[data-theme='night'] .language-selector-icon {
+  filter: brightness(1.35) saturate(0.72);
+}
+[data-theme='night'] :is(.stage, #large, .share-art) {
+  background: repeating-conic-gradient(#283c58 0 25%, #20334d 0 50%) 0 0 / 22px 22px;
+  border-color: #3e608c;
+}
+[data-theme='night'] .range-slider {
+  background: linear-gradient(to right, var(--blue) 0 var(--pc), #344968 var(--pc) 100%);
+}
+[data-theme='night'] .toggle input[type='checkbox']:not(:checked) {
+  background: #435d7f;
+}
+[data-theme='night'] .range-slider::-webkit-slider-thumb {
+  background: #e0edff;
+}
+[data-theme='night'] .range-slider::-moz-range-thumb {
+  background: #e0edff;
+}
+[data-theme='night'] .donate-us-title {
+  color: #ff9da9;
+}
+[data-theme='night'] .donate-section .container {
+  border-color: #a05571;
+  background: #8d435d;
+}
+[data-theme='night'] .donate-section .introduction {
+  color: #fff;
+}
+[data-theme='night'] dialog::backdrop {
+  background: #03091a96;
+}
+[data-theme='night'] .alert-footer {
+  border-color: var(--line);
+}
+[data-theme='night'] :is(#share-dialog .share-heading, .model-tip, .code-ticket) {
+  background: linear-gradient(120deg, #203d5d, #243451);
+  border-color: #496990;
+}
+[data-theme='night'] #share-preview {
+  background:
+    radial-gradient(#9ac6ff2e 1px, transparent 1.6px) 0 0 / 15px 15px,
+    #1c304c;
+}
+[data-theme='night'] #share-status {
+  color: #80e7c0;
+}
+[data-theme='night'] #share-status.issue {
+  color: #ff99aa;
 }

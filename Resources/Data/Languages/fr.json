@@ -1,5 +1,5 @@
 {
-  "title": "Générateur d'avatar mignon | Minecraft Cute Avatar Generator",
+  "title": "MCCAG | 可爱头像生成器 | Minecraft Cute Avatar Generator",
   "header-title": "Minecraft CAG",
   "language-alt": "Choisir la langue",
   "model-section-title": "Sélectionner le modèle",
@@ -213,7 +213,6 @@
     "Jambe gauche",
     "Jambe droite"
   ],
-  "viewsZip": "Télécharger les 6 vues · ZIP",
   "sizeLabel": "Taille",
   "formatLabel": "Format",
   "modelNames": {
@@ -291,13 +290,15 @@
   "closePanel": "Fermer",
   "loadFriend": "Charger les réglages d’un ami",
   "shareInvite": "Partagez votre création",
-  "shareNow": "Partager",
-  "shareImage": "Partager l’image et le code",
-  "nativeError": "Partage indisponible. Copiez le code.",
   "tryModel": "Essayer {model}",
   "modelPrompt": {
     "chibi": "Un petit coucou ?",
     "sprite": "Et de profil ?",
     "rig": "Une pose assise ?"
-  }
+  },
+  "pixelated": "Pixelliser",
+  "rigTouch": "Appuyez et glissez pour pivoter, pincez pour zoomer ou glissez à deux doigts pour déplacer.",
+  "themeSwitch": "Basculer entre les thèmes clair et sombre",
+  "lookupFailed": "Joueur ou skin introuvable. Le skin d’exemple a été rétabli.",
+  "lookupOffline": "Échec du chargement. Le skin d’exemple a été rétabli. Réessayez plus tard."
 }

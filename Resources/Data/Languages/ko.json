@@ -1,5 +1,5 @@
 {
-  "title": "귀여운 아바타 생성기 | Minecraft Cute Avatar Generator",
+  "title": "MCCAG | 可爱头像生成器 | Minecraft Cute Avatar Generator",
   "header-title": "Minecraft CAG",
   "language-alt": "언어 선택",
   "model-section-title": "모델 선택",
@@ -213,7 +213,6 @@
     "왼다리",
     "오른다리"
   ],
-  "viewsZip": "6개 시점 다운로드 · ZIP",
   "sizeLabel": "이미지 크기",
   "formatLabel": "형식",
   "modelNames": {
@@ -291,13 +290,15 @@
   "closePanel": "닫기",
   "loadFriend": "친구 설정 불러오기",
   "shareInvite": "친구에게 이 모습 공유하기",
-  "shareNow": "공유",
-  "shareImage": "이미지와 코드 공유",
-  "nativeError": "공유할 수 없습니다. 코드를 복사하세요.",
   "tryModel": "{model} 사용하기",
   "modelPrompt": {
     "chibi": "손을 흔들어 볼까요?",
     "sprite": "옆모습도 볼까요?",
     "rig": "앉아서 찍어 볼까요?"
-  }
+  },
+  "pixelated": "픽셀화",
+  "rigTouch": "길게 눌러 드래그하면 회전하고, 두 손가락으로 확대하거나 드래그하여 이동합니다.",
+  "themeSwitch": "주간 및 야간 모드 전환",
+  "lookupFailed": "플레이어나 스킨이 없어 예시 스킨으로 복원했습니다.",
+  "lookupOffline": "스킨을 불러오지 못해 예시 스킨으로 복원했습니다. 다시 시도하세요."
 }

@@ -73,6 +73,7 @@ const fields = [
   ...Object.keys(itemScaleRanges),
   'captionTop',
   'voxelLayer',
+  'pixelated',
 ]
 // MC1 encoded 2D Side's shadow as an offset from zero. Keep old links readable.
 function codeDefaults(model, seated) {
@@ -83,6 +84,8 @@ function codeDefaults(model, seated) {
     o.model = [-28, 40, 0]
   }
   if (model === 'side') o.shadow = 0
+  // MC1 booleans flip their original defaults. V4.0 links used flat overlays.
+  if (model === 'rig') o.voxelLayer = false
   return o
 }
 const bgFields = ['bgStyle', 'bgScale', 'shape', 'colors', 'count', 'vignette', 'pattern', 'angle']

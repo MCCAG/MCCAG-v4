@@ -543,6 +543,8 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     shadow()
     scale()
     bodyShading()
+    options('layer', ['raised', 'flat', 'off'])
+    if (!skin.old && o.type !== 'head') toggle('coat')
   } else if (model === 'sprite') {
     samples(t('pose'), spritePoses, t('spriteNames'), o.pose, (cfg, v) => (cfg.pose = v))
     options('facing', ['right', 'left'])
@@ -578,6 +580,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       true,
     )
     if (o.animate) slider('speed', t('speed'), 0.5, 2, '×', 0.25)
+    toggle('pixelated', t('pixelated'), true)
     const line = field(t('caption')),
       input = element('input')
     input.type = 'text'
@@ -610,11 +613,10 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       o.view,
       (cfg, v) => setView(cfg, v),
     )
-    const zip = button(t('viewsZip'), () => state.saveAll())
-    zip.className = 'textOnly pack'
-    parent.append(zip)
-    parent.append(element('p', 'hint', t('rigHint')))
+    parent.append(element('p', 'hint rig-desktop', t('rigHint')), element('p', 'hint rig-touch', t('rigTouch')))
     scale()
+    layers()
+    toggle('voxelLayer')
     group('joint', () => {
       toggle('onlyHead', t('avatar-head'), true)
       const ids = o.onlyHead ? joints.slice(0, 2) : joints
@@ -646,8 +648,6 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       slider('elevation', t('elevation'), -90, 90, '°')
     })
     if (!o.onlyHead) group('tools', tools)
-    layers()
-    toggle('voxelLayer')
     group('params', parameters)
   }
   const other = { minimal: 'chibi', vintage: 'sprite', side: 'rig' }[model]

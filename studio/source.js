@@ -51,6 +51,7 @@ async function json(url) {
     timer = setTimeout(() => ctrl.abort(), 9500)
   try {
     const res = await fetch(url, { signal: ctrl.signal })
+    if (res.status === 204 || res.status === 404) throw Error('lookupFailed')
     if (!res.ok) throw Error('network')
     return await res.json()
   } finally {
@@ -70,7 +71,7 @@ export async function lookup(method, name, site, shared = false) {
     // A shared code must not trigger direct browser requests to someone else's supplied host.
     const profile = await (shared ? json(proxy + path) : json(proxy + path).catch(() => json(path)))
     const entry = Object.values(profile?.skins || {})[0]
-    if (!entry || !/^[-\w.]+$/.test(entry)) throw Error('network')
+    if (!entry || !/^[-\w.]+$/.test(entry)) throw Error('lookupFailed')
     const texture = root + '/textures/' + entry
     return readSkin(
       await (shared
@@ -80,14 +81,18 @@ export async function lookup(method, name, site, shared = false) {
   }
   if (!/^\w{1,16}$/.test(name) && !/^[a-f\d]{32}$/i.test(name.replaceAll('-', ''))) throw Error('missing')
   const clean = name.replaceAll('-', '')
-  let uuid = clean.length === 32 ? clean : null
-  if (!uuid) {
-    try {
-      const profile = await json(proxy + 'https://api.mojang.com/users/profiles/minecraft/' + name)
-      if (/^[a-f\d]{32}$/i.test(profile?.id)) uuid = profile.id
-    } catch {
-      /* The public endpoint also accepts a player name. */
-    }
+  let uuid = clean
+  if (clean.length !== 32) {
+    const profile = await json(proxy + 'https://api.mojang.com/users/profiles/minecraft/' + name)
+    if (!/^[a-f\d]{32}$/i.test(profile?.id)) throw Error('lookupFailed')
+    uuid = profile.id
   }
-  return readSkin(await loadImage('https://minotar.net/skin/' + (uuid || name), true))
+  // Image mirrors can return a valid default PNG for a missing player. Verify the profile first.
+  const profile = await json(proxy + 'https://sessionserver.mojang.com/session/minecraft/profile/' + uuid)
+  const textures = profile?.properties?.find((p) => p.name === 'textures')?.value
+  if (!textures || profile.id?.toLowerCase() !== uuid.toLowerCase()) throw Error('lookupFailed')
+  const url = JSON.parse(atob(textures))?.textures?.SKIN?.url
+  if (!/^https?:\/\/textures\.minecraft\.net\/texture\/[a-f\d]{32,64}$/i.test(url))
+    throw Error('lookupFailed')
+  return readSkin(await loadImage(proxy + url.replace(/^http:/i, 'https:'), true))
 }

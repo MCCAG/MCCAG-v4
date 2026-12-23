@@ -1,5 +1,5 @@
 {
-  "title": "Cute Avatar Generator | Minecraft Cute Avatar Generator",
+  "title": "MCCAG | 可爱头像生成器 | Minecraft Cute Avatar Generator",
   "header-title": "Minecraft CAG",
   "language-alt": "Select Language",
   "model-section-title": "Select Model",
@@ -213,7 +213,6 @@
     "Left leg",
     "Right leg"
   ],
-  "viewsZip": "Download 6 preset views · ZIP",
   "sizeLabel": "Image size",
   "formatLabel": "Format",
   "modelNames": {
@@ -291,13 +290,15 @@
   "closePanel": "Close",
   "loadFriend": "Load a friend’s settings",
   "shareInvite": "Share your look with friends",
-  "shareNow": "Share",
-  "shareImage": "Share image & code",
-  "nativeError": "Sharing unavailable. Copy the code instead.",
   "tryModel": "Try {model}",
   "modelPrompt": {
     "chibi": "Want to see me wave?",
     "sprite": "How about a side view?",
     "rig": "Let’s sit for a portrait!"
-  }
+  },
+  "pixelated": "Pixelated",
+  "rigTouch": "Press and drag to rotate, pinch to zoom, or drag with two fingers to pan.",
+  "themeSwitch": "Switch light and dark modes",
+  "lookupFailed": "Player or skin not found. The sample skin has been restored.",
+  "lookupOffline": "Unable to load the skin. Restored the sample skin. Please try again."
 }

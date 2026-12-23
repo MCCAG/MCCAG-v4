@@ -38,9 +38,6 @@ function Et(n) {
   }
   return g;
 }
-function O(n, t, r, o, e) {
-  return [n[0] + t, n[1] + r, n[2] + o, n[3] + e];
-}
 const l = Object.freeze({
     old: {
       rightLeg: { cropBox: [8, 40, 8, 24], mirror: !1 },
@@ -49,7 +46,6 @@ const l = Object.freeze({
       leftArm: { cropBox: [86, 40, 6, 24], mirror: !0 },
       torso: { cropBox: [40, 40, 16, 24], mirror: !1 },
       head: { cropBox: [16, 16, 16, 16], mirror: !1 },
-      headSide: { cropBox: [0, 16, 16, 16], mirror: !1 },
       headOuter: { cropBox: [80, 16, 16, 16], mirror: !1 },
     },
     new: {
@@ -58,15 +54,12 @@ const l = Object.freeze({
       leftLeg: { cropBox: [40, 104, 8, 24], mirror: !1 },
       leftLegOuter: { cropBox: [8, 104, 8, 24], mirror: !1 },
       rightArm: { cropBox: [86, 40, 6, 24], mirror: !1 },
-      rightArmSide: { cropBox: [98, 40, 6, 24], mirror: !1 },
       rightArmOuter: { cropBox: [88, 72, 6, 24], mirror: !1 },
       leftArm: { cropBox: [74, 104, 6, 24], mirror: !1 },
-      leftArmSide: { cropBox: [92, 40, 6, 24], mirror: !1 },
       leftArmOuter: { cropBox: [104, 104, 6, 24], mirror: !1 },
       torso: { cropBox: [40, 40, 16, 24], mirror: !1 },
       torsoOuter: { cropBox: [40, 72, 16, 24], mirror: !1 },
       head: { cropBox: [16, 16, 16, 16], mirror: !1 },
-      headSide: { cropBox: [0, 16, 16, 16], mirror: !1 },
       headOuter: { cropBox: [80, 16, 16, 16], mirror: !1 },
     },
   }),
@@ -100,36 +93,7 @@ const l = Object.freeze({
         [l.new.headOuter.cropBox, l.new.headOuter.mirror, 30.8125, [254, 107]],
       ],
     },
-  }),
-  at = Object.freeze({
-    old: [
-      [O(l.old.head.cropBox, 0, 2, -2, -2), l.old.head.mirror, 20, [420, 360]],
-      [O(l.old.headOuter.cropBox, 8, 2, -10, -2), l.old.headOuter.mirror, 20, [420, 320]],
-      [O(l.old.headSide.cropBox, 8, 2, -10, -2), l.old.headSide.mirror, 20, [300, 360]],
-      [l.old.rightArm.cropBox, l.old.rightArm.mirror, 20, [580, 720]],
-      [l.old.torso.cropBox, l.old.torso.mirror, 20, [340, 640]],
-      [O(l.old.leftArm.cropBox, 0, 0, -2, 0), l.old.leftArm.mirror, 20, [300, 720]],
-    ],
-    new: [
-      [O(l.new.headSide.cropBox, 8, 2, -10, -2), l.new.headSide.mirror, 20, [300, 360]],
-      [O(l.new.head.cropBox, 0, 2, -2, -2), l.new.head.mirror, 20, [420, 360]],
-      [l.new.headOuter.cropBox, l.new.headOuter.mirror, 20, [420, 320]],
-      [l.new.rightArmSide.cropBox, l.new.rightArmSide.mirror, 20, [580, 720]],
-      [l.new.torso.cropBox, l.new.torso.mirror, 20, [340, 640]],
-      [O(l.new.leftArmSide.cropBox, 0, 0, -2, 0), l.new.leftArmSide.mirror, 20, [300, 720]],
-    ],
   });
-function kt(n) {
-  if (!at) return [];
-  const t = n[0] === 2 * n[1] ? "old" : "new";
-  return at[t];
-}
-function It(n, t, r, o, e, a) {
-  const [i, s] = a,
-    [c, u, d, g] = r,
-    h = L(t, c, u, d, g, d * e, g * e, o || !1);
-  n.drawImage(h, i, s);
-}
 function Lt(n, t, r = 0.8) {
   let o = 1 / 0,
     e = 1 / 0,
@@ -149,26 +113,41 @@ function Lt(n, t, r = 0.8) {
       }
   n.putImageData(u, o, e);
 }
-function Bt(n, t, options) {
-  const r = document.createElement("canvas"),
-    o = r.getContext("2d");
-  ((r.width = 1e3), (r.height = 1e3));
-  const e = [n.width, n.height];
-  n = _(n);
-  const a = kt(e);
-  for (const c of options.type === 'head' ? a.slice(0, 3) : a) It(o, n, ...c);
-  (o.clearRect(340, 640, 40, 40),
-    o.clearRect(620, 640, 40, 40),
-    t &&
-      Lt(o, [
-        [300, 360, 120, 280],
+function Bt(parts, t, options) {
+  const r = document.createElement("canvas");
+  r.width = r.height = 1000;
+  const o = r.getContext('2d');
+  o.imageSmoothingEnabled = false;
+  // Keep the original silhouette. Project both visible faces of the nearer sleeve,
+  // the jacket and the far sleeve using the HD/slim/legacy-aware UVs.
+  if (options.type !== 'head') {
+    o.drawImage(parts.la.front.flat, 580, 720, 120, 480);
+    o.drawImage(parts.body.front.flat, 340, 640, 320, 480);
+    o.drawImage(parts.ra.right.flat, 300, 720, 40, 480);
+    o.drawImage(parts.ra.front.flat, 340, 720, 80, 480);
+    o.clearRect(340, 640, 40, 40);
+    o.clearRect(620, 640, 40, 40);
+  }
+  const {right, front} = parts.head;
+  o.drawImage(right.base, 300, 360, 120, 280);
+  if (front.outer) {
+    // Preserve the seven-pixel front under the raised eight-pixel hat.
+    const unit = front.base.width / 8;
+    o.drawImage(front.base, 0, unit, 7*unit, 7*unit, 420, 360, 280, 280);
+  } else o.drawImage(front.base, 420, 360, 280, 280);
+  if (front.outer) {
+    o.drawImage(right.outer, 300, 320, 120, 320);
+    o.drawImage(front.outer, 420, 320, 320, 320);
+  }
+  if (t) Lt(o, [
+        [300, 320, 120, 320],
         [340, 640, 320, 80],
         [300, 720, 40, 280],
         [340, 720, 40, 40],
         [380, 720, 40, 280],
         [580, 760, 40, 240],
         [620, 720, 80, 40],
-      ]));
+      ]);
   const i = document.createElement("canvas"),
     s = i.getContext("2d");
   return (
@@ -215,7 +194,7 @@ function Ct(n, t, options) {
   const anchors = [
     [0, 0, 0], [options.turnRL, 467.5, 767], [options.turnLL, 538.5, 767],
     [options.turnRA, 412.5, 580], [options.turnLA, 590.5, 580],
-    t === "head" ? [options.turnHead, 500, 500] : [options.turnHead, 502, 346],
+    t === "head" ? [options.turnHead, 500, 800] : [options.turnHead, 502, 561],
   ];
   // Inner and outer skin layers share a pivot, including the legacy 64x32 layout.
   for (const [index, part] of a.entries()) {
@@ -421,7 +400,7 @@ function $t(n, t) {
       part(d, G, C, t.turnLA, 1);
       part(h, J, C, t.turnRA, 1);
     }
-    part(i, Z, t.border, t.turnHead);
+    part(i, Z, t.border, t.turnHead, i.height + t.border / 2);
     return R;
   }
   const et = P * 20,
@@ -443,10 +422,10 @@ function Pt(n) {
     a
   );
 }
-function Xt(n, t, r) {
+function Xt(n, t, r, parts) {
   if (t === "minimal") return Ct(n, r.type, r);
   if (t === "vintage") return $t(n, r);
-  if (t === "side") return Bt(n, r.texture, r);
+  if (t === "side") return Bt(parts, r.texture, r);
   throw new Error(`不支持的类型：${t}`);
 }
 function ct(n, t) {
