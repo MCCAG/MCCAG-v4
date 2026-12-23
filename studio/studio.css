@@ -1354,11 +1354,20 @@ button.pack {
   width: 100%;
   margin: -2px 0 16px;
 }
-.hint {
-  font-size: 13px;
+.stage:not(.interactive) + .rig-guide {
+  display: none;
+}
+.preview-area:has(.stage.interactive) {
+  margin-bottom: 7px;
+}
+.rig-guide {
+  font-size: clamp(12px, 3.4cqw, 13px);
   color: var(--muted);
-  line-height: 1.6;
-  margin: -4px 0 16px;
+  text-align: center;
+  line-height: 1.35;
+  margin: 7px auto 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .inline {
   gap: 10px;
@@ -2073,9 +2082,19 @@ dialog::backdrop {
   #reset {
     font-size: 13px;
   }
+  .footer-bar {
+    padding-inline: 8px;
+  }
   .footer-text {
-    font-size: 13px;
+    font-size: clamp(11px, 3.5vw, 13px);
     line-height: 1.9;
+  }
+  .visit-separator {
+    display: none;
+  }
+  #visit-counter {
+    display: block;
+    white-space: nowrap;
   }
 }
 /* Below the width of the original panel plus page margins, shrink to fit the phone. */
@@ -3242,6 +3261,14 @@ dialog::backdrop {
 }
 [data-theme='night'] :is(.button-secondary, .picker-trigger):hover {
   background-color: #284979;
+}
+@media (max-width: 720px) {
+  [data-theme='night'] .models .community,
+  [data-theme='night'] .models .community:hover {
+    box-shadow: none;
+    border: 0;
+    background: transparent;
+  }
 }
 [data-theme='night'] .notification-list li p {
   color: var(--ink);

@@ -7,7 +7,7 @@
 _Minecraft Cute Avatar Generator_<br>
 一张皮肤，六种画风。给自己做个头像，或是给朋友做个会挥手的表情。
 
-[![MCCAG V4.1](https://img.shields.io/badge/MCCAG-V4.1-5392ef)](https://mccag.cn/)
+[![MCCAG V4.2](https://img.shields.io/badge/MCCAG-V4.2-5392ef)](https://mccag.cn/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES%20Modules-efbd4a?logo=javascript&logoColor=white)](studio/app.js)
 [![Canvas](https://img.shields.io/badge/Canvas-2D-36aea6?logo=html5&logoColor=white)](studio/render.js)
 [![License GPL v3](https://img.shields.io/badge/License-GPLv3-8871d7)](LICENSE)
@@ -43,7 +43,15 @@ MCCAG 让你直接在浏览器里用 Minecraft 皮肤制作头像。第四代保
 | **Q版 GIF** | 选 39 种动画或 18 种静态姿势，让文字出现在上方或下方 | `MC1QmRy6ZTk6o` |
 | **3D 自定义** | 从 6 个预设开始，调关节、体素外层、手持物和光照颜色 | `MC1WrC51M` |
 
-## 🌙 V4.1 更新
+## V4.2 · 2026.12.23
+
+- **2D 侧身**　修复左臂遮住上衣的问题。打开「原版模型」即可按原有方式绘制头像，保留镜像、阴影和构图选项。关闭后会恢复之前的头部和衣服外层设置。
+- **不死图腾**　头部和衣服可以分别选「立体」「平面」或「关闭」，默认均为立体。新设置可通过分享码传递。
+- **查询提示**　查无皮肤、网络故障和无效皮肤会分别提示。生成头像、切换模型、上传和重置也有操作反馈。
+- 六张模型横幅随皮肤在浏览器中生成，示例皮肤也使用同一套绘制方式。
+- 3D 操作说明移至预览下方，手机版总访问量独占页脚第三行，夜间群号去掉边框。
+
+### V4.1 · 2026.12.23
 
 - **日夜切换**　07:00 至 19:59 使用日间主题，其余时间自动切到夜间。点击右上角的月亮或太阳，颜色从按钮所在位置向外展开。
 - **皮肤与动作**　不死图腾与复古风可以绕颈部转头。2D 侧身增加帽子、外套和袖子控制。Q版 GIF 关掉「像素化」后以另一套比例和逐帧节奏播放。
@@ -113,11 +121,11 @@ python -m http.server 8765 --bind 127.0.0.1
 | 启动和构建 | 无需 npm 构建步骤。直接发布 `index.html`、`studio/` 和 `Resources/`，保留大小写与相对路径 |
 | 页面入口 | Linux 上检查默认首页顺序。如果旧的 `Index.html` 仍优先加载，请指向新入口并刷新首页缓存 |
 | 站点服务 | [environment.js](studio/environment.js) 的 `serviceRoot` 指向站点服务根地址，末尾保留 `/`。自建服务需允许对应网页来源 |
-| 内容与广告 | 页面打开时检查配置版本，复用未变化的内容。旧版 `Advertisement/Config.json` 已停用 |
+| 内容与广告 | 页面打开时检查配置版本，复用未变化的内容。广告图片统一由站点服务提供 |
 | 访问统计 | 官网保留 Google Analytics。自部署前请检查 [index.html](index.html) 中的 `analytics` 区块，换成自己的配置 |
 | 剪贴板 | 正式环境建议使用 HTTPS。拒绝剪贴板权限后仍可手动粘贴 |
 
-站点服务提供皮肤代理、公告、广告排期、MCGIF 友链状态和访问统计。V4.1 需要同步更新站点服务，广告素材统一放在其 Ads/ 子目录。独立渲染 API 供外部应用调用，网页编辑器本身不依赖它。自部署时请按自己的服务配置和数据处理方式更新隐私说明。
+站点服务提供皮肤代理、公告、广告排期、MCGIF 友链状态和访问统计。从 V4.0 升级时需要同步更新站点服务，广告素材统一放在其 Ads/ 子目录。独立渲染 API 供外部应用调用，网页编辑器本身不依赖它。自部署时请按自己的服务配置和数据处理方式更新隐私说明。
 
 <details>
 <summary><b>🧩 技术架构与源码导航</b></summary>

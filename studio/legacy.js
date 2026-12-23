@@ -113,41 +113,63 @@ function Lt(n, t, r = 0.8) {
       }
   n.putImageData(u, o, e);
 }
-function Bt(parts, t, options) {
-  const r = document.createElement("canvas");
-  r.width = r.height = 1000;
-  const o = r.getContext('2d');
-  o.imageSmoothingEnabled = false;
-  // Keep the original silhouette. Project both visible faces of the nearer sleeve,
-  // the jacket and the far sleeve using the HD/slim/legacy-aware UVs.
-  if (options.type !== 'head') {
+// The original side model used hand-picked strips from the 128-pixel working skin.
+// Keep the historical crops (including the mirrored arm on 64x32) independent of modern UVs.
+function originalSide(ctx, image, headOnly) {
+  const skin = _(image);
+  const old = skin.height === 64;
+  function strip(x, y, width, height, dx, dy, mirror = false) {
+    const piece = L(skin, x, y, width, height, width * 20, height * 20, mirror);
+    ctx.drawImage(piece, dx, dy);
+  }
+  strip(8, 18, 6, 14, 300, 360);
+  strip(16, 18, 14, 14, 420, 360);
+  if (old) strip(88, 18, 6, 14, 420, 320);
+  else strip(80, 16, 16, 16, 420, 320);
+  if (headOnly) return;
+  strip(old ? 86 : 98, 40, 6, 24, 580, 720);
+  strip(40, 40, 16, 24, 340, 640);
+  strip(old ? 86 : 92, 40, 4, 24, 300, 720, old);
+}
+
+function layeredSide(o, parts, headOnly) {
+  if (!headOnly) {
+    // Keep the near sleeve within x=300..379. The two shaded columns at
+    // x=380 and x=580 belong to the torso and must both stay visible.
     o.drawImage(parts.la.front.flat, 580, 720, 120, 480);
     o.drawImage(parts.body.front.flat, 340, 640, 320, 480);
     o.drawImage(parts.ra.right.flat, 300, 720, 40, 480);
-    o.drawImage(parts.ra.front.flat, 340, 720, 80, 480);
-    o.clearRect(340, 640, 40, 40);
-    o.clearRect(620, 640, 40, 40);
+    o.drawImage(parts.ra.front.flat, 340, 720, 40, 480);
   }
-  const {right, front} = parts.head;
+  const { right, front } = parts.head;
   o.drawImage(right.base, 300, 360, 120, 280);
   if (front.outer) {
-    // Preserve the seven-pixel front under the raised eight-pixel hat.
     const unit = front.base.width / 8;
-    o.drawImage(front.base, 0, unit, 7*unit, 7*unit, 420, 360, 280, 280);
-  } else o.drawImage(front.base, 420, 360, 280, 280);
-  if (front.outer) {
+    o.drawImage(front.base, 0, unit, 7 * unit, 7 * unit, 420, 360, 280, 280);
     o.drawImage(right.outer, 300, 320, 120, 320);
     o.drawImage(front.outer, 420, 320, 320, 320);
-  }
-  if (t) Lt(o, [
-        [300, 320, 120, 320],
-        [340, 640, 320, 80],
-        [300, 720, 40, 280],
-        [340, 720, 40, 40],
-        [380, 720, 40, 280],
-        [580, 760, 40, 240],
-        [620, 720, 80, 40],
-      ]);
+  } else o.drawImage(front.base, 420, 360, 280, 280);
+}
+
+function Bt(image, parts, options) {
+  const r = document.createElement("canvas");
+  r.width = r.height = 1000;
+  const o = r.getContext("2d");
+  o.imageSmoothingEnabled = false;
+  const headOnly = options.type === "head";
+  if (options.originalModel) originalSide(o, image, headOnly);
+  else layeredSide(o, parts, headOnly);
+  o.clearRect(340, 640, 40, 40);
+  o.clearRect(620, 640, 40, 40);
+  if (options.texture) Lt(o, [
+    options.originalModel ? [300, 360, 120, 280] : [300, 320, 120, 320],
+    [340, 640, 320, 80],
+    [300, 720, 40, 280],
+    [340, 720, 40, 40],
+    [380, 720, 40, 280],
+    [580, 760, 40, 240],
+    [620, 720, 80, 40],
+  ]);
   const i = document.createElement("canvas"),
     s = i.getContext("2d");
   return (
@@ -168,11 +190,20 @@ function Ot(n, t) {
   const r = t[0] === 2 * t[1] ? "old" : "new";
   return N[n][r];
 }
-function qt(n, t, r, o, e, a) {
-  const [i, s] = a,
-    [c, u, d, g] = r,
-    h = L(t, c, u, d, g, d * e, g * e, o || !1);
-  n.drawImage(h, i, s);
+function drawTotemPart(ctx, skin, base, outer, mode) {
+  const [rect, mirror, scale, [x, y]] = base;
+  const piece = L(skin, ...rect, rect[2] * scale, rect[3] * scale, mirror);
+  // A flat overlay shares the base silhouette and casts just one shadow.
+  if (outer && mode === "flat") {
+    const overlay = L(skin, ...outer[0], piece.width, piece.height, outer[1]);
+    piece.getContext("2d").drawImage(overlay, 0, 0);
+  }
+  ctx.drawImage(piece, x, y);
+  if (outer && mode === "raised") {
+    const [uv, flip, size, position] = outer;
+    const overlay = L(skin, ...uv, uv[2] * size, uv[3] * size, flip);
+    ctx.drawImage(overlay, ...position);
+  }
 }
 function rotateAt(ctx, degrees, x, y) {
   ctx.translate(x, y);
@@ -196,12 +227,15 @@ function Ct(n, t, options) {
     [options.turnRA, 412.5, 580], [options.turnLA, 590.5, 580],
     t === "head" ? [options.turnHead, 500, 800] : [options.turnHead, 502, 561],
   ];
-  // Inner and outer skin layers share a pivot, including the legacy 64x32 layout.
-  for (const [index, part] of a.entries()) {
-    const id = index >= a.length - 2 ? 5 : Math.floor(index / (a.length === 12 ? 2 : 1));
+  // Torso, two legs, two arms and head. The old 64x32 skin only has a hat.
+  let index = 0;
+  for (let id = t === "head" ? 5 : 0; id < anchors.length; id++) {
+    const base = a[index++];
+    const outer = id === 5 || n.height === 128 ? a[index++] : null;
+    const mode = id === 5 ? options.layer : options.coatLayer;
     o.save();
     if (anchors[id][0] && (t !== 'big-head' || id > 2)) rotateAt(o, ...anchors[id]);
-    qt(o, n, ...part);
+    drawTotemPart(o, n, base, outer, mode ?? "raised");
     o.restore();
   }
   if (t === "big-head") {
@@ -425,7 +459,7 @@ function Pt(n) {
 function Xt(n, t, r, parts) {
   if (t === "minimal") return Ct(n, r.type, r);
   if (t === "vintage") return $t(n, r);
-  if (t === "side") return Bt(parts, r.texture, r);
+  if (t === "side") return Bt(n, parts, r);
   throw new Error(`不支持的类型：${t}`);
 }
 function ct(n, t) {

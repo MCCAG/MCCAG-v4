@@ -1,9 +1,7 @@
 import { canvas } from './skin.js'
 import { render, defaults } from './render.js'
 
-// The original cards use a tilted field of small avatars and a larger rounded portrait.
-// Keep the supplied artwork for the sample. All other cards follow the active skin.
-const originals = { minimal: 'Minimal', vintage: 'Vintage', side: 'Side' }
+// The sample and imported skins use the same locally rendered artwork.
 const palettes = {
   minimal: ['#ffe582', '#ffcccb', '#add8e6'],
   vintage: ['#e0ffae', '#aed8e6', '#f7b3c2'],
@@ -28,13 +26,7 @@ function tile(image, top, bottom) {
   return c
 }
 
-export function banner(skin, model, isSample, offline) {
-  if (isSample && originals[model]) {
-    return (
-      offline?.banners?.[model] ||
-      new URL('Resources/Models/' + originals[model] + '.png', document.baseURI).href
-    )
-  }
+export function banner(skin, model) {
   const opts = defaults(model)
   const [ground, first, second] = palettes[model]
   // SkinSprite and Dot Chibi stay inside the rounded mask even at maximum reach.

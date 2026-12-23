@@ -74,7 +74,16 @@ export function defaults(model) {
     image: null,
   }
   const each = {
-    minimal: { type: 'full', angle: 45, turnHead: 0, turnLA: 0, turnRA: 0, turnLL: 0, turnRL: 0 },
+    minimal: {
+      type: 'full',
+      coatLayer: 'raised',
+      angle: 45,
+      turnHead: 0,
+      turnLA: 0,
+      turnRA: 0,
+      turnLL: 0,
+      turnRL: 0,
+    },
     vintage: {
       type: 'full',
       turnHead: 0,
@@ -86,7 +95,14 @@ export function defaults(model) {
       angle: 0,
       colors: [...vintageColors[0]],
     },
-    side: { type: 'big-head', mirror: false, texture: true, shadow: 10, colors: [...colors[7]] },
+    side: {
+      type: 'big-head',
+      originalModel: false,
+      mirror: false,
+      texture: true,
+      shadow: 10,
+      colors: [...colors[7]],
+    },
     sprite: {
       scale: 80,
       pose: 'stand',
@@ -216,7 +232,8 @@ export function render(
   if (model === 'chibi') phase = snapPhase(o, phase)
   if (!transparent) background(g, model, o, n, phase)
   const pixel = ['chibi', 'sprite'].includes(model)
-  const parts = models.indexOf(model) >= 2 ? skin.parts(o.arms, o.layer, o.coat) : null
+  const useParts = model === 'rig' || pixel || (model === 'side' && !o.originalModel)
+  const parts = useParts ? skin.parts(o.arms, o.layer, o.coat) : null
   let avatar,
     d = n
   if (model === 'rig') {

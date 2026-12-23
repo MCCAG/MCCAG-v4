@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="keywords" content="Minecraft, 头像, Minecraft 头像生成器, MCCAG, 可爱头像, Minecraft Skin, avatar generator, 皮肤站, MCCAG">
     <meta name="application-name" content="MCCAG | 可爱头像生成器 | Minecraft Cute Avatar Generator">
-    <meta name="application-version" content="V4.1">
+    <meta name="application-version" content="V4.2">
     <meta property="og:title" content="MCCAG | 可爱头像生成器 | Minecraft Cute Avatar Generator">
     <meta property="og:site_name" content="MCCAG | 可爱头像生成器 | Minecraft Cute Avatar Generator">
     <meta name="theme-color" content="#ffffff">
@@ -119,6 +119,10 @@
             <button type="button" class="play floating" hidden></button>
             <button type="button" class="expand floating"><i data-icon="expand"></i></button>
           </div>
+          <p class="rig-guide">
+            <span class="rig-desktop" i18n="rigHint"></span>
+            <span class="rig-touch" i18n="rigTouch"></span>
+          </p>
         </div>
         <div class="action-list downloads">
           <select class="resolution" aria-label="Size"></select>
@@ -149,8 +153,8 @@
       <a id="sponsor" rel="noopener" target="_blank" href="https://qm.qq.com/q/3Q4agiCu2A">
         <div class="container">
           <picture class="advertisement-image">
-            <source media="(min-width: 1580px) and (min-height: 801px)" srcset="Resources/Advertisement/Big.jpg">
-            <img src="Resources/Advertisement/Small.jpg" alt="">
+            <source media="(min-width: 1580px) and (min-height: 801px)">
+            <img alt="">
           </picture>
           <div class="introduction">
             <span i18n="click-ad">点击广告</span>
@@ -186,7 +190,8 @@
             <span i18n="friendly-links">友链：</span>
             <a href="https://klpbbs.com/" rel="noopener" target="_blank" class="footer-link" i18n="friendly-link-1">苦力怕论坛</a>
             <a href="https://www.mcnav.net/" rel="noopener" target="_blank" class="footer-link" i18n="friendly-link-2">MC导航网</a>
-            <a id="mcgif-link" hidden href="https://mcgif.cn/" rel="noopener" target="_blank" class="footer-link">MCGIF</a> |
+            <a id="mcgif-link" hidden href="https://mcgif.cn/" rel="noopener" target="_blank" class="footer-link">MCGIF</a>
+            <span class="visit-separator" aria-hidden="true">|</span>
             <span id="visit-counter">
                 <span i18n="total-visits">本站总访问量</span> 
                 <span id="visit-total" class="footer-count">—</span> 
@@ -204,7 +209,7 @@
       </div>
       <div class="alert-content" id="about-panel" tabindex="0" role="tabpanel" aria-labelledby="tab-about"></div>
       <form method="dialog" class="alert-footer">
-        <span id="about-version">MCCAG V4.1</span>
+        <span id="about-version">MCCAG V4.2</span>
         <button type="submit" class="button button-primary" i18n="btn-confirm">知道了</button>
       </form>
     </dialog>

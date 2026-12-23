@@ -163,7 +163,8 @@ export function editor(root, state, t, refresh, notify, keep = false) {
         const file = await localFile(input.files[0], kind)
         if (state.all[model] === o) {
           assign(file)
-          redraw()
+          if (state.model === model && state.tab === tab) redraw()
+          notify(t(kind === 'bg' ? 'backgroundUploaded' : 'itemUploaded'))
         }
       } catch (e) {
         notify(t(e.message) || t('fileError'), true)
@@ -528,6 +529,8 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       },
     )
 
+    options('layer', ['raised', 'flat', 'off'])
+    if (!skin.old && o.type !== 'head') options('coatLayer', ['raised', 'flat', 'off'], t('coat'))
     rotations()
   } else if (model === 'vintage') {
     framing('full')
@@ -543,8 +546,11 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     shadow()
     scale()
     bodyShading()
-    options('layer', ['raised', 'flat', 'off'])
-    if (!skin.old && o.type !== 'head') toggle('coat')
+    if (!o.originalModel) {
+      options('layer', ['raised', 'flat', 'off'])
+      if (!skin.old && o.type !== 'head') toggle('coat')
+    }
+    toggle('originalModel', t('originalModel'), true)
   } else if (model === 'sprite') {
     samples(t('pose'), spritePoses, t('spriteNames'), o.pose, (cfg, v) => (cfg.pose = v))
     options('facing', ['right', 'left'])
@@ -613,7 +619,6 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       o.view,
       (cfg, v) => setView(cfg, v),
     )
-    parent.append(element('p', 'hint rig-desktop', t('rigHint')), element('p', 'hint rig-touch', t('rigTouch')))
     scale()
     layers()
     toggle('voxelLayer')

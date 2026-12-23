@@ -32,7 +32,7 @@ function information() {
     }
     body.replaceChildren()
     const doc = data[key]
-    byId('about-version').textContent = 'MCCAG ' + (data.about?.version || 'V4.1')
+    byId('about-version').textContent = 'MCCAG ' + (data.about?.version || 'V4.2')
     if (!Array.isArray(doc?.sections)) {
       body.textContent = '…'
       return
@@ -100,14 +100,19 @@ export function activeAd(config, now) {
   }
   return { active, next }
 }
-function adDisplay() {
+function adDisplay(offline) {
   const ad = byId('sponsor'),
     donate = byId('donate'),
     foot = document.querySelector('.footer-link[i18n="donate"]')
   const big = ad.querySelector('source'),
     small = ad.querySelector('img'),
     sidebar = window.matchMedia(big.media)
-  const fallback = { big: big.srcset, small: small.getAttribute('src'), link: ad.href, donate: donate.href }
+  const fallback = {
+    big: offline?.ads?.big || serviceRoot + 'Ads/Big.jpg',
+    small: offline?.ads?.small || serviceRoot + 'Ads/Small.jpg',
+    link: ad.href,
+    donate: donate.href,
+  }
   let clockOffset = 0,
     config,
     timer
@@ -122,14 +127,13 @@ function adDisplay() {
   }
   function display() {
     clearTimeout(timer)
-    if (!config?.default) return
     const now = Date.now() + clockOffset
-    const { active, next } = activeAd(config, now)
+    const { active, next } = config?.default ? activeAd(config, now) : { active: fallback }
     function apply(item) {
       const imageBig = imageUrl(item.big)
       const imageSmall = imageUrl(item.small)
       const valid = imageBig && imageSmall
-      if (!valid && item !== config.default && item !== fallback) return apply(config.default)
+      if (!valid && item !== fallback && item !== config.default) return apply(config.default)
       const link = sidebar.matches ? item.bigLink : item.smallLink
       const srcset = valid ? imageBig : fallback.big
       const src = valid ? imageSmall : fallback.small
@@ -178,8 +182,10 @@ async function post(action, payload, keepalive = true) {
 
 export function connectSite(offline) {
   const info = information(),
-    ads = adDisplay()
+    ads = adDisplay(offline)
   const cache = readCache()
+  if (offline) ads(null)
+  else if (cache.data.advertising) ads(cache.data.advertising)
   let page,
     latest,
     listener,

@@ -206,7 +206,7 @@ function updateModelCards() {
 function thumbnails() {
   models.forEach((model) => {
     const item = $('[data-model="' + model + '"]')
-    const art = banner(state.skin, model, state.skin === sample, offline)
+    const art = banner(state.skin, model)
     item.style.setProperty('--art', 'url("' + art + '")')
   })
 }
@@ -272,11 +272,9 @@ function shareSnapshot(options = current()) {
   }
 }
 async function applyShare({ model, options, format, size, identity, phase }) {
-  const id = ++requestId
   const same =
     identity && state.identity && ['method', 'name', 'host'].every((k) => identity[k] === state.identity[k])
   closeMenu()
-  busy(false)
   source(identity?.method || 'mojang')
   if (identity?.method === 'website') {
     $('#webPlayer').value = identity.name
@@ -295,28 +293,21 @@ async function applyShare({ model, options, format, size, identity, phase }) {
   }
   state[format === 'PNG' ? 'pngSize' : 'gifSize'] = size
   if (!identity || same) {
+    ++requestId
+    busy(false)
     useSkin(same ? state.skin : sample, identity)
     notify(t('loaded'))
     return
   }
   useSkin(sample)
-  busy(true)
-  try {
-    const skin = await lookup(identity.method, identity.name, identity.host, true)
-    if (id !== requestId) return
-    useSkin(skin, identity)
-    notify(t('loaded'))
-  } catch {
-    if (id === requestId) notify(t('fallbackSkin'), true)
-  } finally {
-    if (id === requestId) busy(false)
-  }
+  return acquire(() => lookup(identity.method, identity.name, identity.host, true), identity, true)
 }
 function updateModel(model) {
   if (state.model === model) return
   state.model = model
   state.phase = 0
   rebuild()
+  notify(t('modelSwitched').replace('{model}', t('modelNames')[model]))
 }
 function slide(track, index) {
   track.style.setProperty('--page', index)
@@ -435,6 +426,7 @@ function setupButtons() {
     state.phase = 0
     if (state.model === 'chibi') state.format = 'GIF'
     rebuild()
+    notify(t('resetDone'))
   }
   for (const page of pages) {
     const el = (key) => page.querySelector('.' + key)
@@ -458,6 +450,7 @@ function setupButtons() {
       requestId++
       busy(false)
       useSkin(sample)
+      notify(t('sampleRestored'))
     }
     gestures(el('preview'))
   }
@@ -495,21 +488,31 @@ function busy(value) {
   $$('.generate-button').forEach((b) => (b.disabled = value))
   $$('.stage').forEach((n) => n.classList.toggle('loading', value))
 }
-async function acquire(task, identity = null) {
+async function acquire(task, identity = null, fromShare = false) {
   const id = ++requestId
   busy(true)
+  let skin
   try {
-    const skin = await task()
-    if (id === requestId) useSkin(skin, identity)
+    skin = await task()
   } catch (e) {
     if (id !== requestId) return
-    if (identity && e.message !== 'missing') {
-      useSkin(sample)
-      notify(t(e.message === 'lookupFailed' ? 'lookupFailed' : 'lookupOffline'), true)
-    } else notify(t(e.message) || t('network'), true)
+    if (!identity) {
+      notify(t(e.message) || t('fileError'), true)
+    } else if (e.message === 'missing' || e.message === 'invalidHost') {
+      notify(t(e.message), true)
+    } else {
+      if (!fromShare) useSkin(sample)
+      const key = ['lookupFailed', 'lookupInvalid'].includes(e.message) ? e.message : 'lookupOffline'
+      notify((fromShare ? t('loaded') + ' · ' : '') + t(key), true)
+    }
+    return
   } finally {
     if (id === requestId) busy(false)
   }
+  if (id !== requestId) return
+  useSkin(skin, identity)
+  notify(t(fromShare ? 'loaded' : identity ? 'generated' : 'skinUploaded'))
+  return true
 }
 function setupInputs() {
   for (const page of pages) {
@@ -533,15 +536,11 @@ function setupInputs() {
     }
   }
   let uploaded
-  const accept = (file) => {
-    if (!file) return
-    acquire(async () => {
-      const skin = await localFile(file, 'skin')
-      uploaded = file
-      $('#uploadButton').textContent = file.name
-      $('#uploadButton').title = file.name
-      return skin
-    })
+  const accept = async (file) => {
+    if (!file || !(await acquire(() => localFile(file, 'skin')))) return
+    uploaded = file
+    $('#uploadButton').textContent = file.name
+    $('#uploadButton').title = file.name
   }
   $('#uploadButton').onclick = () => $('#skinFile').click()
   $('#skinFile').onchange = (e) => {

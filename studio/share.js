@@ -9,7 +9,7 @@ import { firstItem, lastItem } from './items.js'
 export const sizes = [64, 128, 256, 512, 1024, 2048]
 const formats = ['PNG', 'GIF', 'APNG']
 const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
-const choices = {
+const initialChoices = {
   arms: ['auto', 'wide', 'slim'],
   layer: ['raised', 'flat', 'off'],
   shape: ['square', 'circle', 'clear'],
@@ -21,6 +21,7 @@ const choices = {
   motion: moves,
   still: stills,
 }
+const choices = { ...initialChoices, coatLayer: initialChoices.layer }
 const initialRanges = {
   scale: [30, 250],
   shadow: [0, 100],
@@ -62,7 +63,7 @@ const flags = [
 const colors = ['color', 'ink', 'lightColor', 'floorColor']
 const items = ['raItem', 'laItem']
 const fields = [
-  ...Object.keys(choices),
+  ...Object.keys(initialChoices),
   ...Object.keys(initialRanges),
   ...flags,
   ...colors,
@@ -74,6 +75,8 @@ const fields = [
   'captionTop',
   'voxelLayer',
   'pixelated',
+  'coatLayer',
+  'originalModel',
 ]
 // MC1 encoded 2D Side's shadow as an offset from zero. Keep old links readable.
 function codeDefaults(model, seated) {
