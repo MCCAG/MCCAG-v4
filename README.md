@@ -1,50 +1,155 @@
-# MCCAG V4.0
+<div align="center">
 
-[Minecraft 可爱头像生成器](https://mccag.cn/) · [渲染 API](https://github.com/MCCAG/MCCAG-v4-Api) · [第三代前端](https://github.com/MCCAG/MCCAG-v3)
+<img src="docs/banner.png" width="100%" alt="MCCAG Avatar Studio · 晴空下的像素山谷">
 
-使用玩家名、皮肤站或本地 PNG 生成 Minecraft 头像。模型、背景和动画在浏览器中绘制。可以用分享码复现编辑参数，或导出 PNG、GIF 和 APNG。
+# 🥰 MCCAG · Minecraft 可爱头像生成器
 
-## 运行
+_Minecraft Cute Avatar Generator_<br>
+一张皮肤，六种画风。给自己做个头像，或是给朋友做个会挥手的表情。
 
-在项目根目录启动静态服务器，无需打包。
+[![MCCAG V4.0](https://img.shields.io/badge/MCCAG-V4.0-5392ef)](https://mccag.cn/)
+[![JavaScript](https://img.shields.io/badge/JavaScript-ES%20Modules-efbd4a?logo=javascript&logoColor=white)](studio/app.js)
+[![Canvas](https://img.shields.io/badge/Canvas-2D-36aea6?logo=html5&logoColor=white)](studio/render.js)
+[![License GPL v3](https://img.shields.io/badge/License-GPLv3-8871d7)](LICENSE)
+
+**[✨ 在线制作](https://mccag.cn/)**　·　[六种模型](#gallery)　·　[分享参数](#sharing)　·　[本地开发](#development)　·　[HTTP API](https://github.com/MCCAG/MCCAG-v4-Api)
+
+</div>
+
+<a name="gallery"></a>
+
+## 📖 项目简介
+
+MCCAG 让你直接在浏览器里用 Minecraft 皮肤制作头像。第四代保留了不死图腾、复古风和 2D 侧身，加入 Q版 侧身、Q版 GIF 和 3D 自定义。下面六张图都用了[同一张示例皮肤](Resources/Default.png)。
+
+<div align="center">
+  <img width="15%" src="docs/minimal.png" alt="不死图腾，全身像">
+  <img width="15%" src="docs/vintage.png" alt="复古风，放射背景">
+  <img width="15%" src="docs/side.png" alt="2D 侧身，半身像">
+  <img width="15%" src="docs/sprite.png" alt="Q版 侧身，伸手">
+  <img width="15%" src="docs/chibi.gif" alt="Q版 GIF，樱花下挥手">
+  <img width="15%" src="docs/rig.png" alt="3D 自定义，坐姿与立体外层">
+</div>
+
+> [!TIP]
+> 想试试樱花树下的挥手动图？复制 `MC1QmRy6ZTk6o`，打开 [mccag.cn](https://mccag.cn/)，点击 **分享参数 → 粘贴参数**。换一句文字，做成自己的问候表情。
+
+| 模型 | 可以试试 | 图中造型的分享码 |
+| --- | --- | --- |
+| **不死图腾** | 选全身、半身或仅头像，转动头和四肢摆个姿势 | `MC118wsw` |
+| **复古风** | 搭配像素描边、放射背景和暗角，调整头和手臂 | `MC12HLTM` |
+| **2D 侧身** | 切换半身或头像、水平镜像，分别调整人物光影和脚下投影 | `MC1wE4ob0y` |
+| **Q版 侧身** | 从 6 种姿势中选一个，改朝向、外层和描边 | `MC15riMN0x7VTFYj` |
+| **Q版 GIF** | 选 39 种动画或 18 种静态姿势，让文字出现在上方或下方 | `MC1QmRy6ZTk6o` |
+| **3D 自定义** | 从 6 个预设开始，调关节、体素外层、手持物和光照颜色 | `MC1WrC51M` |
+
+## 🚀 快速开始
+
+1. **选模型。** 打开 [在线编辑器](https://mccag.cn/)，电脑上看左栏，手机上看顶部。换模型会沿用同一张皮肤，各模型的设置会在本次编辑中保留。
+2. **换皮肤。** 输入正版 ID、填写皮肤站与角色名，或上传 PNG。电脑上也可以把皮肤拖进预览区。
+3. **调画面。** 在「编辑生成」里调姿势和大小。在「编辑背景」中选纯色、渐变、放射、12 种像素图案或上传图片。圆形会同时裁切人物和背景，圆外透明。
+4. **保存。** 在预览下方选择分辨率，点击「保存图片」。浏览器没有开始下载时，在弹窗里点击蓝色的「点击此处」重试。
+
+| 输入与输出 | 支持范围 |
+| --- | --- |
+| 皮肤 | PNG，64 × 64、64 × 32 或等比例高清皮肤。宽度是 64 的整数倍，最大 1024 px |
+| 背景图片 | PNG、JPEG、WebP、GIF、BMP。上传文件每个最大 10 MiB |
+| 导出尺寸 | 64、128、256、512、1024、2048 px |
+| 文件格式 | 静态图用 PNG。Q版动画可导出 GIF 或 APNG。3D 可将六个预设视角打包为 ZIP |
+| 界面语言 | 简体中文、English、日本語、한국어、Français、Deutsch |
+
+<details>
+<summary><b>🎨 想做圆形头像、透明表情或手持道具？</b></summary>
+
+- **圆形头像**　选择圆形后，背景缩放最大为 100%。如果耳朵或手被裁掉，先把人物缩小，再调整位置。
+- **透明表情**　选择透明背景后保存。做动画时可选 APNG 保留半透明边缘，或选 GIF 方便转发。
+- **人物阴影**　两款侧身模型的「阴影渲染」控制人物明暗，「阴影深浅」控制脚下投影。把后者调到 0% 即可去掉投影。
+- **立体外层**　在 3D 自定义中开启「外层立体」，衣服和帽子的外层像素会向内延伸，与内层连接。
+- **手持道具**　左右手可以分别挑选内置物品、调整握法和大小，或导入自定义 PNG。
+- **参数化调节**　在 3D 面板底部导出或导入姿势 JSON。这里也能导入 3D 分享码，只替换参数，保留当前皮肤。
+
+</details>
+
+<a name="sharing"></a>
+
+## 💌 分享参数
+
+保存后点击 **复制分享码**，剪贴板里会有操作步骤和以 `MC1` 开头的短码。支持系统分享的设备也可以从弹窗直接分享。接收方可粘贴整段消息，编辑器会提取短码。
+
+| 随码保存 | 需要重新提供 |
+| --- | --- |
+| 模型、姿势、光照、内置物品、背景参数、导出选项，以及使用的玩家 ID 和皮肤站域名（如有） | 本地上传的皮肤、背景和自定义物品图片。缺少上传素材时使用默认皮肤与背景，省略自定义物品 |
+
+分享码可解码。发送前请确认愿意分享其中的玩家信息。官网在保存时会记录模型和分享码，详情见页脚「关于我们 → 隐私政策」。
+
+> [!TIP]
+> 机器人、服务器插件和其他应用可以把同一个分享码交给 [MCCAG HTTP API](https://github.com/MCCAG/MCCAG-v4-Api#quick-start)，直接获取图片。
+
+<a name="development"></a>
+
+## 🛠️ 本地开发与部署
+
+这是静态网站。浏览器直接加载 HTML、CSS 和 JavaScript 模块，Canvas 在本机绘制头像。准备好 Git 和 Python 3 即可预览。
 
 ```sh
+git clone https://github.com/MCCAG/MCCAG-v4.git
+cd MCCAG-v4
 python -m http.server 8765 --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8765/ ，使用示例皮肤或上传 PNG。本仓库与官网使用相同的生产配置。开发或自部署时请改用自己的统计 ID，或移除 index.html 内的 analytics 区块。站点配置、皮肤代理与访问统计的服务地址位于 studio/environment.js，需由对应服务允许当前网页来源。服务不可用时仍可使用本地图片和内置素材。
+打开 [本地预览](http://127.0.0.1:8765/)，用示例皮肤或上传 PNG 开始制作。若系统使用 `python3` 命令，请把最后一行的 `python` 改为 `python3`。
 
-## 使用
+### 从第三代迁移
 
-「正版 ID」和「皮肤站」分别保留各自输入的账号。中栏可通过「编辑生成」跳到编辑区，或用「分享参数」收发设置。背景从右栏「编辑背景」进入。下拉菜单支持方向键选择、回车确认和 Esc 关闭。
-
-选择「上传皮肤」后点「点击上传」选择 PNG，也可以把文件拖进预览。六款模型共用当前皮肤，每款的姿势和背景在本次页面会话中单独保留。导入皮肤后，点击预览左上角的「恢复示例」图标可换回原站示例皮肤。
-
-支持 64×64 和 64×32 皮肤，以及宽度为 64 整数倍的等比例高清 PNG，最大宽度 1024。自动判断手臂宽度不准确时，可手动选择「宽臂」或「细臂」。皮肤、背景和手持物均在浏览器中绘制，单个文件最多 10 MB。
-
-中文界面中的六款模型依次为「不死图腾」「复古风」「2D 侧身」「Q版 侧身」「Q版 GIF」和「3D 自定义」。
-
-「不死图腾」可以分别旋转头部、双臂和双腿。「复古风」支持全身、仅头像和头部、手臂旋转。「2D 侧身」支持水平镜像、半身照和仅头像。两种侧身模型都用「阴影渲染」切换身体明暗，用「阴影深浅」调节人物投影。2D 侧身默认 10%，Q版 侧身默认 100%，调至 0% 即关闭投影。选择仅头像时会隐藏身体的旋转项。
-
-## 分享和导入参数
-
-- 点击「保存图片」后，弹窗展示实际导出文件的预览、格式、尺寸和分享码。浏览器允许时，会把三步使用说明和分享码一起复制到剪贴板。在「分享参数」或「保存与分享」弹窗里点击「复制分享码」，也会一并复制三步说明和分享码。支持系统分享的设备可以直接选择分享应用。点击「分享图片和参数」时，附带的是导出的头像和分享说明。未支持图片附件的设备可分享文字或复制分享码。如果浏览器未下载，可点蓝色的「点击此处」重新下载同一份图片。
-- 在「分享参数」中点击「粘贴参数」可读取剪贴板并加载。也可手动输入短码或整段分享文字，识别完整后自动加载，或点击「加载」。剪贴板权限受限时请手动粘贴。部署后推荐通过 HTTPS 使用。
-- 短码在浏览器中编解码，包含实际取到皮肤的玩家 ID、皮肤站域名（如有）、当前模型和设置。保存图片时，站点会将分享码写入当月访问明细。拿到码的人可以读出其中的 ID。接收方会按 ID 重新获取皮肤，获取失败则显示默认皮肤。上传的皮肤和背景会被各自的默认图替代，上传的手持物图片不随码传递。
-- 「3D 自定义」底部的「参数化调节」用于直接编辑 JSON。点击「导出参数」可在输入框内获取并选中 JSON，改好后点击「导入参数」。也可以在这里导入 3D 分享码以只加载模型设置，保留当前皮肤。原站关节使用百分之一弧度，物品字段 leftitem、rightitem 分别记录编号和握法。MCCAG 扩展项放在 mccag 字段内。
-
-## 三个新增模型
-
-| 模型 | 可用操作 |
+| 项目 | 第四代做法 |
 | --- | --- |
-| [Q版 侧身](https://sss.1m3.jp/)（Chibi Side） | 默认缩放 80%，6 种姿势、左右朝向、立体或平面头部外层、0 到 2 像素描边。打开「编辑背景」可切换圆形、方形和透明。 |
-| [Q版 GIF](https://dot-chibiko.chabo.tokyo/)（Chibi GIF） | 默认缩放 90%，18 种静态姿势、39 个动图选项，包含等待文字和转圈组合。选择动态后可调整播放速度、添加上方或下方的文字和切换 PNG、GIF、APNG。 |
-| [3D 自定义](https://mcskins.top/avatar-maker)（3D） | 3 个头像、2 个站姿和 1 个坐姿预设。「外层立体」让有外层像素的位置与皮肤内层相连。展开「关节与姿势」逐个调整部位，「光照与场景」可设置光色，「手持物品」按原站编号 639 至 1304 排列，每页 40 个。点左手或右手可分别选择、隐藏、切换握法或导入 PNG。左右手的物品可分别缩放到 25% 至 200%，分享码与 JSON 都会记录物品大小。 |
+| 启动和构建 | 无需 npm 构建步骤。直接发布 `index.html`、`studio/` 和 `Resources/`，保留大小写与相对路径 |
+| 页面入口 | Linux 上检查默认首页顺序。如果旧的 `Index.html` 仍优先加载，请指向新入口并刷新首页缓存 |
+| 站点服务 | [environment.js](studio/environment.js) 的 `serviceRoot` 指向站点服务根地址，末尾保留 `/`。自建服务需允许对应网页来源 |
+| 内容与广告 | 页面打开时检查配置版本，复用未变化的内容。旧版 `Advertisement/Config.json` 已停用 |
+| 访问统计 | 官网保留 Google Analytics。自部署前请检查 [index.html](index.html) 中的 `analytics` 区块，换成自己的配置 |
+| 剪贴板 | 正式环境建议使用 HTTPS。拒绝剪贴板权限后仍可手动粘贴 |
 
-## 源码
+站点服务提供皮肤代理、公告、广告排期和访问统计。独立渲染 API 供外部应用调用，网页编辑器本身不依赖它。自部署时请按自己的服务配置和数据处理方式更新隐私说明。
 
-- `studio/app.js` 和 `editor.js` 管理页面、参数与预览，`render.js` 调用六种渲染器。
-- `studio/share.js` 负责编解码 MC1 分享码，`export.js` 和 `formats.js` 负责图片导出。
-- `Resources` 含皮肤、物品、图标、语言文件和静态备用内容。
+<details>
+<summary><b>🧩 技术架构与源码导航</b></summary>
 
-沿用第三代的 GPL-3.0 许可。gifenc 的 MIT 许可见 [第三方许可](studio/gifenc.LICENSE.txt)。Minecraft 名称及相关素材归各自权利人所有。
+| 模块 | 入口 |
+| --- | --- |
+| 页面、面板与下拉菜单 | [app.js](studio/app.js) · [editor.js](studio/editor.js) · [menus.js](studio/menus.js) · [studio.css](studio/studio.css) |
+| 皮肤来源、像素与纹理 | [source.js](studio/source.js) · [skin.js](studio/skin.js) |
+| 模型合成与背景 | [render.js](studio/render.js) · [patterns.js](studio/patterns.js) |
+| 六款渲染器 | [前三款](studio/legacy.js) · [Q版侧身](studio/sprite.js) · [Q版动图](studio/chibi.js) · [3D](studio/rig.js) |
+| 物品与姿势 | [items.js](studio/items.js) · [rig-params.js](studio/rig-params.js) |
+| 导出与分享 | [export.js](studio/export.js) · [formats.js](studio/formats.js) · [share.js](studio/share.js) · [share-panel.js](studio/share-panel.js) |
+| 站点内容与本地化 | [site.js](studio/site.js) · [备用内容](Resources/Data/SiteFallback.json) · [六种语言](Resources/Data/Languages) |
+
+</details>
+
+## 🙏 致谢与联系方式
+
+感谢 [初代项目](https://github.com/Natsusomekeishi/MCCAG)、[第三代前端](https://github.com/MCCAG/MCCAG-v3) 的贡献者，以及提供创意、皮肤与反馈的玩家。
+
+| 模型 | 灵感来源 |
+| --- | --- |
+| 不死图腾 · 复古风 · 2D 侧身 | [噪音回放](https://www.bilibili.com/video/BV1rB4y1F7dW/) · Minecraft Skin Avatar · [Henry Packs](https://www.youtube.com/watch?v=2_VWUkZH06g) |
+| Q版 侧身 · Q版 GIF · 3D 自定义 | [SkinSprite Studio](https://sss.1m3.jp/) · [Dot Chibiko](https://dot-chibiko.chabo.tokyo/) · [MCSkins Avatar Maker](https://mcskins.top/avatar-maker) |
+
+遇到问题？欢迎[提交 Issue](https://github.com/MCCAG/MCCAG-v4/issues)，附上模型、操作步骤、浏览器和截图。提交前请遮挡不想公开的玩家信息。
+
+## 📄 许可证
+
+项目代码沿用 [GNU GPL v3.0](LICENSE)。GIF 编码器 gifenc 采用 [MIT 许可](studio/gifenc.LICENSE.txt)。Minecraft 名称、物品图标及其他第三方素材归各自权利人所有。
+
+---
+
+<div align="center">
+
+**喜欢 MCCAG？欢迎点亮一颗 ⭐ Star**
+
+Made with ❤️ by [Keishi](https://space.bilibili.com/23785358/) & [LonelySail](https://github.com/Lonely-Sails/)
+
+[项目主页](https://github.com/MCCAG/) · [QQ 交流群 597688340](https://qm.qq.com/q/apvmPE1Wes) · [爱发电](https://afdian.com/a/Keishi/)
+
+</div>
