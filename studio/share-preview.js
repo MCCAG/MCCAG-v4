@@ -48,7 +48,7 @@ async function show(event) {
     if (atlas) setItems(atlas)
     const moving = model === 'chibi' && options.animate && (format === 'GIF' || format === 'APNG')
     const frames = moving ? (await import('./chibi.js')).framePlan(options) : null
-    const draw = phase => render(skin, model, options, 256, { phase, transparent: options.shape === 'clear' })
+    const draw = phase => render(skin, model, options, 256, { phase, outputSize: size, transparent: options.shape === 'clear' })
     const canvas = draw(frames ? frames[0].phase : phase)
     canvas.setAttribute('aria-label', moving ? '分享码动画预览' : '分享码图片预览')
     const stage = document.createElement('div')

@@ -314,5 +314,6 @@
   "feedback": "문의",
   "moreInfo": "자세히",
   "chooseLanguage": "언어 선택",
-  "retryLoading": "새로고침"
+  "retryLoading": "새로고침",
+  "captionGap": "글자 간격"
 }

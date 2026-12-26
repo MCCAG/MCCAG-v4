@@ -314,5 +314,6 @@
   "feedback": "お問い合わせ",
   "moreInfo": "詳細",
   "chooseLanguage": "言語を選択",
-  "retryLoading": "再読み込み"
+  "retryLoading": "再読み込み",
+  "captionGap": "文字との間隔"
 }

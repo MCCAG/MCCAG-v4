@@ -319,7 +319,7 @@ function draw(quick = false) {
           : state.model === 'sprite'
             ? 800
             : 1000
-  const c = render(state.skin, state.model, current(), length, { phase: state.phase, quick })
+  const c = render(state.skin, state.model, current(), length, { phase: state.phase, quick, outputSize: isAnimation() ? state.gifSize : state.pngSize })
   const target = output('.preview')
   if (target.width !== length) target.width = target.height = length
   paint(target, c)
@@ -552,9 +552,11 @@ function setupButtons() {
     el('format').onchange = (e) => {
       state.format = e.target.value
       metadata()
+      refresh()
     }
     el('resolution').onchange = (e) => {
       state[isAnimation() ? 'gifSize' : 'pngSize'] = Number(e.target.value)
+      if (state.model === 'chibi') refresh()
     }
     el('expand').onclick = () => {
       $('#large').showModal()

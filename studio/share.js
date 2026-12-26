@@ -46,7 +46,7 @@ const initialRanges = {
   dy: [-70, 70, 100],
 }
 const itemScaleRanges = { raItemScale: [25, 200], laItemScale: [25, 200] }
-const ranges = { ...initialRanges, ...itemScaleRanges, captionY: [-50, 150] }
+const ranges = { ...initialRanges, ...itemScaleRanges, captionY: [-50, 150], captionGap: [0, 50] }
 const flags = [
   'coat',
   'texture',
@@ -78,6 +78,7 @@ const fields = [
   'coatLayer',
   'originalModel',
   'captionY',
+  'captionGap',
 ]
 // MC1 encoded 2D Side's shadow as an offset from zero. Keep old links readable.
 function codeDefaults(model, seated) {
@@ -89,7 +90,10 @@ function codeDefaults(model, seated) {
   }
   if (model === 'side') o.shadow = 0
   // Reserved default outside the slider range identifies older MC1 codes.
-  if (model === 'chibi') o.captionY = -51
+  if (model === 'chibi') {
+    o.captionY = -51
+    o.captionGap = -1
+  }
   // MC1 booleans flip their original defaults. V4.0 links used flat overlays.
   if (model === 'rig') o.voxelLayer = false
   return o
@@ -170,7 +174,8 @@ export function makeCode({ model, identity, format, size, options, phase = 0 }) 
   if (mode === 2) str(identity.host)
   if (model === 'chibi' && format === 'PNG') bytes.push(o.animate ? Math.floor(phase * 256) % 256 : 0)
   for (const [index, k] of fields.entries()) {
-    if (k === 'captionY' && (o.legacyCaption || o.captionY == null)) continue
+    if (k === 'captionY' && !o.percentCaption) continue
+    if (k === 'captionGap' && (o.legacyCaption || o.percentCaption)) continue
     const v = o[k],
       d = base[k]
     if (
@@ -280,9 +285,16 @@ export function readCode(text) {
   }
   check(o.bgStyle === 'pattern' || o.colors.length === (o.bgStyle === 'solid' ? 1 : 2))
   check(o.type !== 'big-head' || model !== 'vintage')
-  if (model === 'chibi' && o.captionY === -51) {
-    o.legacyCaption = true
-    o.captionY = o.captionTop ? 100 : 0
+  if (model === 'chibi') {
+    if (o.captionGap < 0) {
+      o.captionGap = 0
+      if (o.captionY === -51) o.legacyCaption = true
+      else {
+        o.percentCaption = true
+        o.captionTop = o.captionY >= 50
+      }
+    } else check(o.captionY === -51)
+    if (o.captionY === -51) o.captionY = 0
   }
   o.bgScale = backgroundScale(o)
   return { model, options: o, format, size, identity, code, phase }

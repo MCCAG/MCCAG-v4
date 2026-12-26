@@ -407,7 +407,7 @@ export function chibi(parts, o, phase = 0, thumb = false) {
   if (o.pixelated === false) return classic(parts, o, phase, effects, stamp, symbol)
   const id = o.animate ? o.motion : o.still,
     p = animation(id, phase, o.animate)
-  if (o.captionTop && !o.caption && ['load', 'wait', 'spinLoad', 'spinWait'].includes(id)) p.y = 5
+  if (o.legacyCaption && o.captionTop && !o.caption && ['load', 'wait', 'spinLoad', 'spinWait'].includes(id)) p.y = 5
   const board = canvas(64),
     g = pixelContext(board)
   const c = Math.cos(phase * Math.PI * 2),

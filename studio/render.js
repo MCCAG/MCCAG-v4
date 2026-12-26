@@ -127,6 +127,7 @@ export function defaults(model) {
       caption: '',
       captionTop: false,
       captionY: 0,
+      captionGap: 0,
       waitText: 'Please wait',
       colors: [...sunset],
       angle: 120,
@@ -215,12 +216,27 @@ function background(g, model, o, n, phase) {
   }
   g.restore()
 }
+// Keep the caption band fixed throughout the animation, including changing dots.
+function captionLayout(o, n, outputSize) {
+  const circle = o.shape === 'circle'
+  const side = circle ? n * backgroundScale(o) / 100 : n
+  const edge = (n - side) / 2
+  const inset = side * (circle ? 0.16 : 0.045)
+  const band = side * 0.13
+  const available = side - inset - band - side * 0.025
+  const gap = Math.min((o.captionGap ?? 0) * n / outputSize, available - side * 0.32)
+  const height = available - gap
+  const size = Math.max(1, Math.floor(height * Math.min(1, o.scale / 100)))
+  const y = Math.round(o.captionTop ? edge + inset + band + gap : n - edge - inset - band - gap - size)
+  return { size, y, textY: o.captionTop ? edge + inset + band / 2 : n - edge - inset - band / 2 }
+}
+
 export function render(
   skin,
   model,
   o,
   n,
-  { transparent = false, phase = 0, quick = false, thumb = false } = {},
+  { transparent = false, phase = 0, quick = false, thumb = false, outputSize = n } = {},
 ) {
   const out = canvas(n),
     g = out.getContext('2d')
@@ -233,7 +249,8 @@ export function render(
   if (model === 'chibi') phase = snapPhase(o, phase)
   const str = model === 'chibi' ? caption(o, phase) : ''
   const oldLayout = str && o.legacyCaption
-  const position = str && !oldLayout ? (o.captionY ?? 0) / 100 : 0
+  const layout = str && !oldLayout && !o.percentCaption ? captionLayout(o, n, outputSize) : null
+  const position = str && o.percentCaption ? o.captionY / 100 : 0
   // Fit the original square and the extra caption space in the same output.
   const extra = Math.max(0, -position, position - 1)
   const frame = n / (1 + extra)
@@ -250,7 +267,8 @@ export function render(
   } else if (pixel) {
     avatar = model === 'sprite' ? sprite(parts, o) : chibi(parts, o, phase, thumb)
     d = Math.round((n * o.scale) / 100)
-    if (oldLayout && o.caption) d = Math.round(d * 0.83)
+    if (layout) d = layout.size
+    else if (oldLayout && o.caption) d = Math.round(d * 0.83)
     else if (extra) d = Math.round(d / (1 + extra))
   } else {
     avatar = legacyScale(legacyAvatar(skin.image, model, o, parts), o)
@@ -261,7 +279,7 @@ export function render(
     y = oldLayout && o.caption
       ? x + (o.captionTop ? 1 : -1) * Math.round(n * 0.074)
       : x + Math.round((position > 1 ? 1 : -1) * (n - frame) * circle / 2)
-  g.drawImage(avatar, x, y, d, d)
+  g.drawImage(avatar, x, layout ? layout.y : y, d, d)
   if (model === 'chibi') {
     if (str) {
       const span = o.shape === 'circle' ? Math.max(0.1, (0.6 * o.bgScale) / 100) : 0.9
@@ -275,7 +293,11 @@ export function render(
       g.strokeStyle = '#fff'
       g.fillStyle = o.ink
       g.lineWidth = n * 0.014
-      if (!oldLayout) {
+      if (layout) {
+        const m = g.measureText(str)
+        textY = layout.textY + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2
+        g.lineWidth *= circle
+      } else if (!oldLayout) {
         const m = g.measureText(str)
         const padding = g.lineWidth / 2 + 0.5
         // Keep the full line inside the chord of a circular mask.

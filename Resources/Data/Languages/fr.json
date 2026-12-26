@@ -314,5 +314,6 @@
   "feedback": "Contact",
   "moreInfo": "Détails",
   "chooseLanguage": "Choisir la langue",
-  "retryLoading": "Recharger"
+  "retryLoading": "Recharger",
+  "captionGap": "Espacement"
 }

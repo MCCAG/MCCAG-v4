@@ -3489,3 +3489,9 @@ button, select, textarea, input:not([type='color'],[type='range'],[type='radio']
   transform: translateY(-2px) rotate(-45deg);
   flex: none;
 }
+
+.field input[type='text'].caption-text {
+  font-family: system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+}

@@ -314,5 +314,6 @@
   "feedback": "反馈邮箱",
   "moreInfo": "详情",
   "chooseLanguage": "选择语言",
-  "retryLoading": "重新加载"
+  "retryLoading": "重新加载",
+  "captionGap": "文字间距"
 }

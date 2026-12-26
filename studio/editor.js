@@ -110,6 +110,11 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       (v) => (o[name] = v),
     )
   }
+  function useCaptionLayout() {
+    delete o.legacyCaption
+    delete o.percentCaption
+    o.captionY = 0
+  }
   function slider(key, label, min, max, unit = '%', step = 1, ref = o, index = key) {
     const node = field(label),
       input = element('input')
@@ -126,10 +131,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     input.setAttribute('aria-label', label)
     syncRange(input, ref[index])
     input.oninput = () => {
-      if (key === 'captionY') {
-        delete o.legacyCaption
-        o.captionTop = false
-      }
+      if (key === 'captionGap') useCaptionLayout()
       ref[index] = Number(input.value)
       syncRange(input, input.value)
       refresh(true)
@@ -637,14 +639,20 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       input = element('input')
     input.type = 'text'
     input.placeholder = t('optional')
+    input.className = 'caption-text'
     input.value = o.caption
     input.maxLength = 24
     input.oninput = () => {
+      useCaptionLayout()
       o.caption = input.value.trim()
       refresh()
     }
     line.append(input)
-    slider('captionY', t('captionPosition'), -50, 150)
+    pick(t('captionPosition'), [[true, t('above')], [false, t('below')]], o.captionTop, top => {
+      useCaptionLayout()
+      o.captionTop = top
+    })
+    slider('captionGap', t('captionGap') || 'Gap', 0, 50, ' px')
     scale()
     stroke()
     toggle('floor')
