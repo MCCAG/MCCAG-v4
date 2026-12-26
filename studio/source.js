@@ -45,76 +45,108 @@ export async function localFile(file, kind) {
     URL.revokeObjectURL(src)
   }
 }
-// Read the status before decoding the PNG. Image.onerror alone cannot tell a
-// missing texture from a timeout, a rate limit or a broken file.
-async function request(url, image) {
+// Distinguish an explicit upstream response from a browser transport failure.
+const reasons = {
+  input: 'missing',
+  host: 'invalidHost',
+  account: 'lookupFailed',
+  minecraft: 'minecraftError',
+  site: 'siteError',
+  rate: 'rateError',
+  offline: 'offlineError',
+  format: 'lookupInvalid',
+  proxy: 'proxyError',
+}
+async function resource(url, image = false) {
+  if (navigator.onLine === false) throw Error('offlineError')
   const ctrl = new AbortController()
-  const timer = setTimeout(() => ctrl.abort(), image ? 15000 : 9500)
+  const timer = setTimeout(() => ctrl.abort(), image ? 16000 : 11500)
+  const official =
+    /^https:\/\/(?:api\.mojang\.com|sessionserver\.mojang\.com|textures\.minecraft\.net)\//.test(url)
+  const upstream = official ? 'minecraftError' : 'siteError'
   try {
-    const res = await fetch(url, { signal: ctrl.signal, credentials: 'omit' })
+    const res = await fetch(proxy + encodeURIComponent(url) + '&result=typed', {
+      signal: ctrl.signal,
+      credentials: 'omit',
+    })
+    const cause = res.headers.get('X-MCCAG-Error')
+    if (cause) throw Error(reasons[cause] || upstream)
     if ([204, 404, 410].includes(res.status)) throw Error('lookupFailed')
-    if (!res.ok) throw Error('lookupOffline')
-    if (image) {
-      const file = await res.blob()
-      if (!file.size) throw Error('lookupFailed')
-      return file
+    if (!res.ok)
+      throw Error(reasons[res.headers.get('X-MCCAG-Error')] || (res.status === 429 ? 'rateError' : upstream))
+    if (image && !res.headers.get('content-type')?.includes('application/json')) return await res.blob()
+    const raw = await res.text()
+    if (!raw.trim()) throw Error('lookupFailed')
+    let parsed
+    try {
+      parsed = JSON.parse(raw)
+    } catch {
+      throw Error(official ? upstream : 'invalidHost')
     }
-    const body = await res.text()
-    if (!body.trim()) throw Error('lookupFailed')
-    return JSON.parse(body)
+    if (parsed?.error && parsed.status >= 400) throw Error(reasons[parsed.error] || upstream)
+    if (image) throw Error('lookupInvalid')
+    return parsed
+  } catch (e) {
+    if (navigator.onLine === false) throw Error('offlineError')
+    if (e.name === 'AbortError') throw Error('timeoutError')
+    if (e instanceof TypeError) throw Error('proxyError')
+    throw e
   } finally {
     clearTimeout(timer)
   }
 }
-
-async function resource(url, image = false, allowDirect = false) {
+async function texture(url) {
+  const blob = await resource(url, true)
   try {
-    return await request(proxy + encodeURIComponent(url), image)
-  } catch (error) {
-    // Never turn a definite 404 into a browser CORS error. Only a skin site
-    // explicitly typed by the visitor can be retried outside the proxy.
-    if (!allowDirect || error.message === 'lookupFailed') throw error
-    return request(url, image)
-  }
-}
-async function texture(url, allowDirect = false) {
-  const file = await resource(url, true, allowDirect)
-  try {
-    // Some skin sites serve valid PNG bytes as application/octet-stream.
-    return await localFile(file.slice(0, file.size, 'image/png'), 'skin')
+    return await localFile(blob.slice(0, blob.size, 'image/png'), 'skin')
   } catch {
     throw Error('lookupInvalid')
   }
 }
-
+export function skinHost(site) {
+  let host = (site || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/+$/, '')
+    .replace(/:443$/, '')
+  if (host.length > 253 || !/^([a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.)+[a-z]{2,63}$/.test(host))
+    throw Error('invalidHost')
+  return host
+}
 export async function lookup(method, name, site, shared = false) {
-  if (!name || !/^[-\w.]{1,48}$/.test(name)) throw Error('missing')
   if (method === 'website') {
-    const host = (site || '')
-      .trim()
-      .replace(/^https?:\/\//i, '')
-      .replace(/\/+$/, '')
-    if (!/^([a-z\d-]+\.)+[a-z][a-z\d-]+(:\d{1,5})?$/i.test(host)) throw Error('invalidHost')
+    const host = skinHost(site)
+    if (!/^[-\w.]{1,48}$/.test(name)) throw Error('missing')
     const root = 'https://' + host
-    const profile = await resource(root + '/csl/' + encodeURIComponent(name) + '.json', false, !shared)
-    const entry = Object.values(profile?.skins || {}).find(
-      (v) => typeof v === 'string' && /^[-\w.]+$/.test(v),
-    )
+    const profile = await resource(root + '/csl/' + encodeURIComponent(name) + '.json')
+    const skins = Object.values(profile?.skins || {})
+    const entry = skins
+      .map((v) => (typeof v === 'string' ? v : v?.hash))
+      .find((v) => typeof v === 'string' && /^[-\w.]{1,160}$/.test(v))
     if (!entry) throw Error('lookupFailed')
-    return texture(root + '/textures/' + entry, !shared)
+    return texture(root + '/textures/' + entry)
   }
-  if (!/^\w{1,16}$/.test(name) && !/^[a-f\d]{32}$/i.test(name.replaceAll('-', ''))) throw Error('missing')
+  if (
+    !/^\w{1,16}$/.test(name) &&
+    !(/^[\da-f-]{32,36}$/i.test(name) && /^[\da-f]{32}$/i.test(name.replaceAll('-', '')))
+  )
+    throw Error('missing')
   let uuid = name.replaceAll('-', '')
   if (uuid.length !== 32) {
-    const profile = await resource('https://api.mojang.com/users/profiles/minecraft/' + name)
-    if (!/^[a-f\d]{32}$/i.test(profile?.id)) throw Error('lookupFailed')
-    uuid = profile.id
+    const result = await resource('https://api.mojang.com/users/profiles/minecraft/' + name)
+    if (!/^[a-f\d]{32}$/i.test(result?.id)) throw Error('lookupFailed')
+    uuid = result.id
   }
-  // Image mirrors can return a valid default PNG for a missing player. Verify the profile first.
   const profile = await resource('https://sessionserver.mojang.com/session/minecraft/profile/' + uuid)
-  const textures = profile?.properties?.find((p) => p.name === 'textures')?.value
-  if (!textures || profile.id?.toLowerCase() !== uuid.toLowerCase()) throw Error('lookupFailed')
-  const url = JSON.parse(atob(textures))?.textures?.SKIN?.url
+  const prop = profile?.properties?.find?.((p) => p.name === 'textures')?.value
+  if (!prop || profile.id?.toLowerCase() !== uuid.toLowerCase()) throw Error('lookupFailed')
+  let url
+  try {
+    url = JSON.parse(atob(prop))?.textures?.SKIN?.url
+  } catch {
+    throw Error('minecraftError')
+  }
   if (!/^https?:\/\/textures\.minecraft\.net\/texture\/[a-f\d]{32,64}$/i.test(url))
     throw Error('lookupFailed')
   return texture(url.replace(/^http:/i, 'https:'))

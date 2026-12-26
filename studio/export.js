@@ -1,4 +1,3 @@
-import { GIFEncoder, quantize, applyPalette } from './gifenc.js'
 import { render } from './render.js'
 import { framePlan } from './chibi.js'
 
@@ -8,6 +7,7 @@ export function png(frame) {
   )
 }
 export async function gif(skin, o, n, transparent, progress = () => {}) {
+  const {GIFEncoder,quantize,applyPalette}=await import('./gifenc.js')
   const stream = GIFEncoder(),
     plan = framePlan(o),
     frames = plan.length

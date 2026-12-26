@@ -4,17 +4,34 @@
     <meta charset="UTF-8">
     <meta name="robots" content="index, follow">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="keywords" content="Minecraft, 头像, Minecraft 头像生成器, MCCAG, 可爱头像, Minecraft Skin, avatar generator, 皮肤站, MCCAG">
-    <meta name="application-name" content="MCCAG | 可爱头像生成器 | Minecraft Cute Avatar Generator">
-    <meta name="application-version" content="V4.3">
-    <meta property="og:title" content="MCCAG | 可爱头像生成器 | Minecraft Cute Avatar Generator">
-    <meta property="og:site_name" content="MCCAG | 可爱头像生成器 | Minecraft Cute Avatar Generator">
+    <meta name="application-name" content="MCCAG">
+    <meta name="application-version" content="V4.4">
     <meta name="theme-color" content="#ffffff">
-
-    <meta name="description" content="可爱头像生成器 Minecraft Cute Avatar Generator（MCCAG）支持正版ID、皮肤站和自定义上传，轻松生成个性化Minecraft头像，支持多语言切换和多种下载选项。">
-    <title i18n="title">MCCAG | 可爱头像生成器 | Minecraft Cute Avatar Generator</title>
+    <meta name="description" content="MCCAG 在线制作我的世界 Minecraft 皮肤头像。输入正版玩家 ID、使用皮肤站或上传 PNG，选择不死图腾、复古像素、2D 侧身、Q版 GIF 和 3D 模型，实时预览并保存头像。">
+    <meta name="keywords" content="MCCAG,我的世界头像生成器,Minecraft皮肤转头像,MC头像,在线制作像素头像,Minecraft Avatar Generator,3D Skin,不死图腾,GIF头像">
+    <title i18n="title">MCCAG 我的世界头像生成器 | Minecraft 皮肤头像、Q版 GIF 与 3D 头像</title>
+    <link rel="canonical" href="https://mccag.cn/">
+    <meta property="og:title" content="MCCAG · 我的世界头像生成器">
+    <meta property="og:description" content="从 Minecraft 皮肤制作像素头像、动态 GIF 和 3D 形象，在线预览并分享参数。">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="MCCAG">
+    <meta property="og:url" content="https://mccag.cn/">
+    <meta property="og:image" content="https://mccag.cn/Resources/Logo.png">
+    <meta name="twitter:card" content="summary">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"MCCAG","alternateName":"Minecraft Cute Avatar Generator","url":"https://mccag.cn/","image":"https://mccag.cn/Resources/Logo.png","applicationCategory":"DesignApplication","operatingSystem":"Web","inLanguage":["zh","en","ja","ko","fr","de"],"description":"通过正版 ID、皮肤站或上传 PNG 制作我的世界头像，可预览和导出 PNG、GIF、APNG。"}</script>
+    <script>
+      if (location.protocol==='http:' && /^(www\.)?mccag\.cn$/i.test(location.hostname)) location.replace('https://'+location.host+location.pathname+location.search+location.hash)
+      window.addEventListener('error', function loadError(e) {
+        if(!e.target?.matches?.('script[type="module"][src*="studio/app.js"]'))return
+        document.body.classList.add('start-failed')
+        document.querySelector('#start-failure').hidden=false
+        if(!navigator.sendBeacon||!crypto?.getRandomValues)return
+        const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('')
+        navigator.sendBeacon('https://proxy.mccag.cn/?api=stay',JSON.stringify({id,elapsed:0,opened:Date.now(),activity:['0.X0.startup']}))
+      },true)
+    </script>
     <link rel="icon" type="image/png" href="Resources/Logo.png">
-    
+
 <!-- analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-W8TBN24W92"></script>
     <script>
@@ -23,7 +40,7 @@
         gtag('js', new Date());
         gtag('config', 'G-W8TBN24W92');
     </script>
-    
+
 <!-- /analytics -->
     <script>
       // Set the initial palette before CSS loads, including in the offline build.
@@ -35,16 +52,18 @@
     <link rel="modulepreload" href="studio/environment.js">
     <link rel="modulepreload" href="studio/quick.js">
     <link rel="modulepreload" href="studio/editor.js">
-    <link rel="preload" as="image" href="Resources/Previews/pc/minimal.webp" media="(min-width:981px)">
-    <link rel="preload" as="image" href="Resources/Previews/mobile/minimal.webp" media="(max-width:980px)">
+    <link rel="preload" as="image" href="Resources/Default.png">
+    <link rel="modulepreload" href="studio/engine.js">
     <link rel="stylesheet" href="studio/studio.css">
     <script type="module" src="studio/app.js"></script>
 </head>
 <body class="static-mode">
+  <p id="start-failure" hidden role="alert">页面资源未能加载，请检查网络。<a href="./">重新加载 · Reload</a></p>
+  <p class="sr-description">MCCAG 我的世界头像生成器 · Minecraft Skin Avatar Generator。支持正版 ID、皮肤站和 PNG 皮肤，制作不死图腾、复古风、2D 侧身、Q 版侧身、动态 GIF 与自定义 3D 头像。</p>
   <header class="header-bar">
     <div class="brand">
       <img width="60" height="60" alt="" src="Resources/Logo.png">
-      <h1 i18n="header-title">Minecraft CAG</h1>
+      <h1>MCCAG</h1>
     </div>
     <nav>
       <button id="announce" class="icon-button" type="button" aria-haspopup="dialog" aria-controls="alert-dialog" aria-label="公告">
@@ -81,7 +100,7 @@
       <div class="mobile-credit">
         <a target="_blank" rel="noopener" id="credit"><span></span><i data-icon="link"></i></a>
       </div>
-      <a class="button button-secondary community" href="https://qm.qq.com/q/apvmPE1Wes" rel="noopener" target="_blank" i18n="qq-group">MCCAG 交流群：597688340</a>
+      <a hidden class="button button-secondary community" href="https://qm.qq.com/q/apvmPE1Wes" rel="noopener" target="_blank" i18n="qq-group">MCCAG 交流群：597688340</a>
     </section>
     <section class="panel generate">
       <div class="switch tab-switcher" id="sources">
@@ -120,8 +139,7 @@
       </template>
       <template id="generatorOutput">
         <div class="preview-area">
-          <div class="canvas-container stage">
-            <img class="poster" alt="" fetchpriority="high">
+          <div class="canvas-container stage loading" aria-busy="true">
             <canvas class="avatar-preview-canvas preview" width="800" height="800" role="img" aria-label="Avatar"></canvas>
             <button type="button" class="restore floating" hidden><i data-icon="reset"></i></button>
             <button type="button" class="play floating" hidden></button>
@@ -147,7 +165,7 @@
           <span class="tab-switcher-glider"></span>
         </div>
         <div class="heading">
-          <button id="mini" hidden><img class="poster" alt=""><canvas width="220" height="220" aria-hidden="true"></canvas></button>
+          <button id="mini" hidden><canvas width="220" height="220" aria-hidden="true"></canvas></button>
           <h2 id="activeName">不死图腾</h2>
           <button id="reset" class="textOnly"><i data-icon="reset"></i><span i18n="reset">重置</span></button>
         </div>
@@ -189,20 +207,16 @@
   <footer class="footer-bar">
         <p class="footer-text">
             <span i18n="production">制作：</span>
-            <a href="https://space.bilibili.com/23785358/" rel="noopener" target="_blank" class="footer-link">Keishi</a>
-            <a href="https://github.com/Lonely-Sails/" rel="noopener" target="_blank" class="footer-link">LonelySail</a> |
+            <span id="makers"></span> |
             <a href="https://afdian.com/a/Keishi/" rel="noopener" target="_blank" i18n="donate" class="footer-link">打赏给作者一杯咖啡！</a>
         </p>
         <p class="footer-text">
             <button class="footer-link" type="button" id="about-open" aria-controls="about-dialog" aria-haspopup="dialog" i18n="aboutUs">关于我们</button> |
-            <span i18n="friendly-links">友链：</span>
-            <a href="https://klpbbs.com/" rel="noopener" target="_blank" class="footer-link" i18n="friendly-link-1">苦力怕论坛</a>
-            <a href="https://www.mcnav.net/" rel="noopener" target="_blank" class="footer-link" i18n="friendly-link-2">MC导航网</a>
-            <a id="mcgif-link" hidden href="https://mcgif.cn/" rel="noopener" target="_blank" class="footer-link">MCGIF</a>
+            <span id="friends-label" i18n="friendly-links">友链：</span><span id="friends"></span>
             <span class="visit-separator" aria-hidden="true">|</span>
             <span id="visit-counter">
-                <span i18n="total-visits">本站总访问量</span> 
-                <span id="visit-total" class="footer-count">—</span> 
+                <span i18n="total-visits">本站总访问量</span>
+                <span id="visit-total" class="footer-count">—</span>
                 <span i18n="times">次</span>
             </span>
         </p>
@@ -217,7 +231,7 @@
       </div>
       <div class="alert-content" id="about-panel" tabindex="0" role="tabpanel" aria-labelledby="tab-about"></div>
       <form method="dialog" class="alert-footer">
-        <span id="about-version">MCCAG V4.3</span>
+        <span id="about-version">MCCAG V4.4</span>
         <button type="submit" class="button button-primary" i18n="btn-confirm">知道了</button>
       </form>
     </dialog>
@@ -284,7 +298,7 @@
     </dialog>
     <dialog id="large">
       <button id="close" class="floating" aria-label="Close"><i data-icon="close"></i></button>
-      <img class="poster" alt="">
+
       <canvas width="1024" height="1024"></canvas>
     </dialog>
 </body>

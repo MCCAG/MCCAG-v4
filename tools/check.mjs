@@ -31,9 +31,9 @@ for (const key of ui.models) {
   assert.deepEqual(settings, draw.defaults(key))
   settings.colors[0] = 'test'
   assert.deepEqual(ui.defaults(key), draw.defaults(key))
-  for (const device of ['pc', 'mobile']) images.push(device + '/' + key, device + '/' + key + '-card')
+  for (const device of ['pc', 'mobile']) images.push(device + '/' + key + '-card')
 }
-for (const name of ['moves', 'stills', 'patterns', 'sprite', 'rig', 'tip-chibi', 'tip-rig', 'tip-sprite'])
+for (const name of ['moves', 'stills', 'patterns', 'sprite', 'rig'])
   images.push('editor/' + name)
 for (const key of images) {
   const image = await readFile(new URL('../Resources/Previews/' + key + '.webp', import.meta.url))

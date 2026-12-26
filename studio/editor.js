@@ -220,7 +220,8 @@ export function editor(root, state, t, refresh, notify, keep = false) {
         id === selected,
       )
       let c
-      if (!skin) c = strip(model === 'chibi' ? (o.animate ? 'moves' : 'stills') : model, i, ids.length)
+      if (!skin || state.usingSample)
+        c = strip(model === 'chibi' ? (o.animate ? 'moves' : 'stills') : model, i, ids.length)
       else {
         c = element('canvas')
         c.width = c.height = model === 'rig' ? 144 : 128
@@ -696,12 +697,13 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     group('params', parameters)
   }
   const other = { minimal: 'chibi', vintage: 'sprite', side: 'rig' }[model]
-  if (tab === 'style' && other) {
+  if (tab === 'style' && other && matchMedia('(min-width:981px)').matches) {
     const space = element('div', 'model-tip-space')
     const tip = button('', () => document.querySelector('[data-model="' + other + '"]').click())
     tip.className = 'model-tip'
     const scene = element('div', 'tip-figure')
-    const avatar = skin ? element('canvas') : strip('tip-' + other)
+    const avatar = element('canvas')
+    if (!skin) scene.classList.add('tip-loading')
     if (skin) {
       avatar.width = avatar.height = 152
       const opts = defaults(other)
@@ -710,10 +712,17 @@ export function editor(root, state, t, refresh, notify, keep = false) {
         opts.pose = 'reach'
         opts.facing = 'right'
       }
-      paint(
-        avatar,
-        render(skin, other, opts, 152, { quick: true, phase: 0.18, thumb: true, transparent: true }),
-      )
+      const cache = (state.tipCache ??= new Map())
+      if (state.tipOwner !== skin) {
+        cache.clear()
+        state.tipOwner = skin
+      }
+      if (!cache.has(other))
+        cache.set(
+          other,
+          render(skin, other, opts, 152, { quick: true, phase: 0.18, thumb: true, transparent: true }),
+        )
+      paint(avatar, cache.get(other))
     }
     scene.append(avatar)
     const text = element('span', 'tip-message')

@@ -29,9 +29,18 @@ async function show(event) {
     if (identity) {
       try {
         skin = await lookup(identity.method, identity.name, identity.host, true)
-        label = '在线皮肤 · ' + identity.name
-      } catch {
-        label = '在线皮肤不可用，改用示例皮肤'
+        label = (identity.method === 'website' ? identity.host : 'Minecraft') + ' · ' + identity.name
+      } catch (error) {
+        const reason = {
+          lookupFailed: '皮肤不存在',
+          invalidHost: '地址无效',
+          siteError: '皮肤站连接失败',
+          minecraftError: 'Minecraft 连接失败',
+          rateError: '请求频繁',
+          offlineError: '本地离线',
+          lookupInvalid: '图片格式无效',
+        }
+        label = (reason[error.message] || '查询失败') + ' · 显示示例皮肤'
       }
     }
     if (!skin) skin = readSkin(await loadImage('Resources/Default.png'))

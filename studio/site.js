@@ -1,8 +1,19 @@
+import { localContent, refreshFooter } from './content.js'
 import { serviceRoot } from './environment.js'
 
 const byId = (id) => document.getElementById(id)
-const cacheKey = 'mccag:site:v4:' + serviceRoot
-const sections = ['announcement', 'about', 'updates', 'privacy', 'terms', 'advertising']
+const cacheKey = 'mccag:site:v44:' + serviceRoot
+const sections = [
+  'siteinfo',
+  'friends',
+  'languages',
+  'announcement',
+  'about',
+  'updates',
+  'privacy',
+  'terms',
+  'advertising',
+]
 const randomId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')
 
@@ -13,6 +24,37 @@ function safeLink(value, mail = false) {
   } catch {
     return null
   }
+}
+function contactEntry(link) {
+  const url = safeLink(link.url, true)
+  if (!url) return null
+  const row = document.createElement('a')
+  row.href = url
+  row.className = 'contact-row'
+  row.target = '_blank'
+  row.rel = 'noopener noreferrer'
+  const icons = {
+    group:
+      'M15 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M16 4a3.5 3.5 0 0 1 0 6.5M17 14a4 4 0 0 1 4 4v2',
+    qq: 'M4 8h5l10-4v16L9 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2ZM6 16l1 5h4l-1-4M9 8v8M22 10v4',
+    mail: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 7l9 7 9-7',
+  }
+  const icon = document.createElement('i')
+  icon.innerHTML =
+    '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+    icons[link.type] +
+    '"/></svg>'
+  const copy = document.createElement('span'),
+    title = document.createElement('b'),
+    note = document.createElement('small'),
+    value = document.createElement('span')
+  title.textContent = link.title
+  note.textContent = link.note
+  value.textContent = link.name
+  value.className = 'contact-value'
+  copy.append(title, note)
+  row.append(icon, copy, value)
+  return row
 }
 function information() {
   const dialog = byId('about-dialog'),
@@ -32,7 +74,7 @@ function information() {
     }
     body.replaceChildren()
     const doc = data[key]
-    byId('about-version').textContent = 'MCCAG ' + (data.about?.version || 'V4.3')
+    byId('about-version').textContent = 'MCCAG ' + (data.about?.version || 'V4.4')
     if (!Array.isArray(doc?.sections)) {
       body.textContent = '…'
       return
@@ -40,6 +82,7 @@ function information() {
     for (const item of doc.sections) {
       if (!item) continue
       const block = document.createElement('section')
+      if (item.contact) block.id = 'contact-section'
       if (item.heading) {
         const heading = document.createElement('h3')
         heading.textContent = item.heading
@@ -47,13 +90,34 @@ function information() {
       }
       if (item.text) {
         const p = document.createElement('p')
-        p.textContent = item.text
+        const pieces = item.text.split('联系方式')
+        if (['privacy', 'terms'].includes(key) && pieces.length > 1) {
+          const a = document.createElement('a')
+          a.href = '#contact-section'
+          a.textContent = '联系方式'
+          a.className = 'contact-jump'
+          a.onclick = (e) => {
+            e.preventDefault()
+            select('about')
+            const target = byId('contact-section')
+            target?.scrollIntoView({ block: 'nearest' })
+            target?.querySelector('a')?.focus({ preventScroll: true })
+          }
+          p.append(pieces[0], a, pieces.slice(1).join('联系方式'))
+        } else p.textContent = item.text
         block.append(p)
       }
-      if (Array.isArray(item.links)) {
+      if (Array.isArray(item.links) && item.links.length) {
         const links = document.createElement('div')
         links.className = 'about-links'
         for (const l of item.links) {
+          if (item.contact) {
+            const entry = contactEntry(l)
+            if (entry) links.append(entry)
+            continue
+          }
+          if (['terms', 'privacy'].includes(key) && (l?.url === '#contact' || l?.url?.startsWith('mailto:')))
+            continue
           const href = safeLink(l?.url, true)
           if (!href) continue
           const a = document.createElement('a')
@@ -172,6 +236,7 @@ function adDisplay(offline) {
       const src = direct || (wide ? fallback.big : fallback.small)
       const href = (direct && safeLink(link || item.link)) || fallback.link
       foot.href = donate.href = safeLink(config?.default?.donate) || fallback.donate
+      ad.dataset.campaign = item.key && file?.version ? item.key + '_' + file.version : ''
       ad.href = href
       if (last === src) return
       last = src
@@ -188,6 +253,7 @@ function adDisplay(offline) {
         url,
         direct
           ? () => {
+              window.dispatchEvent(new Event('mccag:adError'))
               if (id !== serial) return
               last = ''
               apply(item === config.default ? fallback : config.default)
@@ -243,6 +309,7 @@ export function connectSite(offline) {
   const info = information(),
     ads = adDisplay(offline)
   const cache = readCache()
+  let locale, latestInput, country
   let page,
     latest,
     listener,
@@ -250,30 +317,20 @@ export function connectSite(offline) {
   const count = byId('visit-total')
   let checked = Date.now()
   function render(data, now) {
+    latestInput = data
+    refreshFooter(data, locale, safeLink)
+    data = localContent(data, locale)
     info(data)
     ads(data.advertising, now)
-    latest = { data, version: cache.versions.announcement || data.announcement?.date }
+    latest = { data, country, version: cache.versions.announcement || data.announcement?.date }
     listener?.(latest)
     return latest
   }
-  let checking = false
-  function updateLink(result) {
-    if (checking) return
-    if (result?.mcgifDue && !document.hidden) {
-      checking = true
-      post('mcgif', {}, false)
-        .then((checked) => {
-          byId('mcgif-link').hidden = !checked.mcgif
-        })
-        .catch(() => {})
-        .finally(() => {
-          checking = false
-        })
-    }
-    if (typeof result?.mcgif === 'boolean') byId('mcgif-link').hidden = !result.mcgif
-  }
+  function updateLink() {}
   function update(result) {
     updateLink(result)
+    const moved = result.country && country !== result.country
+    if (result.country) country = result.country
     let dirty = false
     for (const key of sections) {
       if (!result.changed?.[key] || !result.versions?.[key]) continue
@@ -289,7 +346,7 @@ export function connectSite(offline) {
       serverTotal = Math.max(result.total, serverTotal)
       count.textContent = String(serverTotal)
     }
-    if (dirty || !latest) return render(cache.data, result.now)
+    if (dirty || moved || !latest) return render(cache.data, result.now)
     ads(cache.data.advertising, result.now)
     return latest
   }
@@ -328,6 +385,7 @@ export function connectSite(offline) {
       })
       .then((result) => (result && page.id === request.id ? update(result) : null))
     // Rendering the editor never depends on the counter. A late response can still refresh its contents.
+    pending.catch(() => fault('sync'))
     if (latest) {
       pending.catch(() => {})
       return
@@ -343,7 +401,9 @@ export function connectSite(offline) {
   // One compact, typed action list per heartbeat. No form text, file names or pointer trails.
   function track(action, model = '', value = '') {
     if (!page?.active) return
-    const slot = ['minimal', 'vintage', 'side', 'sprite', 'chibi', 'rig'].indexOf(model) + 1
+    const slot = !'mslcgethqrzkvynFDPGU'.includes(action)
+      ? 0
+      : ['minimal', 'vintage', 'side', 'sprite', 'chibi', 'rig'].indexOf(model) + 1
     const time = message().elapsed
     const item = time.toString(36) + '.' + action + slot + (value ? '.' + value : '')
     if (page.activity.length && (page.activity.length >= 36 || page.bytes + item.length > 6000)) checkpoint()
@@ -369,7 +429,17 @@ export function connectSite(offline) {
     }
     post('stay', payload)
       .then(check ? update : updateLink)
-      .catch(() => {})
+      .catch(() => {
+        if (page.id !== payload.id || !page.active || leaving) return
+        if (
+          payload.activity &&
+          page.activity.length + payload.activity.length <= 36 &&
+          page.bytes + JSON.stringify(payload.activity).length < 5800
+        ) {
+          page.activity.unshift(...payload.activity)
+          page.bytes += JSON.stringify(payload.activity).length
+        }
+      })
   }
   function save(model, codes, kind = 'image') {
     if (!page?.active) return
@@ -379,6 +449,24 @@ export function connectSite(offline) {
       .catch(() => post('save', payload))
       .catch(() => {})
   }
+  const faults = new Set()
+  function fault(kind) {
+    if (!page?.active || faults.has(kind) || faults.size >= 16) return
+    faults.add(kind)
+    track('X', '', kind)
+  }
+  window.addEventListener(
+    'error',
+    (e) => {
+      const src = e.target?.currentSrc || e.target?.src || e.target?.href
+      if (src && !String(src).startsWith(location.origin + '/')) return
+      fault(e.target === window ? 'script' : 'resource')
+    },
+    true,
+  )
+  window.addEventListener('unhandledrejection', () => fault('script'))
+  window.addEventListener('mccag:adError', () => fault('ad'))
+  window.addEventListener('offline', () => fault('offline'))
   if (offline) render(offline.content)
   else if (Object.keys(cache.data).length) render(cache.data)
   if (!offline) begin()
@@ -404,5 +492,11 @@ export function connectSite(offline) {
     },
     save,
     track,
+    fault,
+    catalog: () => latestInput?.languages || cache.data.languages,
+    translate(words) {
+      locale = words
+      if (latestInput) render(latestInput)
+    },
   }
 }

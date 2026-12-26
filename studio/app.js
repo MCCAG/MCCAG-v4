@@ -1,4 +1,5 @@
-import { loadArt } from './media.js'
+import { defaults as languageDefaults } from './catalog.js'
+import { serviceRoot } from './environment.js'
 import { menu, syncMenu, closeMenu } from './menus.js'
 import { connectSite } from './site.js'
 import { defaults, models, sizes } from './quick.js'
@@ -92,57 +93,90 @@ function storage(key, val) {
     else localStorage.setItem(key, val)
   } catch {}
 }
-// The original MCCAG notice moves in, waits, moves out and collapses its row.
-const noticeMotion = { duration: 700, easing: 'ease-out' }
-const offscreen = (node) => 'translateX(-' + (node.offsetWidth + 40) + 'px)'
-async function dismissNotice(node) {
-  await node.animate([{ transform: 'translateX(0)' }, { transform: offscreen(node) }], noticeMotion).finished
-  node.style.transform = 'translateX(-200%)'
-  await node.animate(
-    [{ maxHeight: node.offsetHeight + 'px' }, { padding: 0, margin: 0, maxHeight: 0 }],
-    noticeMotion,
-  ).finished
-  node.remove()
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+function dismissNotice(node) {
+  if (!node?.isConnected || node.dataset.closing) return
+  node.dataset.closing = '1'
+  if (reduced() || !node.animate) return node.remove()
+  node
+    .animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-6px)' }], {
+      duration: 150,
+      fill: 'forwards',
+    })
+    .finished.finally(() => node.remove())
 }
 function finishProgress() {
-  if (!progressNotice) return
   dismissNotice(progressNotice)
   progressNotice = null
 }
 function notify(message, error = false, sticky = false) {
+  const host = $('.notification-list')
   const node = (sticky && progressNotice) || document.createElement('li')
   const content = node.firstElementChild || document.createElement('p')
   content.textContent = message || t('failed') || '加载失败'
   node.className = error ? 'error' : 'success'
   if (node.isConnected) return
+  if (error && [t('fileError'), t('skinSize')].includes(message)) site.fault('file')
+  for (const old of [...host.children])
+    if (old !== progressNotice && old.textContent === content.textContent) old.remove()
   node.append(content)
-  $('.notification-list').append(node)
-  node.animate([{ transform: offscreen(node) }, { transform: 'translateX(0)' }], noticeMotion)
+  host.append(node)
+  while (host.childElementCount > 3)
+    ([...host.children].find((n) => n !== progressNotice) || host.firstElementChild).remove()
+  if (!reduced() && node.animate)
+    node.animate(
+      [
+        { transform: 'translateY(-8px)', opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 220, easing: 'ease-out' },
+    )
   if (sticky) progressNotice = node
-  else
-    setTimeout(() => {
-      if (node.isConnected) dismissNotice(node)
-    }, 4200)
+  else setTimeout(() => dismissNotice(node), error ? 4900 : 2700)
 }
+let manualChoice, lastShownStamp
+let languageToken = '',
+  selectedLang = ''
 async function language(lang) {
+  const catalog = site.catalog()
+  if (catalog && !catalog[lang]) lang = lang.startsWith('zh') ? 'zh' : 'en'
+  const version = catalog?.[lang]?.version || languageDefaults[lang]
+  const stamp = lang + '@' + version
+  if (stamp === languageToken) return
   const seq = ++languageSerial
-  const url = 'Resources/Data/Languages/' + lang + '.json'
-  const key = 'mccag:i18n:' + lang
-  let data = offline?.languages[lang]
+  const key = 'mccag:i18n:44:' + lang
+  let data = offline?.languages?.[lang]
+  let local
+  try {
+    local = JSON.parse(storage(key))
+  } catch {}
+  if (!data && local?.version === version && local?.data?.modelNames) data = local.data
   if (!data) {
+    const built = languageDefaults[lang] === version
+    const url = built
+      ? 'Resources/Data/Languages/' + lang + '.json?v=' + version
+      : serviceRoot + '?api=language&lang=' + encodeURIComponent(lang) + '&v=' + version
     try {
-      const local = JSON.parse(storage(key))
-      if (local?.url === url && local?.data?.modelNames) data = local.data
-    } catch {}
-  }
-  if (!data) {
-    const response = await fetch(url, { cache: 'force-cache' })
-    if (!response.ok) throw Error('Language unavailable')
-    data = await response.json()
-    storage(key, JSON.stringify({ url, data }))
+      const response = await fetch(url, { cache: 'force-cache', credentials: 'omit' })
+      if (!response.ok) throw Error('language')
+      data = await response.json()
+      if (!data?.modelNames) throw Error('language')
+      storage(key, JSON.stringify({ version, data }))
+    } catch (e) {
+      site.fault('language')
+      if (seq !== languageSerial) return
+      if (local?.data?.modelNames) data = local.data
+      else if (lang !== 'en') return language('en')
+      else throw e
+    }
   }
   if (seq !== languageSerial) return
+  if (selectedLang && selectedLang !== lang) {
+    for (const n of $$('.notification-list li')) if (n !== progressNotice) n.remove()
+  }
   words = data
+  selectedLang = lang
+  languageToken = stamp
   document.documentElement.lang = lang === 'jp' ? 'ja' : lang
   $('#language').value = lang
   $$('[i18n]').forEach((n) => {
@@ -173,8 +207,10 @@ async function language(lang) {
   updateModelCards()
   for (const o of Object.values(state.all)) o.waitText = t('wait')
   if (document.querySelector('[data-model]')) rebuild()
+  site.translate(words)
 }
 function metadata() {
+  syncMotion()
   const i = models.indexOf(state.model)
   const name = t('modelNames')[state.model]
   $('#activeName').textContent = name
@@ -228,12 +264,42 @@ function updateModelCards() {
     if (link.href) link.setAttribute('aria-label', label)
   })
 }
+let bannerTicket = 0
 function thumbnails() {
-  models.forEach((model) => {
-    const item = $('[data-model="' + model + '"]')
-    const art = banner(state.skin, model, narrow.matches)
-    item.style.setProperty('--art', 'url("' + art + '")')
-  })
+  const ticket = ++bannerTicket,
+    skin = state.skin,
+    compact = narrow.matches
+  const dir = 'Resources/Previews/' + (compact ? 'mobile/' : 'pc/')
+  if (!skin || skin === sample) {
+    for (const item of $$('[data-model]')) {
+      const url = new URL(dir + item.dataset.model + '-card.webp', document.baseURI).href
+      item.style.setProperty('--art', 'url("' + url + '")')
+    }
+    return
+  }
+  const list = [state.model, ...models.filter((m) => m !== state.model)]
+  function next() {
+    if (ticket !== bannerTicket || !list.length) return
+    const model = list.shift(),
+      item = $('[data-model="' + model + '"]')
+    item.style.setProperty('--art', 'url("' + banner(skin, model, compact) + '")')
+    if (list.length) requestAnimationFrame(next)
+  }
+  requestAnimationFrame(next)
+}
+let itemPromise
+async function ensureItems() {
+  if (!state.engine || state.itemsReady) return
+  itemPromise ??= loadImage(offline?.items || 'Resources/Items.png')
+    .then((img) => {
+      setItems(img)
+      state.itemsReady = true
+    })
+    .catch(() => {
+      site.fault('resource')
+      itemPromise = null
+    })
+  await itemPromise
 }
 let drawing = 0,
   fast = false,
@@ -257,6 +323,8 @@ function draw(quick = false) {
   const target = output('.preview')
   if (target.width !== length) target.width = target.height = length
   paint(target, c)
+  document.body.classList.remove('static-mode')
+  if (!queryBusy && target.closest('.stage')?.classList.contains('loading')) busy(false)
   if (zoomed) paint($('#large canvas'), c)
   if (!$('#mini').hidden) paint($('#mini canvas'), c)
 }
@@ -277,27 +345,15 @@ function updateControls(quick = false) {
 }
 function rebuild() {
   metadata()
-  if (!state.skin) showStatic()
+  if (state.model === 'rig' && state.skin && !state.itemsReady && !itemPromise)
+    ensureItems().then(() => {
+      if (state.model === 'rig' && state.itemsReady) rebuild()
+    })
   editor($('#controls'), state, t, updateControls, notify)
   if (state.skin) refresh()
 }
-function showStatic() {
-  const dir = 'Resources/Previews/' + (narrow.matches ? 'mobile/' : 'pc/')
-  for (const b of $$('[data-model]')) {
-    const url = new URL(dir + b.dataset.model + '-card.webp', document.baseURI).href
-    b.style.setProperty('--art', 'url("' + url + '")')
-  }
-  for (const img of $$('.poster')) {
-    const path = dir + state.model + '.webp'
-    img.alt = t('modelNames')[state.model]
-    if (img.dataset.art === path) continue
-    img.dataset.art = path
-    const other = 'Resources/Previews/' + (narrow.matches ? 'pc/' : 'mobile/') + state.model + '.webp'
-    loadArt(img, path, () => loadArt(img, other))
-  }
-}
 function useSkin(skin, identity = null) {
-  document.body.classList.remove('static-mode')
+  state.usingSample = skin === sample
   state.identity = identity
   state.skin = skin
   thumbnails()
@@ -338,7 +394,9 @@ async function applyShare({ model, options, format, size, identity, phase, code 
   state[format === 'PNG' ? 'pngSize' : 'gifSize'] = size
   if (!identity || same) {
     ++requestId
+    queryBusy = false
     busy(false)
+    if (model === 'rig') await ensureItems()
     useSkin(same ? state.skin : sample, identity)
     notify(t('loaded'))
     return
@@ -350,6 +408,7 @@ function updateModel(model) {
   if (state.model === model) return
   site.track('m', model)
   state.model = model
+  busy(true)
   state.phase = 0
   rebuild()
   if (state.skin) {
@@ -506,6 +565,7 @@ function setupButtons() {
     }
     el('restore').onclick = () => {
       requestId++
+      queryBusy = false
       busy(false)
       useSkin(sample)
       notify(t('sampleRestored'))
@@ -513,6 +573,7 @@ function setupButtons() {
     gestures(el('preview'))
   }
   $('#language').onchange = (e) => {
+    manualChoice = e.target.value
     storage('language', e.target.value)
     language(e.target.value).catch(() => notify(t('failed'), true))
   }
@@ -542,31 +603,46 @@ function showAnnouncement() {
   $('#dont-show-again').checked = storage('announcement') === announcement.stamp
   $('#alert-dialog').showModal()
 }
+let queryBusy = false
 function busy(value) {
   $$('.generate-button').forEach((b) => (b.disabled = value))
-  $$('.stage').forEach((n) => n.classList.toggle('loading', value))
+  $$('.stage').forEach((n) => {
+    n.classList.toggle('loading', value)
+    n.setAttribute('aria-busy', String(value))
+  })
 }
 async function acquire(task, identity = null, fromShare = false) {
   const id = ++requestId
+  queryBusy = true
   busy(true)
   let skin
   try {
     skin = await task()
   } catch (e) {
     if (id !== requestId) return
-    site.track('x', state.model)
-    if (!identity) {
-      notify(t(e.message) || t('fileError'), true)
-    } else if (e.message === 'missing' || e.message === 'invalidHost') {
-      notify(t(e.message), true)
-    } else {
-      if (!fromShare) useSkin(sample)
-      const key = ['lookupFailed', 'lookupInvalid'].includes(e.message) ? e.message : 'lookupOffline'
-      notify((fromShare ? t('loaded') + ' · ' : '') + t(key), true)
+    const codes = {
+      offlineError: 'offline',
+      minecraftError: 'minecraft',
+      siteError: 'site',
+      invalidHost: 'host',
+      missing: 'input',
+      lookupFailed: 'account',
+      lookupInvalid: 'format',
+      rateError: 'rate',
+      proxyError: 'proxy',
+      timeoutError: 'timeout',
+      fileError: 'file',
+      skinSize: 'file',
     }
+    site.fault(codes[e.message] || 'proxy')
+    const key = codes[e.message] ? e.message : 'proxyError'
+    notify(t(key), true)
     return
   } finally {
-    if (id === requestId) busy(false)
+    if (id === requestId) {
+      queryBusy = false
+      busy(false)
+    }
   }
   if (id !== requestId) return
   useSkin(skin, identity)
@@ -574,7 +650,7 @@ async function acquire(task, identity = null, fromShare = false) {
   notify(t(fromShare ? 'loaded' : identity ? 'generated' : 'skinUploaded'))
   return true
 }
-// All callers share the same import and input decode. No canvas, timers or sample skin before a user action.
+// Start one renderer and share its decoded sample between all controls.
 async function enableEngine() {
   if (sample) return true
   if (!starting)
@@ -601,28 +677,30 @@ async function enableEngine() {
         apng,
         viewsZip,
       } = engine)
-      const [im, items] = await Promise.all([
-        loadImage(offline?.skin || 'Resources/Default.png'),
-        loadImage(offline?.items || 'Resources/Items.png').catch(() => null),
-      ])
-      if (items) setItems(items)
+      const im = await loadImage(offline?.skin || 'Resources/Default.png')
       state.engine = engine
       sample = readSkin(im)
       prepareShare = sharePanel(
         (key) => t(key),
         applyShare,
         site.save,
-        () => site.track('i', state.model),
+        () => {
+          site.track('i')
+          site.fault('share')
+        },
       )
-      tick()
+      document.addEventListener('visibilitychange', syncMotion)
       return true
     })()
       .catch(() => {
         starting = null
+        site.fault('engine')
         notify(t('failed'), true)
         return false
       })
-      .finally(() => busy(false))
+      .finally(() => {
+        if (!sample) busy(false)
+      })
   return starting
 }
 async function startEditor() {
@@ -675,7 +753,12 @@ function setupInputs() {
                           ? 'v'
                           : 'k'
                       : null)
-    if (typeof key === 'string') site.track(key, state.model)
+    if (b.dataset.friend) return site.track('J', '', b.dataset.friend)
+    if (b.matches('.community,.contact-jump,#contact-section a')) return site.track('C')
+    if (b.dataset.info)
+      return site.track({ updates: 'W', terms: 'R', privacy: 'Y', about: 'N' }[b.dataset.info] || 'I')
+    if (typeof key === 'string')
+      site.track(key, state.model, b.id === 'sponsor' ? b.dataset.campaign || '' : '')
   }
   document.addEventListener('click', click, true)
   document.addEventListener(
@@ -710,9 +793,13 @@ function setupInputs() {
       }
       const name = page.querySelector('.text-input').value.trim()
       if (!name) {
-        if (state.skin) useSkin(sample)
-        else await startEditor()
-        if (state.skin) site.track('e', state.model)
+        ++requestId
+        queryBusy = false
+        if (!(await enableEngine())) return
+        if (state.skin !== sample) useSkin(sample)
+        else refresh()
+        site.track('e', state.model)
+        notify(t('sampleOK'))
         return
       }
       if (!(await enableEngine())) return
@@ -722,6 +809,8 @@ function setupInputs() {
               .value.trim()
               .replace(/^https?:\/\//i, '')
               .replace(/\/+$/, '')
+              .replace(/:443$/, '')
+              .toLowerCase()
           : ''
       acquire(() => lookup(method, name, host), { method, name, host })
     }
@@ -861,7 +950,7 @@ async function download() {
     saveFile(blob, downloadName)
     showSaved(blob, downloadName)
   } catch (e) {
-    console.error(e)
+    site.fault('save')
     notify(t('failed'), true)
   } finally {
     finishProgress()
@@ -889,7 +978,7 @@ state.saveAll = async () => {
     saveFile(blob, 'MCCAG-3D-' + n + 'px.zip')
     site.save('rig', codes, 'zip')
   } catch (e) {
-    console.error(e)
+    site.fault('save')
     notify(t('failed'), true)
   } finally {
     finishProgress()
@@ -917,32 +1006,94 @@ function miniPreview() {
   mobile.addEventListener('change', show)
   show()
 }
-function tick() {
+let motionTimer
+function syncMotion() {
+  if (!state.skin || state.paused || document.hidden || !isMotion()) {
+    clearInterval(motionTimer)
+    motionTimer = null
+    return
+  }
+  if (motionTimer) return
   let last = performance.now()
-  setInterval(() => {
+  motionTimer = setInterval(() => {
+    if (document.hidden || state.paused || !isMotion()) return syncMotion()
     const time = performance.now(),
-      elapsed = Math.min(180, time - last)
+      o = current()
+    state.phase = (state.phase + (Math.min(180, time - last) * o.speed) / duration(o.motion, o.pixelated)) % 1
     last = time
-    if (!state.skin || document.hidden || state.paused || !isMotion()) return
-    const o = current()
-    state.phase = (state.phase + (elapsed * o.speed) / duration(o.motion, o.pixelated)) % 1
     refresh()
-  }, 1000 / 20)
+  }, 50)
+}
+function languageAt(country, list) {
+  if (!country || country === 'ZZ') return 'en'
+  const known = {
+    CN: 'zh',
+    HK: 'zh',
+    MO: 'zh',
+    TW: 'zh',
+    JP: 'jp',
+    KR: 'ko',
+    KP: 'ko',
+    FR: 'fr',
+    MC: 'fr',
+    DE: 'de',
+    AT: 'de',
+    LI: 'de',
+  }
+  let primary = known[country]
+  try {
+    primary ||= new Intl.Locale('und-' + country).maximize().language
+  } catch {}
+  return (
+    [primary + '-' + country.toLowerCase(), primary, primary === 'ja' ? 'jp' : 'en', 'en'].find(
+      (k) => list[k],
+    ) || 'en'
+  )
 }
 async function init() {
-  const lang = storage('language') || navigator.language.split('-')[0].replace(/^ja$/, 'jp')
+  let preference = storage('language')
+  const preferred = preference || storage('mccag:auto-language') || 'en'
   const supported = [...$('#language').options].map((o) => o.value)
-  await language(supported.includes(lang) ? lang : 'zh')
+  const renderReady = enableEngine()
+  await language(site.catalog()?.[preferred] || supported.includes(preferred) ? preferred : 'en')
   setupButtons()
   setupInputs()
+  thumbnails()
   rebuild()
   miniPreview()
   narrow.addEventListener('change', () => {
-    if (!state.skin) showStatic()
-    else thumbnails()
+    thumbnails()
+    rebuild()
   })
-  site.listen(({ data, version }) => {
+  if (await renderReady) {
+    if (!state.skin) useSkin(sample)
+  } else $('#start-failure').hidden = false
+  site.listen(({ data, version, country }) => {
+    const list = data.languages
+    if (list) {
+      const select = $('#language')
+      const old = select.value
+      const names = Object.entries(list)
+      if (
+        names.map(([k, v]) => k + v.label).join('|') !==
+        [...select.options].map((o) => o.value + o.text).join('|')
+      ) {
+        select.replaceChildren(...names.map(([k, v]) => new Option(v.label, k)))
+        select.value = list[old] ? old : 'en'
+        syncMenu(select)
+      }
+      const manual = manualChoice || preference
+      const picked = country ? languageAt(country, list) : preferred
+      if (country && !manual) storage('mccag:auto-language', picked)
+      const target = list[manual] ? manual : list[picked] ? picked : 'en'
+      if (target + '@' + list[target]?.version !== languageToken) {
+        language(target).catch(() => site.fault('language'))
+        return
+      }
+      if (!country && !manual && !offline) return
+    }
     const next = data.announcement
+    if (!next && !document.documentElement.lang.startsWith('zh')) $('#alert-dialog').close()
     if (!next?.title || !next.content || next.enabled === false) {
       $('#announce').hidden = true
       announcement = null
@@ -962,11 +1113,15 @@ async function init() {
         .replace(/<\/?br\s*\/?>/gi, '\n')
         .replace(/<[^>]*>/g, '')
       $('#dont-show-again').checked = !unread
-    } else if (unread && !$('dialog[open]')) showAnnouncement()
+    } else if (unread && lastShownStamp !== version && !$('dialog[open]')) {
+      lastShownStamp = version
+      showAnnouncement()
+    }
   })
 }
 init().catch((e) => {
-  console.error(e)
+  site.fault('startup')
+  $('#start-failure').hidden = false
   notify(t('failed') || '请通过 HTTP 访问本站，或直接打开离线版 HTML。', true, true)
 })
 

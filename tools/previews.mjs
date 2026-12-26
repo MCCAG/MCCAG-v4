@@ -39,14 +39,6 @@ try {
       rows.forEach((value, i) => g.drawImage(draw(value, i), size * i, 0, size, size))
       out['editor/' + file + '.webp'] = c.toDataURL('image/webp', 0.93)
     }
-    for (const other of ['chibi', 'sprite', 'rig']) {
-      const o = defaults(other)
-      o.scale = 100
-      if (other === 'sprite') o.pose = 'reach'
-      strip('tip-' + other, [0], 152, () =>
-        render(skin, other, o, 152, { quick: true, phase: 0.18, thumb: true, transparent: true }),
-      )
-    }
     strip('patterns', patterns, 64, (id) => patternTile(id))
     for (const [file, model, ids, property] of [
       ['sprite', 'sprite', spritePoses, 'pose'],
@@ -93,9 +85,9 @@ try {
         'export ' + backgroundScale.toString(),
       ].join('\n') + '\n'
     for (const model of models) {
-      for (const [name, w, h, size] of [
-        ['pc', 600, 257, 800],
-        ['mobile', 480, 160, 480],
+      for (const [name, w, h] of [
+        ['pc', 600, 257],
+        ['mobile', 480, 160],
       ]) {
         const c = document.createElement('canvas')
         c.width = w
@@ -105,8 +97,6 @@ try {
         const tile = await loadImage(banner(skin, model, name === 'mobile'))
         g.drawImage(tile, 0, 0, w, h)
         out[name + '/' + model + '-card.webp'] = c.toDataURL('image/webp', 0.84)
-        const frame = render(skin, model, defaults(model), size, { phase: 0 })
-        out[name + '/' + model + '.webp'] = frame.toDataURL('image/webp', 0.96)
       }
     }
     return { out, source }
