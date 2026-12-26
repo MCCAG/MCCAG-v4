@@ -218,7 +218,7 @@ async function language(lang) {
   $('#language-switch').title = t('language-alt')
   updateModelCards()
   for (const o of Object.values(state.all)) o.waitText = t('wait')
-  if (document.querySelector('[data-model]')) rebuild()
+  if (document.querySelector('[data-model]')) rebuild(true)
   site.translate(words)
 }
 function metadata() {
@@ -375,21 +375,24 @@ function updateControls(quick = false) {
   if (!quick) metadata()
   refresh(quick)
 }
-function rebuild() {
+function rebuild(keep = false) {
   metadata()
   if (state.model === 'rig' && state.skin && !state.itemsReady && !itemPromise)
     ensureItems().then(() => {
-      if (state.model === 'rig' && state.itemsReady) rebuild()
+      // Static item tiles share the atlas. Do not detach active joint controls
+      // or close their menu when a late image finishes loading.
+      if (state.model === 'rig' && state.itemsReady) refresh()
     })
-  editor($('#controls'), state, t, updateControls, notify)
+  editor($('#controls'), state, t, updateControls, notify, keep)
   if (state.skin) refresh()
 }
 function useSkin(skin, identity = null) {
+  const firstSample = !state.skin && skin === sample
   state.usingSample = skin === sample
   state.identity = identity
   state.skin = skin
   thumbnails()
-  rebuild()
+  rebuild(firstSample)
 }
 function shareSnapshot(options = current()) {
   const format = isAnimation() ? state.format : 'PNG'

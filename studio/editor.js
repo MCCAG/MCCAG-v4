@@ -473,7 +473,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     chooser.querySelectorAll('button').forEach((b, i) => {
       const hand = hands[i],
         item = o[hand + 'Item']
-      if (!skin && Number.isInteger(item)) {
+      if ((!skin || !state.itemsReady) && Number.isInteger(item)) {
         b.prepend(staticItem(item))
         b.title = '#' + item
         return
@@ -509,8 +509,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       )
       grid.replaceChildren()
       for (let i = start; i < start + pageSize && i <= lastItem; i++) {
-        const tile = skin && itemTile(i)
-        if (skin && !tile) continue
+        const tile = skin && state.itemsReady && itemTile(i)
         const b = button(
           '',
           () => {
@@ -523,8 +522,8 @@ export function editor(root, state, t, refresh, notify, keep = false) {
         )
         b.title = '#' + i
         b.setAttribute('aria-label', b.title)
-        const icon = skin ? element('canvas') : staticItem(i)
-        if (skin) {
+        const icon = tile ? element('canvas') : staticItem(i)
+        if (tile) {
           icon.width = icon.height = 32
           icon.getContext('2d').drawImage(tile, 0, 0)
         }
