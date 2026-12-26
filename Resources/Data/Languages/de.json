@@ -200,7 +200,10 @@
     "Isometrie",
     "Körper",
     "Schräg",
-    "Sitzend"
+    "Sitzend",
+    "Mini winkt",
+    "Mini liegt",
+    "Mini sitzt"
   ],
   "jointNames": [
     "Modell",
@@ -243,7 +246,7 @@
   "itemGrip": "Anderer Griff",
   "prevPage": "Vorige Seite",
   "nextPage": "Nächste Seite",
-  "lightColor": "Lichtfarbe",
+  "lightColor": "Sonnenfarbe",
   "floorColor": "Schattenfarbe",
   "params": "Parameter bearbeiten",
   "poseHint": "3D-Code oder JSON einfügen oder zur Bearbeitung exportieren",
@@ -315,5 +318,26 @@
   "moreInfo": "Details",
   "chooseLanguage": "Sprache wählen",
   "retryLoading": "Neu laden",
-  "captionGap": "Textabstand"
+  "captionGap": "Textabstand",
+  "connectedJoints": "Weiche Gelenke",
+  "partScale": "Größe",
+  "ambientColor": "Umgebungsfarbe",
+  "armor": "Rüstung",
+  "armorSet": "Set",
+  "armorMix": "Gemischt",
+  "helmet": "Helm",
+  "chestplate": "Brustpanzer",
+  "leggings": "Hose",
+  "boots": "Stiefel",
+  "armorNames": [
+    "Keine",
+    "Leder",
+    "Kette",
+    "Eisen",
+    "Kupfer",
+    "Gold",
+    "Diamant",
+    "Netherit",
+    "Schildkröte"
+  ]
 }

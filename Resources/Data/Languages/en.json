@@ -200,7 +200,10 @@
     "Isometric",
     "Body",
     "Angled",
-    "Seated"
+    "Seated",
+    "Mini wave",
+    "Mini prone",
+    "Mini sit"
   ],
   "jointNames": [
     "Model",
@@ -243,7 +246,7 @@
   "itemGrip": "Alternate grip",
   "prevPage": "Previous page",
   "nextPage": "Next page",
-  "lightColor": "Light color",
+  "lightColor": "Sun color",
   "floorColor": "Ground shadow color",
   "params": "Edit parameters",
   "poseHint": "Paste 3D settings or a code, or export JSON to edit it",
@@ -315,5 +318,26 @@
   "moreInfo": "Details",
   "chooseLanguage": "Choose language",
   "retryLoading": "Reload",
-  "captionGap": "Text gap"
+  "captionGap": "Text gap",
+  "connectedJoints": "Smooth joints",
+  "partScale": "Part scale",
+  "ambientColor": "Ambient color",
+  "armor": "Armor",
+  "armorSet": "Full set",
+  "armorMix": "Mixed",
+  "helmet": "Helmet",
+  "chestplate": "Chestplate",
+  "leggings": "Leggings",
+  "boots": "Boots",
+  "armorNames": [
+    "None",
+    "Leather",
+    "Chainmail",
+    "Iron",
+    "Copper",
+    "Gold",
+    "Diamond",
+    "Netherite",
+    "Turtle shell"
+  ]
 }

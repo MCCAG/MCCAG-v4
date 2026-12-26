@@ -200,7 +200,10 @@
     "위얼굴",
     "정면전신",
     "측면전신",
-    "앉은 자세"
+    "앉은 자세",
+    "미니 인사",
+    "미니 엎드림",
+    "미니 앉기"
   ],
   "jointNames": [
     "전체",
@@ -243,7 +246,7 @@
   "itemGrip": "잡는 방식 전환",
   "prevPage": "이전 페이지",
   "nextPage": "다음 페이지",
-  "lightColor": "조명 색상",
+  "lightColor": "햇빛 색상",
   "floorColor": "바닥 그림자 색상",
   "params": "매개변수 편집",
   "poseHint": "3D 설정이나 코드를 붙여넣거나 JSON을 내보내 편집하세요",
@@ -315,5 +318,26 @@
   "moreInfo": "자세히",
   "chooseLanguage": "언어 선택",
   "retryLoading": "새로고침",
-  "captionGap": "글자 간격"
+  "captionGap": "글자 간격",
+  "connectedJoints": "관절 부드럽게",
+  "partScale": "부위 크기",
+  "ambientColor": "환경광 색상",
+  "armor": "방어구",
+  "armorSet": "세트",
+  "armorMix": "혼합",
+  "helmet": "투구",
+  "chestplate": "흉갑",
+  "leggings": "레깅스",
+  "boots": "부츠",
+  "armorNames": [
+    "없음",
+    "가죽",
+    "사슬",
+    "철",
+    "구리",
+    "금",
+    "다이아몬드",
+    "네더라이트",
+    "거북 등딱지"
+  ]
 }

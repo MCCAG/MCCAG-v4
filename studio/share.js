@@ -2,6 +2,7 @@ import { models, defaults, backgroundScale } from './render.js'
 import { patterns } from './patterns.js'
 import { spritePoses } from './sprite.js'
 import { moves, stills } from './chibi.js'
+import { partScales, armorSlots } from './rig-options.js'
 import { joints } from './rig.js'
 import { firstItem, lastItem } from './items.js'
 
@@ -21,7 +22,7 @@ const initialChoices = {
   motion: moves,
   still: stills,
 }
-const choices = { ...initialChoices, coatLayer: initialChoices.layer }
+const choices = { ...initialChoices, coatLayer: initialChoices.layer, ...armorSlots }
 const initialRanges = {
   scale: [30, 250],
   shadow: [0, 100],
@@ -41,12 +42,18 @@ const initialRanges = {
   light: [0, 130],
   ambient: [0, 130],
   quality: [0, 2],
-  view: [0, 5],
+  view: [0, 8],
   dx: [-70, 70, 100],
   dy: [-70, 70, 100],
 }
 const itemScaleRanges = { raItemScale: [25, 200], laItemScale: [25, 200] }
-const ranges = { ...initialRanges, ...itemScaleRanges, captionY: [-50, 150], captionGap: [0, 50] }
+const ranges = {
+  ...initialRanges,
+  ...itemScaleRanges,
+  captionY: [-50, 150],
+  captionGap: [0, 50],
+  ...Object.fromEntries(partScales.map((key) => [key, [25, 200]])),
+}
 const flags = [
   'coat',
   'texture',
@@ -79,6 +86,10 @@ const fields = [
   'originalModel',
   'captionY',
   'captionGap',
+  'connectedJoints',
+  ...partScales,
+  'ambientColor',
+  ...Object.keys(armorSlots),
 ]
 // MC1 encoded 2D Side's shadow as an offset from zero. Keep old links readable.
 function codeDefaults(model, seated) {
@@ -95,7 +106,10 @@ function codeDefaults(model, seated) {
     o.captionGap = -1
   }
   // MC1 booleans flip their original defaults. V4.0 links used flat overlays.
-  if (model === 'rig') o.voxelLayer = false
+  if (model === 'rig') {
+    o.voxelLayer = false
+    o.connectedJoints = false
+  }
   return o
 }
 const bgFields = ['bgStyle', 'bgScale', 'shape', 'colors', 'count', 'vignette', 'pattern', 'angle']
@@ -187,7 +201,7 @@ export function makeCode({ model, identity, format, size, options, phase = 0 }) 
     bytes.push(index)
     if (choices[k]) bytes.push(choices[k].indexOf(v))
     else if (ranges[k]) signed(Math.round((v - d) * (ranges[k][2] || 1)))
-    else if (colors.includes(k)) rgb(v)
+    else if (colors.includes(k) || k === 'ambientColor') rgb(v)
     else if (items.includes(k)) num(v - firstItem)
     else if (joints.includes(k)) {
       const mask = v.reduce((m, n, i) => (n === d[i] ? m : m | (1 << i)), 0)
@@ -265,7 +279,7 @@ export function readCode(text) {
       o[k] += signed() / f
       check(o[k] >= lo && o[k] <= hi)
     } else if (typeof o[k] === 'boolean') o[k] = !o[k]
-    else if (colors.includes(k)) o[k] = rgb()
+    else if (colors.includes(k) || k === 'ambientColor') o[k] = rgb()
     else if (items.includes(k)) {
       o[k] = firstItem + num()
       check(o[k] <= lastItem)

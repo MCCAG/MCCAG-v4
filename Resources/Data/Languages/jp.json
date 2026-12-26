@@ -200,7 +200,10 @@
     "俯瞰顔",
     "正面全身",
     "斜め全身",
-    "座り姿"
+    "座り姿",
+    "ミニ手振り",
+    "ミニうつ伏せ",
+    "ミニ座り"
   ],
   "jointNames": [
     "全体",
@@ -243,7 +246,7 @@
   "itemGrip": "持ち方を変える",
   "prevPage": "前のページ",
   "nextPage": "次のページ",
-  "lightColor": "光の色",
+  "lightColor": "太陽光の色",
   "floorColor": "床の影の色",
   "params": "パラメーター編集",
   "poseHint": "3D 設定や共有コードを貼り付けるか、JSON を書き出して編集します",
@@ -315,5 +318,26 @@
   "moreInfo": "詳細",
   "chooseLanguage": "言語を選択",
   "retryLoading": "再読み込み",
-  "captionGap": "文字との間隔"
+  "captionGap": "文字との間隔",
+  "connectedJoints": "関節をなめらかに",
+  "partScale": "部位の倍率",
+  "ambientColor": "環境光の色",
+  "armor": "防具",
+  "armorSet": "一式",
+  "armorMix": "組み合わせ",
+  "helmet": "ヘルメット",
+  "chestplate": "チェストプレート",
+  "leggings": "レギンス",
+  "boots": "ブーツ",
+  "armorNames": [
+    "なし",
+    "革",
+    "チェーン",
+    "鉄",
+    "銅",
+    "金",
+    "ダイヤモンド",
+    "ネザライト",
+    "カメの甲羅"
+  ]
 }

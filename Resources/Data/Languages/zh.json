@@ -200,7 +200,10 @@
     "俯视头像",
     "正面全身",
     "侧转全身",
-    "坐姿全身"
+    "坐姿全身",
+    "迷你挥手",
+    "迷你趴姿",
+    "迷你坐姿"
   ],
   "jointNames": [
     "整体",
@@ -243,7 +246,7 @@
   "itemGrip": "切换握法",
   "prevPage": "上一页",
   "nextPage": "下一页",
-  "lightColor": "光照颜色",
+  "lightColor": "阳光颜色",
   "floorColor": "地面阴影颜色",
   "params": "参数化调节",
   "poseHint": "粘贴 3D 参数或分享码，也可以先导出 JSON 再编辑",
@@ -315,5 +318,26 @@
   "moreInfo": "详情",
   "chooseLanguage": "选择语言",
   "retryLoading": "重新加载",
-  "captionGap": "文字间距"
+  "captionGap": "文字间距",
+  "connectedJoints": "关节平滑连接",
+  "partScale": "部位缩放",
+  "ambientColor": "环境光颜色",
+  "armor": "身上盔甲",
+  "armorSet": "整套",
+  "armorMix": "混搭",
+  "helmet": "头盔",
+  "chestplate": "胸甲",
+  "leggings": "护腿",
+  "boots": "靴子",
+  "armorNames": [
+    "无",
+    "皮革",
+    "锁链",
+    "铁",
+    "铜",
+    "金",
+    "钻石",
+    "下界合金",
+    "海龟壳"
+  ]
 }

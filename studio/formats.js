@@ -73,7 +73,7 @@ export async function apng(skin, o, n, transparent, progress, encode) {
 }
 const le16 = (...x) => ints(x, 2, true),
   le32 = (...x) => ints(x, 4, true)
-// Each PNG is already compressed. Store the six views without a second compression pass.
+// Each PNG is already compressed. Store the preset views without a second compression pass.
 export async function viewsZip(skin, o, n, progress, encode) {
   const files = [],
     records = []
@@ -90,7 +90,9 @@ export async function viewsZip(skin, o, n, progress, encode) {
         '-' +
         (index < 3 ? 'head' : 'body') +
         '-' +
-        (index === 5 ? 'seated' : ['front', 'angled', 'iso'][index % 3]) +
+        (index < 5
+          ? ['front', 'angled', 'iso'][index % 3]
+          : ['seated', 'mini-wave', 'mini-prone', 'mini-seated'][index - 5]) +
         '.png',
     )
     const info = concat(

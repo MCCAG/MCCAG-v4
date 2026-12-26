@@ -7,7 +7,9 @@ import { presets, setView, joints } from '../studio/rig.js'
 import { moves, stills } from '../studio/chibi.js'
 import { patterns } from '../studio/patterns.js'
 import { spritePoses } from '../studio/sprite.js'
-import { sizes } from '../studio/share.js'
+import { readPose, writePose } from '../studio/rig-params.js'
+import { armorSlots, partScales } from '../studio/rig-options.js'
+import { makeCode, readCode, sizes } from '../studio/share.js'
 import { firstItem, lastItem, pageSize } from '../studio/items.js'
 
 const constants = {
@@ -25,6 +27,41 @@ const constants = {
 for (const [name, value] of Object.entries(constants)) assert.deepEqual(ui[name], value, name)
 for (const name of ['models', 'backgroundColors']) assert.deepEqual(ui[name], draw[name], name)
 presets.forEach((_, i) => assert.deepEqual(ui.setView({}, i), setView({}, i)))
+assert.equal(presets.length, 9)
+assert.equal(readCode('MC1WsKTbm').options.connectedJoints, false)
+assert.equal(draw.defaults('rig').connectedJoints, true)
+for (const i of presets.keys()) {
+  const options = setView(draw.defaults('rig'), i)
+  Object.assign(options, {
+    ambientColor: '#9270ea',
+    lightColor: '#ffd179',
+    connectedJoints: i % 2 === 0,
+    helmet: 'turtle',
+    chestplate: 'copper',
+    leggings: 'chainmail',
+    boots: 'diamond',
+  })
+  const code = makeCode({ model: 'rig', size: 512, format: 'PNG', options })
+  for (const copy of [readCode(code).options, readPose(writePose(options))]) {
+    for (const k of [
+      'view',
+      'connectedJoints',
+      'ambientColor',
+      'lightColor',
+      ...partScales,
+      ...joints,
+      ...Object.keys(armorSlots),
+    ])
+      assert.deepEqual(copy[k], options[k], '3D pose ' + i + ': ' + k)
+  }
+}
+for (const lang of ['zh', 'jp', 'ko', 'de', 'fr', 'en']) {
+  const words = JSON.parse(
+    await readFile(new URL('../Resources/Data/Languages/' + lang + '.json', import.meta.url)),
+  )
+  assert.equal(words.viewNames.length, presets.length)
+  assert.equal(words.armorNames.length, armorSlots.helmet.length)
+}
 const images = []
 for (const key of ui.models) {
   const settings = ui.defaults(key)
@@ -33,8 +70,7 @@ for (const key of ui.models) {
   assert.deepEqual(ui.defaults(key), draw.defaults(key))
   for (const device of ['pc', 'mobile']) images.push(device + '/' + key + '-card')
 }
-for (const name of ['moves', 'stills', 'patterns', 'sprite', 'rig'])
-  images.push('editor/' + name)
+for (const name of ['moves', 'stills', 'patterns', 'sprite', 'rig']) images.push('editor/' + name)
 for (const key of images) {
   const image = await readFile(new URL('../Resources/Previews/' + key + '.webp', import.meta.url))
   assert.equal(image.toString('ascii', 8, 12), 'WEBP', key)

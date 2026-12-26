@@ -1,3 +1,5 @@
+import { armorLayers } from './armor.js'
+import { partScales } from './rig-options.js'
 import { canvas } from './skin.js'
 import { itemMesh, itemTile } from './items.js'
 
@@ -9,6 +11,9 @@ export const presets = [
   [false, 0, 0],
   [false, 28, -9],
   [false, 34, -18],
+  [false, -7, -4],
+  [false, 28, -14],
+  [false, -32, -11],
 ]
 export const joints = ['model', 'head', 'body', 'la', 'ra', 'll', 'rl']
 export function setView(options, index) {
@@ -27,6 +32,58 @@ export function setView(options, index) {
     ll: [0, 0, 0, 0],
     rl: [0, 0, 0, 0],
   })
+  for (const key of partScales) options[key] = 100
+  if (index >= 6) {
+    // Miniatures use only ordinary editable transforms, including the neck and hip pivots.
+    Object.assign(options, {
+      headScale: 160,
+      bodyScale: 48,
+      laScale: 49,
+      raScale: 49,
+      llScale: 38,
+      rlScale: 38,
+    })
+    if (index === 6)
+      Object.assign(options, {
+        head: [-3, 4, -11],
+        body: [0, 0, -5],
+        laScale: 69,
+        la: [0, 78, -92, 44],
+        ra: [4, 0, 10, 26],
+        ll: [0, 4, -6, 0],
+        rl: [6, -6, 6, 8],
+      })
+    if (index === 7)
+      Object.assign(options, {
+        headScale: 131,
+        bodyScale: 64,
+        laScale: 75,
+        raScale: 75,
+        llScale: 59,
+        rlScale: 59,
+        head: [85, 0, -9],
+        body: [-86, 0, 0],
+        la: [134, 4, -2, 43],
+        ra: [134, -4, 2, 43],
+        ll: [-96, -9, 1, 57],
+        rl: [-96, 9, -1, 28],
+      })
+    if (index === 8)
+      Object.assign(options, {
+        headScale: 154,
+        bodyScale: 60,
+        laScale: 59,
+        raScale: 59,
+        llScale: 55,
+        rlScale: 55,
+        head: [-6, 13, 4],
+        body: [3, 0, 0],
+        la: [-4, 4, -7, 25],
+        ra: [-4, -4, 7, 25],
+        ll: [88, 9, 0, 0],
+        rl: [88, -9, 0, 0],
+      })
+  }
   if (index === 5) {
     // Hips stay grounded, with feet extended and the forearms resting alongside.
     Object.assign(options, {
@@ -109,6 +166,41 @@ function voxelEdges(texture, uv) {
   pieces.set(key, edges)
   return edges
 }
+// Bend one continuous skin around the elbow/knee. The neutral axis keeps its length.
+// A radius larger than the thickest boot prevents the inner edge from folding over.
+function curve(degrees, center) {
+  const angle = degrees * rad,
+    radius = 2.86
+  const length = Math.abs(angle) * radius,
+    half = length / 2
+  const count = Math.max(2, 2 * Math.ceil(Math.abs(degrees) / 30))
+  const cuts = [],
+    rings = []
+  for (let i = 0; i <= count; i++) {
+    const a = (angle * i) / count,
+      r = Math.sign(angle) * radius
+    const s = Math.sin(a),
+      c = Math.cos(a)
+    cuts.push(center - half + (length * i) / count)
+    rings.push([center - half + r * s, r * (1 - c), s, c])
+  }
+  function point([x, y, z]) {
+    if (y <= cuts[0]) return [x, y, z]
+    if (y >= cuts[count]) {
+      const [dy, dz, s, c] = rings[count],
+        d = y - cuts[count]
+      return [x, dy + d * c - z * s, dz + d * s + z * c]
+    }
+    // Use the same facets for the texture, its cutout walls, and the armour.
+    const t = ((y - cuts[0]) / length) * count
+    const i = Math.min(count - 1, Math.floor(t)),
+      f = t - i
+    const [a, b, s, c] = rings[i],
+      [u, v, p, q] = rings[i + 1]
+    return [x, (a - s * z) * (1 - f) + (u - p * z) * f, (b + c * z) * (1 - f) + (v + q * z) * f]
+  }
+  return { cuts, point, half }
+}
 function geometry(parts, o) {
   const surfaces = []
   function plane(p, u, v, texture, uv = [0, 0, 1, 1], outer = false) {
@@ -121,25 +213,79 @@ function geometry(parts, o) {
     surfaces.push(face)
     return face
   }
-  function box(t, center, size, skin, section = 0, custom = null) {
-    for (const outer of [false, true]) {
-      if (outer && (custom || !parts[skin].front.outer)) continue
-      const voxel = outer && o.voxelLayer
-      const inflate = outer ? (skin === 'head' ? (voxel ? 0.75 : 0.5) : voxel ? 0.48 : 0.24) : 0
+  // Front and back strips are rectangles. The two sides of a bent strip are
+  // trapezoids: split them along a shared diagonal with matching UVs on both halves.
+  function quad(p, u, v, w, tex, uv, outer) {
+    const face = plane(p, u, v, tex, uv, outer)
+    // At cube corners a cutout wall can be coplanar with a neighbouring textured face.
+    if (!uv[2]) face.wall = true
+    if (w && w.some((x, i) => Math.abs(x - u[i] - v[i] + p[i]) > 1e-8)) {
+      face.tri = 1
+      const [x, y, du, dv] = uv
+      const opposite = plane(w, v, u, tex, [x + du, y + dv, -du, -dv], outer)
+      opposite.tri = -1
+      if (!du) opposite.wall = true
+    }
+  }
+  function box(t, center, size, skin, section = 0, bend = null) {
+    const layers = [{ inflate: 0 }]
+    if (parts[skin].front.outer) {
+      const voxel = o.voxelLayer
+      layers.push({
+        inflate: skin === 'head' ? (voxel ? 0.75 : 0.5) : voxel ? 0.48 : 0.24,
+        voxel,
+      })
+    }
+    layers.push(...armorLayers(skin, o, size[0]).filter(Boolean))
+    for (const { faces, inflate, voxel } of layers) {
+      const outer = inflate > 0
       const [a, b, d] = size.map((v) => v / 2 + inflate)
-      const at = (x, y, z) => t(add(center, [x * a, y * b, z * d]))
+      const at = ([x, y, z]) => add(center, [x * a, y * b, z * d])
+      const world = bend ? (p) => t(bend.point(p)) : t
       function surface(id, start, right, down) {
-        const tex = custom || parts[skin][id][outer ? 'outer' : 'base']
-        const uv =
-          section && !['top', 'bottom'].includes(id) ? [0, section === 1 ? 0 : 0.5, 1, 0.5] : [0, 0, 1, 1]
-        const face = plane(at(...start), at(...right), at(...down), tex, uv, outer)
-        if (voxel) {
-          const { p, U, V, n } = face
-          const atUV = (x, y) => add(p, add(mul(U, x), mul(V, y)))
-          const inward = mul(n, -inflate)
-          for (const [x1, y1, x2, y2, color] of voxelEdges(tex, uv)) {
-            const a = atUV(x1, y1)
-            plane(a, atUV(x2, y2), add(a, inward), tex, color)
+        const tex = faces ? faces[id] : parts[skin][id][outer ? 'outer' : 'base']
+        const vertical = id !== 'top' && id !== 'bottom'
+        if (faces && ((section === 1 && id === 'bottom') || (section === 2 && id === 'top'))) return
+        const uv = section && vertical ? [0, section === 1 ? 0 : 0.5, 1, 0.5] : [0, 0, 1, 1]
+        const p = at(start),
+          U = diff(at(right), p),
+          V = diff(at(down), p)
+        const loc = (x, y) => add(p, add(mul(U, x), mul(V, y)))
+        const cuts = bend && vertical ? bend.cuts.map((y) => (y - p[1]) / V[1]) : []
+        const limits = [0, ...cuts, 1]
+        for (let i = 1; i < limits.length; i++) {
+          const y = limits[i - 1],
+            h = limits[i]
+          const tile = [0, uv[1] + y * uv[3], 1, (h - y) * uv[3]]
+          quad(
+            world(loc(0, y)),
+            world(loc(1, y)),
+            world(loc(0, h)),
+            bend && world(loc(1, h)),
+            tex,
+            tile,
+            outer,
+          )
+        }
+        if (!voxel && !faces) return
+        const n = cross(U, V)
+        const inward = mul(n, -inflate / Math.hypot(...n))
+        for (const [x1, y1, x2, y2, color] of voxelEdges(tex, uv)) {
+          const between = cuts.filter((y) => (y - y1) * (y - y2) < -1e-12)
+          if (y1 > y2) between.reverse()
+          let from = loc(x1, y1)
+          for (const y of [...between, y2]) {
+            const to = loc(x2, y)
+            quad(
+              world(from),
+              world(to),
+              world(add(from, inward)),
+              bend && world(add(to, inward)),
+              tex,
+              color,
+              false,
+            )
+            from = to
           }
         }
       }
@@ -154,23 +300,31 @@ function geometry(parts, o) {
   const [pitch, yaw, roll] = o.model
   const camera = pivot((v) => v, [0, 0, 0], [pitch, 0, roll])
   const root = pivot(camera, [0, 0, 0], [0, yaw, 0])
+  const ratio = (id) => (o[id + 'Scale'] ?? 100) / 100
+  const scaled = (parent, scale) => (scale === 1 ? parent : (p) => parent(mul(p, scale)))
+  const body = ratio('body')
   const torso = pivot(root, [0, 4, 0], o.body)
-  const head = pivot(torso, [0, -12, 0], o.head)
-  box(head, [0, -4, 0], [8, 8, 8], 'head')
+  const head = pivot(torso, [0, -12 * body, 0], o.head)
+  box(scaled(head, ratio('head')), [0, -4, 0], [8, 8, 8], 'head')
   if (o.onlyHead) return surfaces
-  box(torso, [0, -6, 0], [8, 12, 4], 'body')
+  box(scaled(torso, body), [0, -6, 0], [8, 12, 4], 'body')
   for (const id of ['ra', 'la', 'rl', 'll']) {
     const arm = id[1] === 'a',
       side = id[0] === 'l' ? 1 : -1
     const width = arm ? parts.arm : 4,
-      joint = o[id]
-    const origin = arm ? [side * (4 + width / 2), -10, 0] : [side * 2, 4, 0]
-    const upper = pivot(arm ? torso : root, origin, joint)
-    const offset = arm ? -2 : 0
-    const lower = pivot(upper, [0, offset + 6, 0], [joint[3] * (arm ? 1 : -1), 0, 0])
-    if (!joint[3]) box(upper, [0, offset + 6, 0], [width, 12, 4], id)
+      joint = o[id],
+      scale = ratio(id)
+    const origin = arm ? [side * (4 * body + (width * scale) / 2), -10 * body, 0] : [side * 2 * body, 4, 0]
+    const upper = scaled(pivot(arm ? torso : root, origin, joint), scale)
+    const hinge = arm ? 4 : 6
+    const angle = joint[3] * (arm ? 1 : -1)
+    const bend = angle && o.connectedJoints ? curve(angle, hinge) : null
+    const lower = bend
+      ? pivot(pivot(upper, bend.point([0, hinge + bend.half, 0]), [angle, 0, 0]), [0, -bend.half, 0])
+      : pivot(upper, [0, hinge, 0], [angle, 0, 0])
+    if (!angle || bend) box(upper, [0, hinge, 0], [width, 12, 4], id, 0, bend)
     else {
-      box(upper, [0, offset + 3, 0], [width, 6, 4], id, 1)
+      box(upper, [0, hinge - 3, 0], [width, 6, 4], id, 1)
       box(lower, [0, 3, 0], [width, 6, 4], id, 2)
     }
     if (!arm) continue
@@ -246,11 +400,14 @@ function raster(surfaces, size, camera, light, shadow, soft) {
         const u = ax * nx + ay * ny,
           v = ax * mx + ay * my
         if (u < 0 || v < 0 || u >= 1 || v >= 1) continue
-        const z = p[2] + u * U[2] + v * V[2],
+        if (f.tri && (f.tri > 0 ? u + v >= 1 : u + v > 1)) continue
+        const z = p[2] + u * U[2] + v * V[2] - (f.wall ? 0.002 : 0),
           k = y * size + x
         if (z < depth[k]) continue
         const i =
-          4 * (Math.floor((uv[1] + v * uv[3]) * img.h) * img.w + Math.floor((uv[0] + u * uv[2]) * img.w))
+          4 *
+          (Math.min(img.h - 1, Math.floor((uv[1] + v * uv[3]) * img.h)) * img.w +
+            Math.min(img.w - 1, Math.floor((uv[0] + u * uv[2]) * img.w)))
         const alpha = img.data[i + 3]
         if (!alpha) continue
         depth[k] = z
@@ -276,7 +433,8 @@ function raster(surfaces, size, camera, light, shadow, soft) {
         const sum = a + rest
         for (let channel = 0; channel < 3; channel++)
           buffer[idx + channel] =
-            (img.data[i + channel] * a * (base + sun * light.tint[channel]) + buffer[idx + channel] * rest) /
+            (img.data[i + channel] * a * (base * light.fill[channel] + sun * light.tint[channel]) +
+              buffer[idx + channel] * rest) /
             sum
         buffer[idx + 3] = sum * 255
       }
@@ -298,6 +456,10 @@ export function renderRig(parts, o, size, quick = false) {
   const dir = [Math.sin(az) * Math.cos(el), -Math.sin(el), Math.cos(az) * Math.cos(el)]
   const light = {
     dir,
+    fill: (o.ambientColor || '#ffffff')
+      .slice(1)
+      .match(/../g)
+      .map((h) => parseInt(h, 16) / 255),
     tint: o.lightColor
       .slice(1)
       .match(/../g)
@@ -319,7 +481,8 @@ export function renderRig(parts, o, size, quick = false) {
       V: toLight(f.V),
     }))
     const res = quick ? 160 : Math.min(1024, Math.max(400, size)),
-      factor = res / 58
+      extent = Math.max(29, ...bounds(faces).map((x) => Math.abs(x) + 1)),
+      factor = res / (extent * 2)
     const map = raster(faces, res, { scale: factor, x0: res / 2, y0: res / 2 })
     shadow = { a, b, c, map, res, factor }
   }

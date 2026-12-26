@@ -16,11 +16,15 @@ import {
   pageSize,
 } from './quick.js'
 
+import { armorSlots, materials } from './rig-options.js'
+
 // Static and live modes use the same controls and parameter state.
 function strip(group, index = 0, count = 1) {
   const node = element('i', 'still-tile')
   node.setAttribute('aria-hidden', 'true')
   const url = new URL('Resources/Previews/editor/' + group + '.webp', document.baseURI)
+  if (group === 'rig') url.searchParams.set('views', count)
+  if (group === 'sprite') url.searchParams.set('poses', '45')
   node.style.backgroundImage = 'url("' + url.href + '")'
   node.style.backgroundSize = count * 100 + '% 100%'
   node.style.backgroundPosition = (count === 1 ? 0 : (index * 100) / (count - 1)) + '% center'
@@ -146,7 +150,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     input.dataset.key = name
     input.onchange = () => {
       o[name] = input.checked
-      if (name === 'onlyHead') o.view = (o.view % 3) + (o.onlyHead ? 0 : 3)
+      if (name === 'onlyHead' && o.view < 6) o.view = (o.view % 3) + (o.onlyHead ? 0 : 3)
       rebuild ? redraw() : refresh()
     }
     outer.append(input)
@@ -179,6 +183,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     node.classList.add('part-field')
     node.append(sel)
     menu(sel)
+    return node
   }
   function upload(label, kind, assign) {
     const node = field(),
@@ -211,6 +216,17 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     const current = names[ids.indexOf(selected)]
     if (current) head.append(element('output', '', current))
     const grid = element('div', 'sampleGrid' + (isList ? ' scroll' : ''))
+    // Part selection and applying a pose do not change the preset thumbnails.
+    // Keep one set for the active skin and release it on the next skin change.
+    let thumbnails
+    if (model === 'rig' && skin && !state.usingSample) {
+      const key = [o.arms, o.coat, o.layer, o.voxelLayer, o.connectedJoints,
+        o.ambient, o.ambientColor, o.light, o.lightColor, o.sun, o.elevation,
+        o.shadows, o.floor, o.floorColor, o.helmet, o.chestplate, o.leggings, o.boots].join('/')
+      if (state.rigTiles?.skin !== skin || state.rigTiles.key !== key)
+        state.rigTiles = { skin, key, tiles: [] }
+      thumbnails = state.rigTiles.tiles
+    } else if (state.rigTiles?.skin !== skin) delete state.rigTiles
     grid.dataset.mode = String(o.animate)
     parent.append(head, grid)
     for (const [i, id] of ids.entries()) {
@@ -229,6 +245,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       let c
       if (!skin || state.usingSample)
         c = strip(model === 'chibi' ? (o.animate ? 'moves' : 'stills') : model, i, ids.length)
+      else if (thumbnails?.[i]) c = thumbnails[i]
       else {
         c = element('canvas')
         c.width = c.height = model === 'rig' ? 144 : 128
@@ -243,6 +260,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
             thumb: true,
           }),
         )
+        if (thumbnails) thumbnails[i] = c
       }
       b.className = 'sample'
       b.title = names[i]
@@ -668,16 +686,38 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     scale()
     layers()
     toggle('voxelLayer')
+    toggle('connectedJoints')
     group('joint', () => {
       toggle('onlyHead', t('avatar-head'), true)
       const ids = o.onlyHead ? joints.slice(0, 2) : joints
       if (!ids.includes(state.part)) state.part = 'model'
       select(t('part'), ids, t('jointNames'), state.part, (v) => (state.part = v))
+      if (state.part !== 'model' && !o.onlyHead)
+        slider(state.part + 'Scale', t('partScale'), 25, 200)
       const joint = o[state.part]
       for (let i = 0; i < 3; i++) slider('axis' + i, 'XYZ'[i], -180, 180, '°', 1, joint, i)
       if (joint.length > 3) slider('bend', t('bend'), 0, 155, '°', 1, joint, 3)
       slider('dx', '↔ X', -70, 70)
       slider('dy', '↕ Y', -70, 70)
+    })
+    group('armor', () => {
+      const slots = Object.keys(armorSlots).filter((key) => !o.onlyHead || key === 'helmet')
+      const names = t('armorNames')
+      if (slots.length === 4) {
+        const active = slots.every((key) => o[key] === o.helmet) ? o.helmet : ''
+        const full = select(t('armorSet'), materials, names, active, (value) => {
+          for (const key of slots) o[key] = value
+        })
+        if (!active) full.querySelector('button').textContent = t('armorMix')
+        full.classList.add('armor-set')
+      }
+      for (const key of slots) {
+        const row = select(t(key), armorSlots[key], names, o[key], (value) => (o[key] = value))
+        const icon = element('i', 'armor-icon ' + key)
+        icon.setAttribute('aria-hidden', 'true')
+        icon.dataset.material = o[key]
+        row.querySelector('.rowHead').prepend(icon)
+      }
     })
     group('scene', () => {
       pick(
@@ -688,11 +728,11 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       )
       toggle('shadows')
       if (!o.onlyHead) toggle('floor', t('floor'), true)
-      slider('ambient', t('ambient'), 0, 130)
-      slider('light', t('light'), 0, 130)
-      for (const key of ['lightColor', ...(o.floor && !o.onlyHead ? ['floorColor'] : [])]) {
-        const line = element('div', 'toggle', t(key))
-        color(line, t(key), o[key], (v) => (o[key] = v))
+      for (const key of ['ambient', 'light', ...(o.floor && !o.onlyHead ? ['floor'] : [])]) {
+        if (key !== 'floor') slider(key, t(key), 0, 130)
+        const field = key + 'Color'
+        const line = element('div', 'toggle', t(field))
+        color(line, t(field), o[field], (v) => (o[field] = v))
         parent.append(line)
       }
       slider('sun', t('sun'), -180, 180, '°')

@@ -3509,3 +3509,28 @@ button, select, textarea, input:not([type='color'],[type='range'],[type='radio']
 @media (prefers-reduced-motion: reduce) {
   .model[aria-busy='true']::before { opacity: 1; animation: none }
 }
+.controls .armor-set {
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--theme-color-alpha);
+}
+.controls [data-id="armor"] .part-field:last-child { margin-bottom: 4px }
+.controls [data-id="armor"] .rowHead { gap: 7px }
+.armor-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  background: linear-gradient(145deg, #fff6 0 30%, transparent 30% 65%, #0002 65%), var(--metal, #91aed4);
+}
+.armor-icon.helmet { clip-path: polygon(12% 6%,88% 6%,88% 18%,100% 18%,100% 88%,75% 88%,75% 48%,25% 48%,25% 88%,0 88%,0 18%,12% 18%) }
+.armor-icon.chestplate { clip-path: polygon(0 12%,31% 12%,31% 25%,69% 25%,69% 12%,100% 12%,100% 50%,82% 50%,82% 94%,18% 94%,18% 50%,0 50%) }
+.armor-icon.leggings { clip-path: polygon(12% 6%,88% 6%,88% 94%,58% 94%,58% 44%,42% 44%,42% 94%,12% 94%) }
+.armor-icon.boots { clip-path: polygon(12% 18%,42% 18%,42% 88%,0 88%,0 57%,12% 57%,12% 18%,88% 18%,88% 57%,100% 57%,100% 88%,58% 88%,58% 18%) }
+.armor-icon[data-material="leather"] { --metal: #a45d37 }
+.armor-icon[data-material="chainmail"] { --metal: #858ca5 }
+.armor-icon[data-material="iron"] { --metal: #abb9c7 }
+.armor-icon[data-material="copper"] { --metal: #d0734f }
+.armor-icon[data-material="gold"] { --metal: #ffbc19 }
+.armor-icon[data-material="diamond"] { --metal: #19c7cc }
+.armor-icon[data-material="netherite"] { --metal: #514858 }
+.armor-icon[data-material="turtle"] { --metal: #47a654 }

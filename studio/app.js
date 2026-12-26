@@ -170,6 +170,18 @@ async function language(lang) {
       else throw e
     }
   }
+  // A returning tab may still have the six-view dictionary before the first site sync.
+  if (!data.armorNames || data.viewNames?.length !== 9) {
+    const builtIn = languageDefaults[lang] ? lang : 'en'
+    const url = 'Resources/Data/Languages/' + builtIn + '.json?v=' + languageDefaults[builtIn]
+    const fresh = await fetch(url, { cache: 'force-cache' }).then((r) => r.json()).catch(() => null)
+    if (!fresh?.armorNames) {
+      if (lang !== 'en') return language('en')
+      throw Error('language')
+    }
+    const views = fresh.viewNames.map((v, i) => data.viewNames?.[i] || v)
+    data = { ...fresh, ...data, viewNames: views }
+  }
   if (seq !== languageSerial) return
   if (selectedLang && selectedLang !== lang) {
     for (const n of $$('.notification-list li')) if (n !== progressNotice) n.remove()
@@ -994,7 +1006,7 @@ state.saveAll = async () => {
       skin,
       o,
       n,
-      (v) => notify(t('exporting') + ' ' + Math.round(v * 6) + ' / 6', false, true),
+      (v) => notify(t('exporting') + ' ' + Math.round(v * codes.length) + ' / ' + codes.length, false, true),
       png,
     )
     saveFile(blob, 'MCCAG-3D-' + n + 'px.zip')

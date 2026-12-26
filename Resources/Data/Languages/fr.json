@@ -200,7 +200,10 @@
     "Plongée",
     "Corps",
     "Biais",
-    "Assis"
+    "Assis",
+    "Mini salut",
+    "Mini allongé",
+    "Mini assis"
   ],
   "jointNames": [
     "Modèle",
@@ -243,7 +246,7 @@
   "itemGrip": "Autre prise",
   "prevPage": "Page précédente",
   "nextPage": "Page suivante",
-  "lightColor": "Couleur de la lumière",
+  "lightColor": "Couleur du soleil",
   "floorColor": "Couleur de l’ombre",
   "params": "Modifier les paramètres",
   "poseHint": "Collez un code 3D ou exportez le JSON pour le modifier",
@@ -315,5 +318,26 @@
   "moreInfo": "Détails",
   "chooseLanguage": "Choisir la langue",
   "retryLoading": "Recharger",
-  "captionGap": "Espacement"
+  "captionGap": "Espacement",
+  "connectedJoints": "Articulations souples",
+  "partScale": "Taille",
+  "ambientColor": "Lumière ambiante",
+  "armor": "Armure",
+  "armorSet": "Ensemble",
+  "armorMix": "Mixte",
+  "helmet": "Casque",
+  "chestplate": "Plastron",
+  "leggings": "Jambières",
+  "boots": "Bottes",
+  "armorNames": [
+    "Aucun",
+    "Cuir",
+    "Mailles",
+    "Fer",
+    "Cuivre",
+    "Or",
+    "Diamant",
+    "Netherite",
+    "Carapace"
+  ]
 }
