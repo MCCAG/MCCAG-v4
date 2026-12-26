@@ -18,34 +18,6 @@ function project(texture, w, h) {
   return image
 }
 
-// Keep the original pixel grid until the final nearest-neighbour export.
-// Resizing a finished outline to 135% made alternating edges one or two pixels wide.
-function frameSprite(board, border, ink, headOnly) {
-  const w = board.width
-  const pixels = pixelContext(board).getImageData(0, 0, w, w).data
-  let x0 = w,
-    x1 = -1,
-    y0 = w,
-    y1 = -1
-  for (let y = 0; y < w; y++)
-    for (let x = 0; x < w; x++) {
-      if (!pixels[(y * w + x) * 4 + 3]) continue
-      x0 = Math.min(x0, x)
-      x1 = Math.max(x1, x)
-      y0 = Math.min(y0, y)
-      y1 = Math.max(y1, y)
-    }
-  if (x1 < x0) return board
-  // An asymmetric hat must not shift the centre of the face.
-  if (headOnly && (x0 < 9 || x1 > 30)) {
-    x0 = 8
-    x1 = 31
-  }
-  const n = Math.max(x1 - x0, y1 - y0) + 1 + 2 * border
-  const square = canvas(n)
-  pixelContext(square).drawImage(board, Math.floor((n - x0 - x1 - 1) / 2), Math.floor((n - y0 - y1 - 1) / 2))
-  return outline(square, border, ink)
-}
 export function sprite(parts, o) {
   // 40 × 40 pixel grid. Keep the face at two samples per skin pixel.
   const board = canvas(40),
@@ -145,8 +117,7 @@ export function sprite(parts, o) {
   if (head.front.outer) {
     // Give the projected hat one extra column on each side of the front face.
     const lift = head[side].alignTop ? 0 : 1
-    const framed = alone || feetUp
-    if (framed) {
+    if (alone || feetUp) {
       put(project(head[side].outer, 6, 16 + lift), headX - 1, y - lift, 6, 16 + lift, 0.16)
       put(project(head.front.outer, 18, 16 + lift), headX + 5, y - lift, 18, 16 + lift)
     } else {
@@ -154,6 +125,8 @@ export function sprite(parts, o) {
       put(head.front.outer, headX + 6, y - lift, 17, 16 + lift)
     }
   }
-  if (feetUp || alone) return frameSprite(board, o.border, o.ink, alone)
+  // All poses share the 40 px grid. Cropping to the silhouette changes the scale
+  // whenever a pose, outer layer or outline width changes.
+  if (feetUp || alone) return outline(board, o.border, o.ink)
   return outline(board, o.border, o.ink, 0.22 * (o.shadow / 100))
 }

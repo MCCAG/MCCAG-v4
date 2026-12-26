@@ -98,6 +98,7 @@ export function defaults(model) {
     side: {
       type: 'big-head',
       originalModel: false,
+      facing: 'right',
       mirror: false,
       texture: true,
       shadow: 10,

@@ -115,48 +115,49 @@ function Lt(n, t, r = 0.8) {
 }
 // The original side model used hand-picked strips from the 128-pixel working skin.
 // Keep the historical crops (including the mirrored arm on 64x32) independent of modern UVs.
-function originalSide(ctx, image, headOnly) {
+function originalSide(draw, image, headOnly, left) {
   const skin = _(image);
   const old = skin.height === 64;
   function strip(x, y, width, height, dx, dy, mirror = false) {
     const piece = L(skin, x, y, width, height, width * 20, height * 20, mirror);
-    ctx.drawImage(piece, dx, dy);
+    draw(piece, dx, dy);
   }
-  strip(8, 18, 6, 14, 300, 360);
-  strip(16, 18, 14, 14, 420, 360);
-  if (old) strip(88, 18, 6, 14, 420, 320);
+  strip(left ? 34 : 8, 18, 6, 14, 300, 360);
+  strip(left ? 18 : 16, 18, 14, 14, 420, 360);
+  if (old) strip(left ? 82 : 88, 18, 6, 14, 420, 320);
   else strip(80, 16, 16, 16, 420, 320);
   if (headOnly) return;
-  strip(old ? 86 : 98, 40, 6, 24, 580, 720);
+  strip(old ? 86 : left ? 88 : 98, 40, 6, 24, 580, 720, old && left);
   strip(40, 40, 16, 24, 340, 640);
-  strip(old ? 86 : 92, 40, 4, 24, 300, 720, old);
+  if (old) strip(86, 40, 4, 24, 300, 720, !left);
+  else if (left) strip(80, 104, 4, 24, 300, 720);
+  else strip(92, 40, 4, 24, 300, 720);
 }
 
-function layeredSide(o, parts, headOnly) {
+function layeredSide(draw, parts, headOnly, left) {
+  const side = left ? "left" : "right";
   if (!headOnly) {
-    // Keep the near sleeve within x=300..379. The two shaded columns at
-    // x=380 and x=580 belong to the torso and must both stay visible.
-    o.drawImage(parts.la.front.flat, 580, 720, 120, 480);
-    o.drawImage(parts.body.front.flat, 340, 640, 320, 480);
-    o.drawImage(parts.ra.right.flat, 300, 720, 40, 480);
-    o.drawImage(parts.ra.front.flat, 340, 720, 40, 480);
+    const near = left ? parts.la : parts.ra;
+    const far = left ? parts.ra : parts.la;
+    draw(far.front.flat, 580, 720, 120, 480);
+    draw(parts.body.front.flat, 340, 640, 320, 480);
+    draw(near[side].flat, 300, 720, 40, 480);
+    draw(near.front.flat, 340, 720, 40, 480);
   }
-  const { right, front } = parts.head;
-  if (right.alignTop) {
-    // Align only the vertical projection. The hat still extends a full
-    // pixel beyond the face wherever its front layer has visible texels.
-    o.drawImage(right.flat, 300, 320, 120, 320);
-    o.drawImage(front.base, 420, 320, 280, 320);
-    o.drawImage(front.outer, 420, 320, 320, 320);
+  const profile = parts.head[side], front = parts.head.front;
+  if (profile.alignTop) {
+    draw(profile.flat, 300, 320, 120, 320);
+    draw(front.base, 420, 320, 280, 320);
+    draw(front.outer, 420, 320, 320, 320);
     return;
   }
-  o.drawImage(right.base, 300, 360, 120, 280);
+  draw(profile.base, 300, 360, 120, 280);
   if (front.outer) {
     const unit = front.base.width / 8;
-    o.drawImage(front.base, 0, unit, 7 * unit, 7 * unit, 420, 360, 280, 280);
-    o.drawImage(right.outer, 300, 320, 120, 320);
-    o.drawImage(front.outer, 420, 320, 320, 320);
-  } else o.drawImage(front.base, 420, 360, 280, 280);
+    draw(front.base, left ? unit : 0, unit, 7 * unit, 7 * unit, 420, 360, 280, 280);
+    draw(profile.outer, 300, 320, 120, 320);
+    draw(front.outer, 420, 320, 320, 320);
+  } else draw(front.base, 420, 360, 280, 280);
 }
 
 function Bt(image, parts, options) {
@@ -165,8 +166,17 @@ function Bt(image, parts, options) {
   const o = r.getContext("2d");
   o.imageSmoothingEnabled = false;
   const headOnly = options.type === "head";
-  if (options.originalModel) originalSide(o, image, headOnly);
-  else layeredSide(o, parts, headOnly);
+  // Reflect the layout around its crop centre, not the painted skin. The
+  // historical mirror flag remains separate so existing MC1 codes replay unchanged.
+  const left = options.facing === "left" && !options.mirror;
+  const projectX = (x, width) => left ? (headOnly ? 1040 : 1000) - x - width : x;
+  const draw = (texture, ...args) => {
+    const dest = args.length === 8 ? 4 : 0;
+    args[dest] = projectX(args[dest], args[dest + 2] ?? texture.width);
+    o.drawImage(texture, ...args);
+  };
+  if (options.originalModel) originalSide(draw, image, headOnly, left);
+  else layeredSide(draw, parts, headOnly, left);
   o.clearRect(340, 640, 40, 40);
   o.clearRect(620, 640, 40, 40);
   if (options.texture) Lt(o, [
@@ -177,7 +187,7 @@ function Bt(image, parts, options) {
     [380, 720, 40, 280],
     [580, 760, 40, 240],
     [620, 720, 80, 40],
-  ]);
+  ].map(([x, y, width, height]) => [projectX(x, width), y, width, height]));
   const i = document.createElement("canvas"),
     s = i.getContext("2d");
   return (

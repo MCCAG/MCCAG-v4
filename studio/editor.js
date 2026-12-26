@@ -24,7 +24,7 @@ function strip(group, index = 0, count = 1) {
   node.setAttribute('aria-hidden', 'true')
   const url = new URL('Resources/Previews/editor/' + group + '.webp', document.baseURI)
   if (group === 'rig') url.searchParams.set('views', count)
-  if (group === 'sprite') url.searchParams.set('poses', '45')
+  if (group === 'sprite') url.searchParams.set('poses', '45-grid')
   node.style.backgroundImage = 'url("' + url.href + '")'
   node.style.backgroundSize = count * 100 + '% 100%'
   node.style.backgroundPosition = (count === 1 ? 0 : (index * 100) / (count - 1)) + '% center'
@@ -114,6 +114,18 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       (v) => (o[name] = v),
     )
   }
+  function facing() {
+    pick(
+      t('facing'),
+      [['right', t('right')], ['left', t('left')]],
+      o.mirror ? 'left' : o.facing,
+      (value) => {
+        o.facing = value
+        // Only imported legacy 2D codes still flip the completed picture.
+        if (model === 'side') o.mirror = false
+      },
+    )
+  }
   function useCaptionLayout() {
     delete o.legacyCaption
     delete o.percentCaption
@@ -138,6 +150,10 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       if (key === 'captionGap') useCaptionLayout()
       ref[index] = Number(input.value)
       syncRange(input, input.value)
+      // The whole-model size is also available beside the rotation axes.
+      if (model === 'rig' && key === 'scale')
+        for (const peer of root.querySelectorAll('input[data-key="scale"]'))
+          if (peer !== input) syncRange(peer, input.value)
       refresh(true)
     }
     input.onchange = () => refresh()
@@ -608,7 +624,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     rotations()
   } else if (model === 'side') {
     framing('big-head')
-    toggle('mirror')
+    facing()
     shadow()
     scale()
     bodyShading()
@@ -619,7 +635,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     toggle('originalModel', t('originalModel'), true)
   } else if (model === 'sprite') {
     samples(t('pose'), spritePoses, t('spriteNames'), o.pose, (cfg, v) => (cfg.pose = v))
-    options('facing', ['right', 'left'])
+    facing()
     options('layer', ['raised', 'flat', 'off'])
     stroke()
     bodyShading()
@@ -692,8 +708,8 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       const ids = o.onlyHead ? joints.slice(0, 2) : joints
       if (!ids.includes(state.part)) state.part = 'model'
       select(t('part'), ids, t('jointNames'), state.part, (v) => (state.part = v))
-      if (state.part !== 'model' && !o.onlyHead)
-        slider(state.part + 'Scale', t('partScale'), 25, 200)
+      if (state.part === 'model') slider('scale', t('partScale'), 30, 250)
+      else slider(state.part + 'Scale', t('partScale'), 25, 200)
       const joint = o[state.part]
       for (let i = 0; i < 3; i++) slider('axis' + i, 'XYZ'[i], -180, 180, '°', 1, joint, i)
       if (joint.length > 3) slider('bend', t('bend'), 0, 155, '°', 1, joint, 3)

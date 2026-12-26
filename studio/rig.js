@@ -445,7 +445,9 @@ function raster(surfaces, size, camera, light, shadow, soft) {
 export function renderRig(parts, o, size, quick = false) {
   const surfaces = geometry(parts, o)
   const [l, t, r, b] = bounds(surfaces)
-  const scale = (size * (o.onlyHead ? 0.8 : 0.885) * o.scale) / 100 / Math.max(r - l, b - t)
+  // When the head is the whole scene, fitting the bounds would cancel its own scale.
+  const fit = o.onlyHead ? 0.8 * ((o.headScale ?? 100) / 100) : 0.885
+  const scale = (size * fit * o.scale) / 100 / Math.max(r - l, b - t)
   const camera = {
     scale,
     x0: size * (0.5 + o.dx / 100) - (scale * (l + r)) / 2,
