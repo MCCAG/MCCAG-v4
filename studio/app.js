@@ -265,16 +265,32 @@ function updateModelCards() {
   })
 }
 let bannerTicket = 0
+let sampleDir = ''
 function thumbnails() {
-  const ticket = ++bannerTicket,
-    skin = state.skin,
-    compact = narrow.matches
+  const skin = state.skin,
+    compact = narrow.matches,
+    example = !skin || skin === sample
   const dir = 'Resources/Previews/' + (compact ? 'mobile/' : 'pc/')
-  if (!skin || skin === sample) {
-    for (const item of $$('[data-model]')) {
-      const url = new URL(dir + item.dataset.model + '-card.webp', document.baseURI).href
-      item.style.setProperty('--art', 'url("' + url + '")')
-    }
+  if (example && sampleDir === dir) return
+  sampleDir = example ? dir : ''
+  const ticket = ++bannerTicket
+  const cards = $$('[data-model]')
+  for (const card of cards) card.setAttribute('aria-busy', 'true')
+  function finish(card, url) {
+    if (ticket !== bannerTicket) return
+    if (url) card.style.setProperty('--art', 'url("' + url + '")')
+    else card.style.removeProperty('--art')
+    card.removeAttribute('aria-busy')
+  }
+  function load(card, url) {
+    const image = new Image()
+    image.onload = () => finish(card, url)
+    image.onerror = () => finish(card)
+    image.src = url
+  }
+  if (example) {
+    for (const card of cards)
+      load(card, new URL(dir + card.dataset.model + '-card.webp', document.baseURI).href)
     return
   }
   const list = [state.model, ...models.filter((m) => m !== state.model)]
@@ -282,7 +298,11 @@ function thumbnails() {
     if (ticket !== bannerTicket || !list.length) return
     const model = list.shift(),
       item = $('[data-model="' + model + '"]')
-    item.style.setProperty('--art', 'url("' + banner(skin, model, compact) + '")')
+    try {
+      load(item, banner(skin, model, compact))
+    } catch {
+      finish(item)
+    }
     if (list.length) requestAnimationFrame(next)
   }
   requestAnimationFrame(next)

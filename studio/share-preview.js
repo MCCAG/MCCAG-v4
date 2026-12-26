@@ -78,6 +78,8 @@ async function show(event) {
     document.body.append(note)
   } catch {
     status.textContent = '此分享码无效或资源加载失败'
+  } finally {
+    parent.postMessage({ type: 'mccag:rendered' }, admin)
   }
 }
 if (window !== parent) {
