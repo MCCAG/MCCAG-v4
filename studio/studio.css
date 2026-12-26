@@ -3460,7 +3460,6 @@ button, select, textarea, input:not([type='color'],[type='range'],[type='radio']
   min-height: 34px;
   padding: 7px 11px;
   border: 1px solid var(--theme-color-alpha);
-  background-color: color-mix(in srgb, var(--theme-color) 6%, var(--white));
   font-size: 15px;
   box-shadow: 0 2px 5px #337ae00a;
   overflow-wrap: anywhere;
