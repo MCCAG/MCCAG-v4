@@ -126,6 +126,10 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     input.setAttribute('aria-label', label)
     syncRange(input, ref[index])
     input.oninput = () => {
+      if (key === 'captionY') {
+        delete o.legacyCaption
+        o.captionTop = false
+      }
       ref[index] = Number(input.value)
       syncRange(input, input.value)
       refresh(true)
@@ -170,6 +174,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       set(sel.value)
       redraw()
     }
+    node.classList.add('part-field')
     node.append(sel)
     menu(sel)
   }
@@ -639,15 +644,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       refresh()
     }
     line.append(input)
-    pick(
-      t('captionPosition'),
-      [
-        [true, t('above')],
-        [false, t('below')],
-      ],
-      o.captionTop,
-      (v) => (o.captionTop = v),
-    )
+    slider('captionY', t('captionPosition'), -50, 150)
     scale()
     stroke()
     toggle('floor')

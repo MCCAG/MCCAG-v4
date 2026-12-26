@@ -74,7 +74,7 @@ function information() {
     }
     body.replaceChildren()
     const doc = data[key]
-    byId('about-version').textContent = 'MCCAG ' + (data.about?.version || 'V4.4')
+    byId('about-version').textContent = 'MCCAG ' + (data.about?.version || 'V4.5')
     if (!Array.isArray(doc?.sections)) {
       body.textContent = '…'
       return

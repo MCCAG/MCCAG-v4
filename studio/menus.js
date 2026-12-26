@@ -52,6 +52,7 @@ function show(select, trigger) {
   list.inert = false
   list.removeAttribute('aria-hidden')
   list.classList.toggle('top-language', isLanguage)
+  list.classList.toggle('part-menu', !!trigger.closest('.part-field'))
   list.setAttribute('aria-label', trigger.getAttribute('aria-label'))
   list.replaceChildren(
     ...Array.from(select.options, (option, i) => {
@@ -74,6 +75,7 @@ function show(select, trigger) {
   const above = !isLanguage && h - below < Math.min(list.scrollHeight, 300) + 12 && rect.top > h - below
   const space = above ? rect.top - 15 : h - below - 10
   list.style.setProperty('--limit', Math.max(40, Math.min(300, space)) + 'px')
+  list.style.setProperty('--menu-offset', above ? '4px' : '-4px')
   list.style.top = above ? 'auto' : below + 'px'
   list.style.bottom = above ? h - rect.top + 6 + 'px' : 'auto'
   list.style.minWidth = isLanguage ? '0px' : Math.min(w - 24, rect.width) + 'px'
@@ -172,10 +174,6 @@ document.addEventListener('focusin', (e) => {
   if (active && !active.trigger.contains(e.target) && !list.contains(e.target)) closeMenu()
 })
 list.onmousedown = (e) => e.preventDefault()
-list.addEventListener('transitionend', (e) => {
-  if (active && e.propertyName === 'max-height' && list.children[index]?.classList.contains('cursor'))
-    highlight(index)
-})
 document.addEventListener(
   'scroll',
   (e) => {

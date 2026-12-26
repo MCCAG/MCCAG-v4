@@ -126,6 +126,7 @@ export function defaults(model) {
       floor: true,
       caption: '',
       captionTop: false,
+      captionY: 0,
       waitText: 'Please wait',
       colors: [...sunset],
       angle: 120,
@@ -230,6 +231,13 @@ export function render(
     g.clip()
   }
   if (model === 'chibi') phase = snapPhase(o, phase)
+  const str = model === 'chibi' ? caption(o, phase) : ''
+  const oldLayout = str && o.legacyCaption
+  const position = str && !oldLayout ? (o.captionY ?? 0) / 100 : 0
+  // Fit the original square and the extra caption space in the same output.
+  const extra = Math.max(0, -position, position - 1)
+  const frame = n / (1 + extra)
+  const circle = o.shape === 'circle' ? o.bgScale / 100 : 1
   if (!transparent) background(g, model, o, n, phase)
   const pixel = ['chibi', 'sprite'].includes(model)
   const useParts = model === 'rig' || pixel || (model === 'side' && !o.originalModel)
@@ -242,21 +250,23 @@ export function render(
   } else if (pixel) {
     avatar = model === 'sprite' ? sprite(parts, o) : chibi(parts, o, phase, thumb)
     d = Math.round((n * o.scale) / 100)
-    if (model === 'chibi' && o.caption) d = Math.round(d * 0.83)
+    if (oldLayout && o.caption) d = Math.round(d * 0.83)
+    else if (extra) d = Math.round(d / (1 + extra))
   } else {
     avatar = legacyScale(legacyAvatar(skin.image, model, o, parts), o)
   }
   g.imageSmoothingEnabled = !pixel
   g.imageSmoothingQuality = 'high'
   const x = Math.round((n - d) / 2),
-    y = model === 'chibi' && o.caption ? x + (o.captionTop ? 1 : -1) * Math.round(n * 0.074) : x
+    y = oldLayout && o.caption
+      ? x + (o.captionTop ? 1 : -1) * Math.round(n * 0.074)
+      : x + Math.round((position > 1 ? 1 : -1) * (n - frame) * circle / 2)
   g.drawImage(avatar, x, y, d, d)
   if (model === 'chibi') {
-    const str = caption(o, phase)
     if (str) {
       const span = o.shape === 'circle' ? Math.max(0.1, (0.6 * o.bgScale) / 100) : 0.9
       const offset = o.shape === 'circle' ? 0.38 * (o.bgScale / 100) : 0.41
-      const textY = n * (0.5 + (o.captionTop ? -offset : offset))
+      let textY = n * (0.5 + (o.captionTop ? -offset : offset))
       const fs = n * 0.091 * (o.shape === 'circle' ? o.bgScale / 100 : 1)
       g.font = fs + 'px Pixel, "Microsoft YaHei", sans-serif'
       g.textAlign = 'center'
@@ -265,6 +275,18 @@ export function render(
       g.strokeStyle = '#fff'
       g.fillStyle = o.ink
       g.lineWidth = n * 0.014
+      if (!oldLayout) {
+        const m = g.measureText(str)
+        const padding = g.lineWidth / 2 + 0.5
+        // Keep the full line inside the chord of a circular mask.
+        const radius = n * circle / 2
+        const half = Math.min(n * span, m.width) / 2 + padding
+        const extent = o.shape === 'circle' ? Math.sqrt(Math.max(0, radius ** 2 - half ** 2)) : radius
+        const top = n / 2 - extent + padding + m.actualBoundingBoxAscent
+        const bottom = n / 2 + extent - padding - m.actualBoundingBoxDescent
+        const fraction = Math.min(1, Math.max(0, position))
+        textY = top > bottom ? n / 2 : bottom + fraction * (top - bottom)
+      }
       g.strokeText(str, n * 0.5, textY, n * span)
       g.fillText(str, n * 0.5, textY, n * span)
     }

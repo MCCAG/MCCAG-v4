@@ -46,10 +46,33 @@ async function show(event) {
     if (!skin) skin = readSkin(await loadImage('Resources/Default.png'))
     const atlas = await items
     if (atlas) setItems(atlas)
-    const canvas = render(skin, model, options, 256, { phase, transparent: options.shape === 'clear' })
-    canvas.setAttribute('aria-label', '分享码渲染预览')
-    document.body.prepend(canvas)
-    status.textContent = format + ' · ' + size + ' × ' + size + (format === 'PNG' ? '' : ' · 静帧')
+    const moving = model === 'chibi' && options.animate && (format === 'GIF' || format === 'APNG')
+    const frames = moving ? (await import('./chibi.js')).framePlan(options) : null
+    const draw = phase => render(skin, model, options, 256, { phase, transparent: options.shape === 'clear' })
+    const canvas = draw(frames ? frames[0].phase : phase)
+    canvas.setAttribute('aria-label', moving ? '分享码动画预览' : '分享码图片预览')
+    const stage = document.createElement('div')
+    stage.append(canvas)
+    document.body.prepend(stage)
+    status.textContent = format + ' · ' + size + ' × ' + size
+    if (frames && frames.length > 1) {
+      const ctx = canvas.getContext('2d')
+      ctx.globalCompositeOperation = 'copy'
+      let index = 0, timer
+      function schedule() {
+        clearTimeout(timer)
+        if (!document.hidden) timer = setTimeout(next, Math.max(20, frames[index].delay))
+      }
+      function next() {
+        if (document.hidden) return
+        index = (index + 1) % frames.length
+        ctx.drawImage(draw(frames[index].phase), 0, 0)
+        schedule()
+      }
+      document.addEventListener('visibilitychange', schedule)
+      window.addEventListener('pagehide', () => clearTimeout(timer), { once: true })
+      schedule()
+    }
     const note = document.createElement('p')
     note.textContent = label
     document.body.append(note)

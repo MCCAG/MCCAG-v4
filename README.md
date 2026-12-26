@@ -7,7 +7,7 @@
 _Minecraft Cute Avatar Generator_<br>
 一张皮肤，六种画风。给自己做个头像，或是给朋友做个会挥手的表情。
 
-[![MCCAG V4.4](https://img.shields.io/badge/MCCAG-V4.4-5392ef)](https://mccag.cn/)
+[![MCCAG V4.5](https://img.shields.io/badge/MCCAG-V4.5-5392ef)](https://mccag.cn/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES%20Modules-efbd4a?logo=javascript&logoColor=white)](studio/app.js)
 [![Canvas](https://img.shields.io/badge/Canvas-2D-36aea6?logo=html5&logoColor=white)](studio/render.js)
 [![License GPL v3](https://img.shields.io/badge/License-GPLv3-8871d7)](LICENSE)
@@ -42,6 +42,12 @@ MCCAG 让你直接在浏览器里用 Minecraft 皮肤制作头像。第四代保
 | **Q版 侧身** | 从 6 种姿势中选一个，改朝向、外层和描边 | `MC15riMN0x7VTFYj` |
 | **Q版 GIF** | 选 39 种动画或 18 种静态姿势，让文字出现在上方或下方 | `MC1QmRy6ZTk6o` |
 | **3D 自定义** | 从 6 个预设开始，调关节、体素外层、手持物和光照颜色 | `MC1WrC51M` |
+
+## V4.5 · 2026.12.26
+
+Q版 GIF 的文字位置可在 -50% 到 150% 之间调整。0% 贴底，100% 贴顶，超出范围会缩小人物给文字留出空间。
+
+分辨率等下拉菜单先按可用空间定位，再淡入显示。选项能完整显示时，展开过程不会闪现滚动条。
 
 ## V4.4 · 2026.12.26
 
