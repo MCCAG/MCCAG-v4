@@ -1,6 +1,6 @@
 import { makeCode, readCode } from './share.js'
 
-export function sharePanel(t, apply, onSave = () => {}) {
+export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
   const get = (id) => document.getElementById(id)
   const dialog = get('share-dialog'),
     input = get('share-input'),
@@ -75,7 +75,10 @@ export function sharePanel(t, apply, onSave = () => {}) {
       if (auto) timer = setTimeout(accept, 350)
       else accept()
     } catch {
-      if (!auto) report('invalidParams', true)
+      if (!auto) {
+        onInvalid()
+        report('invalidParams', true)
+      }
     }
   }
   load.onclick = () => receive(input.value)

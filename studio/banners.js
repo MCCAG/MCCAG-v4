@@ -26,7 +26,7 @@ function tile(image, top, bottom) {
   return c
 }
 
-export function banner(skin, model) {
+export function banner(skin, model, compact = false) {
   const opts = defaults(model)
   const [ground, first, second] = palettes[model]
   // SkinSprite and Dot Chibi stay inside the rounded mask even at maximum reach.
@@ -39,7 +39,9 @@ export function banner(skin, model) {
   })
   const flat = model === 'minimal' || model === 'sprite'
   const tiles = [tile(portrait, first, flat ? first : second), tile(portrait, second, flat ? second : first)]
-  const wallpaper = canvas(750, 321)
+  // Three-to-one artwork covers the widest phone cards without clipping the square portrait.
+  const width = compact ? 963 : 750
+  const wallpaper = canvas(width, 321)
   const g = wallpaper.getContext('2d')
   g.fillStyle = ground
   g.fillRect(0, 0, wallpaper.width, wallpaper.height)
@@ -47,21 +49,21 @@ export function banner(skin, model) {
   g.translate(74, 31)
   g.rotate(Math.PI / 12)
   g.globalAlpha = 0.9
-  for (let col = -2; col < 8; col++) {
+  for (let col = -2; col < (compact ? 10 : 8); col++) {
     for (let row = -3; row < 4; row++) {
       g.drawImage(tiles[(col + row) & 1], col * 130, row * 130, 114, 114)
     }
   }
   g.restore()
-  const art = canvas(750, 321)
+  const art = canvas(width, 321)
   const ctx = art.getContext('2d')
   ctx.filter = 'blur(2.4px)'
-  ctx.drawImage(wallpaper, -6, -6, 762, 333)
+  ctx.drawImage(wallpaper, -6, -6, width + 12, 333)
   ctx.filter = 'none'
   ctx.shadowOffsetX = 5
   ctx.shadowOffsetY = 8
   ctx.shadowBlur = 12
   ctx.shadowColor = 'rgba(28, 36, 63, .46)'
-  ctx.drawImage(tiles[0], 452, 43, 235, 235)
+  ctx.drawImage(tiles[0], compact ? 364 : 452, 43, 235, 235)
   return art.toDataURL('image/png')
 }

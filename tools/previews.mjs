@@ -93,19 +93,17 @@ try {
         'export ' + backgroundScale.toString(),
       ].join('\n') + '\n'
     for (const model of models) {
-      const tile = await loadImage(banner(skin, model))
       for (const [name, w, h, size] of [
         ['pc', 600, 257, 800],
-        ['mobile', 300, 160, 480],
+        ['mobile', 480, 160, 480],
       ]) {
         const c = document.createElement('canvas')
         c.width = w
         c.height = h
         const g = c.getContext('2d')
         g.imageSmoothingQuality = 'high'
-        // Keep the foreground tile centered on small cards.
-        const start = name === 'pc' ? 0 : 270
-        g.drawImage(tile, start, 0, 750 - start, 321, 0, 0, w, h)
+        const tile = await loadImage(banner(skin, model, name === 'mobile'))
+        g.drawImage(tile, 0, 0, w, h)
         out[name + '/' + model + '-card.webp'] = c.toDataURL('image/webp', 0.84)
         const frame = render(skin, model, defaults(model), size, { phase: 0 })
         out[name + '/' + model + '.webp'] = frame.toDataURL('image/webp', 0.96)

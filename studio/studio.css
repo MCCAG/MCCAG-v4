@@ -2231,10 +2231,6 @@ dialog::backdrop {
   height: 100%;
   object-fit: cover;
 }
-.advertisement-image img.shared-art {
-  object-fit: contain;
-  background: #fff6f7;
-}
 .donate-us-title {
   font-size: 16px;
   padding: 10px 0;
@@ -3365,7 +3361,7 @@ dialog::backdrop {
 .poster, .static-mode :is(.stage,#mini,#large) canvas { display: none }
 .static-mode .poster { display:block; width:100%; height:100%; object-fit:contain; aspect-ratio:1 }
 @media (max-width:980px) {
-  .static-mode .thumb { background-position: 73% center }
+  .thumb { background-position: center }
 }
 @media (max-width:720px) {
   .static-mode #mini .poster { width:clamp(52px,16vw,68px) }
@@ -3376,3 +3372,53 @@ dialog::backdrop {
 .sampleGrid.scroll .still-tile { width:min(48px,100%) }
 .static-item { background-size:2600% 2600%; }
 details[open] .static-item { background-image:url('../Resources/Items.png') }
+
+/* The image boxes keep their dimensions while artwork is fetched and decoded. */
+.advertisement-image, #mini { position: relative }
+.advertisement-image img, .static-mode .poster {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+.advertisement-image.art-ready img, .static-mode .art-ready > .poster {
+  visibility: visible;
+  opacity: 1;
+}
+.static-mode :is(.stage, #mini, #large):not(.art-ready)::before,
+.advertisement-image:not(.art-ready)::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  top: 50%;
+  width: var(--dot, 10px);
+  height: var(--dot, 10px);
+  margin: calc(var(--dot, 10px) * -.5) 0 0 calc(var(--dot, 10px) * -.5);
+  border-radius: 28%;
+  color: var(--theme-color);
+  background: currentColor;
+  box-shadow: -1.6em 0 0 -.1em, 1.6em 0 0 -.1em;
+  font-size: var(--dot, 10px);
+  animation: image-pulse 1.15s ease-in-out infinite;
+}
+.advertisement-image:not(.art-ready)::before { color: #fe607b; --dot: 7px }
+#mini { --dot: 5px }
+@keyframes image-pulse {
+  0%, 100% { box-shadow: -1.6em -.45em, 1.6em 0 0 -.12em; opacity:.6 }
+  33% { transform: translateY(-.45em); box-shadow: -1.6em .45em 0 -.12em, 1.6em .45em 0 -.12em; opacity:1 }
+  66% { transform: none; box-shadow: -1.6em 0 0 -.12em, 1.6em -.45em; opacity:.8 }
+}
+.static-mode :is(.stage, #mini, #large).art-missing:not(.art-ready)::before,
+.advertisement-image.art-missing:not(.art-ready)::before {
+  animation: none;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  background: url('../Resources/Logo.png') center/contain no-repeat;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .static-mode :is(.stage, #mini, #large):not(.art-ready)::before,
+  .advertisement-image:not(.art-ready)::before { animation: none }
+  .advertisement-image img, .static-mode .poster { transition: none }
+}

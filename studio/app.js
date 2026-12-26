@@ -1,3 +1,4 @@
+import { loadArt } from './media.js'
 import { menu, syncMenu, closeMenu } from './menus.js'
 import { connectSite } from './site.js'
 import { defaults, models, sizes } from './quick.js'
@@ -230,7 +231,7 @@ function updateModelCards() {
 function thumbnails() {
   models.forEach((model) => {
     const item = $('[data-model="' + model + '"]')
-    const art = banner(state.skin, model)
+    const art = banner(state.skin, model, narrow.matches)
     item.style.setProperty('--art', 'url("' + art + '")')
   })
 }
@@ -288,8 +289,11 @@ function showStatic() {
   }
   for (const img of $$('.poster')) {
     const path = dir + state.model + '.webp'
-    if (img.getAttribute('src') !== path) img.src = path
     img.alt = t('modelNames')[state.model]
+    if (img.dataset.art === path) continue
+    img.dataset.art = path
+    const other = 'Resources/Previews/' + (narrow.matches ? 'pc/' : 'mobile/') + state.model + '.webp'
+    loadArt(img, path, () => loadArt(img, other))
   }
 }
 function useSkin(skin, identity = null) {
@@ -310,7 +314,8 @@ function shareSnapshot(options = current()) {
     phase: state.phase,
   }
 }
-async function applyShare({ model, options, format, size, identity, phase }) {
+async function applyShare({ model, options, format, size, identity, phase, code }) {
+  site.track('l', model, code)
   const same =
     identity && state.identity && ['method', 'name', 'host'].every((k) => identity[k] === state.identity[k])
   closeMenu()
@@ -343,6 +348,7 @@ async function applyShare({ model, options, format, size, identity, phase }) {
 }
 function updateModel(model) {
   if (state.model === model) return
+  site.track('m', model)
   state.model = model
   state.phase = 0
   rebuild()
@@ -548,6 +554,7 @@ async function acquire(task, identity = null, fromShare = false) {
     skin = await task()
   } catch (e) {
     if (id !== requestId) return
+    site.track('x', state.model)
     if (!identity) {
       notify(t(e.message) || t('fileError'), true)
     } else if (e.message === 'missing' || e.message === 'invalidHost') {
@@ -563,6 +570,7 @@ async function acquire(task, identity = null, fromShare = false) {
   }
   if (id !== requestId) return
   useSkin(skin, identity)
+  site.track('o', state.model)
   notify(t(fromShare ? 'loaded' : identity ? 'generated' : 'skinUploaded'))
   return true
 }
@@ -600,7 +608,12 @@ async function enableEngine() {
       if (items) setItems(items)
       state.engine = engine
       sample = readSkin(im)
-      prepareShare = sharePanel((key) => t(key), applyShare, site.save)
+      prepareShare = sharePanel(
+        (key) => t(key),
+        applyShare,
+        site.save,
+        () => site.track('i', state.model),
+      )
       tick()
       return true
     })()
@@ -620,10 +633,76 @@ async function startEditor() {
   return true
 }
 function setupInputs() {
+  const actions = {
+    'share-copy': 'c',
+    'share-paste': 'p',
+    reset: 'r',
+    announce: 'A',
+    'about-open': 'I',
+    'theme-switch': 'T',
+    donate: 'd',
+  }
+  function click(e) {
+    const b = e.target.closest('button,a')
+    if (!b) return
+    const key =
+      actions[b.id] ||
+      (b.id === 'sponsor'
+        ? b.querySelector('source') && matchMedia(b.querySelector('source').media).matches
+          ? 'a'
+          : 'b'
+        : null) ||
+      { mojang: 'j', website: 'w', upload: 'u' }[b.dataset.source] ||
+      { style: 't', bg: 'h' }[b.dataset.edit || b.dataset.tab] ||
+      (b.hasAttribute('data-share')
+        ? 's'
+        : b.hasAttribute('data-info')
+          ? 'I'
+          : b.matches('.expand')
+            ? 'z'
+            : b.matches('.restore')
+              ? 'q'
+              : b.matches('.save')
+                ? 'G'
+                : b.matches('.play')
+                  ? 'n'
+                  : b.matches('[i18n="donate"]')
+                    ? 'd'
+                    : b.closest('#controls')
+                      ? b.hasAttribute('data-choice')
+                        ? 'P'
+                        : state.tab === 'bg'
+                          ? 'v'
+                          : 'k'
+                      : null)
+    if (typeof key === 'string') site.track(key, state.model)
+  }
+  document.addEventListener('click', click, true)
+  document.addEventListener(
+    'auxclick',
+    (e) => {
+      if (e.button === 1 && e.target.closest('a')) click(e)
+    },
+    true,
+  )
+  document.addEventListener(
+    'change',
+    ({ target: b }) => {
+      if (b.matches('.format') && ['PNG', 'GIF', 'APNG'].includes(b.value))
+        site.track('F', state.model, b.value)
+      else if (b.matches('.resolution') && sizes.includes(Number(b.value)))
+        site.track('D', state.model, b.value)
+      else if (b.id === 'language') site.track('L')
+      else if (b.closest('#controls'))
+        site.track(b.type === 'file' ? 'U' : state.tab === 'bg' ? 'v' : 'k', state.model)
+    },
+    true,
+  )
   for (const page of pages) {
     page.querySelector('form').onsubmit = async (e) => {
       e.preventDefault()
       const method = page.dataset.page
+      site.track('g', state.model)
       if (method === 'upload') {
         if (!uploaded) return $('#skinFile').click()
         if (!(await enableEngine())) return
@@ -633,6 +712,7 @@ function setupInputs() {
       if (!name) {
         if (state.skin) useSkin(sample)
         else await startEditor()
+        if (state.skin) site.track('e', state.model)
         return
       }
       if (!(await enableEngine())) return
@@ -650,6 +730,7 @@ function setupInputs() {
   const accept = (file) => {
     if (!file) return
     if (file.size > 10 * 1024 * 1024 || !/image\/png/i.test(file.type)) return notify(t('fileError'), true)
+    site.track('f', state.model)
     uploaded = file
     $('#uploadButton').textContent = file.name
     $('#uploadButton').title = file.name
@@ -694,6 +775,7 @@ function gestures(c) {
   c.onpointerdown = (e) => {
     if (!state.skin || state.model !== 'rig') return
     if (e.pointerType === 'touch') rotateAfter = points.size ? Infinity : performance.now() + 180
+    site.track('y', state.model)
     c.setPointerCapture(e.pointerId)
     points.set(e.pointerId, { x: e.clientX, y: e.clientY })
   }
@@ -857,6 +939,7 @@ async function init() {
   miniPreview()
   narrow.addEventListener('change', () => {
     if (!state.skin) showStatic()
+    else thumbnails()
   })
   site.listen(({ data, version }) => {
     const next = data.announcement

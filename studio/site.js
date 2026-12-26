@@ -100,6 +100,7 @@ export function activeAd(config, now) {
   }
   return { active, next }
 }
+import { loadArt } from './media.js'
 function adDisplay(offline) {
   const ad = byId('sponsor'),
     donate = byId('donate'),
@@ -170,8 +171,7 @@ function adDisplay(offline) {
       const link = wide ? item.bigLink : item.smallLink
       const src = direct || (wide ? fallback.big : fallback.small)
       const href = (direct && safeLink(link || item.link)) || fallback.link
-      foot.href = donate.href = (direct && safeLink(item.donate)) || fallback.donate
-      small.classList.toggle('shared-art', Boolean(direct && imageUrl(item.big) === imageUrl(item.small)))
+      foot.href = donate.href = safeLink(config?.default?.donate) || fallback.donate
       ad.href = href
       if (last === src) return
       last = src
@@ -183,14 +183,17 @@ function adDisplay(offline) {
       }
       if (blob) URL.revokeObjectURL(blob)
       blob = url.startsWith('blob:') ? url : null
-      small.onerror = direct
-        ? () => {
-            if (id !== serial) return
-            last = ''
-            apply(item === config.default ? fallback : config.default)
-          }
-        : null
-      small.src = url
+      loadArt(
+        small,
+        url,
+        direct
+          ? () => {
+              if (id !== serial) return
+              last = ''
+              apply(item === config.default ? fallback : config.default)
+            }
+          : null,
+      )
     }
     apply(active)
     if (Number.isFinite(next)) timer = setTimeout(display, Math.min(2147483000, Math.max(25, next - now + 5)))
@@ -311,6 +314,8 @@ export function connectSite(offline) {
       id: randomId(),
       opened: restored ? Date.now() : Math.round(performance.timeOrigin),
       origin: restored ? performance.now() : 0,
+      activity: [],
+      bytes: 0,
       active: true,
     }
     checked = Date.now()
@@ -335,9 +340,23 @@ export function connectSite(offline) {
       )
       .catch(() => {})
   }
+  // One compact, typed action list per heartbeat. No form text, file names or pointer trails.
+  function track(action, model = '', value = '') {
+    if (!page?.active) return
+    const slot = ['minimal', 'vintage', 'side', 'sprite', 'chibi', 'rig'].indexOf(model) + 1
+    const time = message().elapsed
+    const item = time.toString(36) + '.' + action + slot + (value ? '.' + value : '')
+    if (page.activity.length && (page.activity.length >= 36 || page.bytes + item.length > 6000)) checkpoint()
+    page.activity.push(item)
+    page.bytes += item.length
+  }
   function checkpoint(leaving = false) {
     if (!page?.active) return
     const payload = message()
+    if (page.activity.length) {
+      payload.activity = page.activity.splice(0)
+      page.bytes = 0
+    }
     const check = !leaving && Date.now() - checked >= 300000
     if (check) {
       payload.known = cache.versions
@@ -367,9 +386,11 @@ export function connectSite(offline) {
     if (!document.hidden) checkpoint()
   }, 30000)
   document.addEventListener('visibilitychange', () => {
+    track(document.hidden ? 'H' : 'B')
     checkpoint(document.hidden)
   })
   window.addEventListener('pagehide', () => {
+    track('E')
     checkpoint(true)
     if (page) page.active = false
   })
@@ -382,5 +403,6 @@ export function connectSite(offline) {
       if (latest) listener(latest)
     },
     save,
+    track,
   }
 }
