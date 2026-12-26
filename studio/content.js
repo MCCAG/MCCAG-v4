@@ -7,14 +7,14 @@ export function localContent(input, words) {
   if (!team || !words) return data
   const contact = {
     contact: true,
-    heading: cn ? '联系方式' : words.contact,
+    heading: '联系方式',
     links: cn
       ? [
           { type: 'group', title: 'QQ 群', note: '交流、建议与 Bug 反馈', ...group },
           { type: 'qq', title: '商务 QQ', note: '广告投放与合作', ...qq },
           { type: 'mail', title: '工单邮箱', note: '隐私删除、模型申诉与 Bug 反馈', ...email },
         ]
-      : [{ type: 'mail', title: words.contact, note: words.mailContact, ...email }],
+      : [{ type: 'mail', title: '联系邮箱', note: '反馈、合作、隐私与模型申诉', ...email }],
   }
   const makers = {
     heading: '制作团队',
@@ -25,19 +25,6 @@ export function localContent(input, words) {
   }
   const intro = data.about?.sections || []
   data.about = { ...data.about, sections: [...intro, makers, contact] }
-  if (!cn) {
-    for (const key of ['privacy', 'terms', 'updates'])
-      data[key] = {
-        title: words[key],
-        sections: [
-          {
-            heading: key === 'updates' ? 'V4.4' : words[key],
-            text: words[key + 'Text'],
-            links: [],
-          },
-        ],
-      }
-  }
   return data
 }
 export function refreshFooter(data, words, safe) {
@@ -73,9 +60,7 @@ export function refreshFooter(data, words, safe) {
       friends,
       data.friends.items.map((f) => ({
         ...f,
-        name: cn
-          ? f.name
-          : { 苦力怕论坛: words['friendly-link-1'], MC导航网: words['friendly-link-2'] }[f.name] || f.name,
+        name: cn ? f.name : f.nameEn?.trim() || f.name,
       })),
     )
     id('friends-label').hidden = !friends.childElementCount

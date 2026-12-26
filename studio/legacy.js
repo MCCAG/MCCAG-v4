@@ -142,6 +142,14 @@ function layeredSide(o, parts, headOnly) {
     o.drawImage(parts.ra.front.flat, 340, 720, 40, 480);
   }
   const { right, front } = parts.head;
+  if (right.alignTop) {
+    // Align only the vertical projection. The hat still extends a full
+    // pixel beyond the face wherever its front layer has visible texels.
+    o.drawImage(right.flat, 300, 320, 120, 320);
+    o.drawImage(front.base, 420, 320, 280, 320);
+    o.drawImage(front.outer, 420, 320, 320, 320);
+    return;
+  }
   o.drawImage(right.base, 300, 360, 120, 280);
   if (front.outer) {
     const unit = front.base.width / 8;

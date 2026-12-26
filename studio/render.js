@@ -258,7 +258,7 @@ export function render(
       const offset = o.shape === 'circle' ? 0.38 * (o.bgScale / 100) : 0.41
       const textY = n * (0.5 + (o.captionTop ? -offset : offset))
       const fs = n * 0.091 * (o.shape === 'circle' ? o.bgScale / 100 : 1)
-      g.font = 'bold ' + fs + 'px "Microsoft YaHei",sans-serif'
+      g.font = fs + 'px Pixel, "Microsoft YaHei", sans-serif'
       g.textAlign = 'center'
       g.textBaseline = 'middle'
       g.lineJoin = 'round'

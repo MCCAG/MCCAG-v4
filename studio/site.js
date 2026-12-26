@@ -67,7 +67,7 @@ function information() {
     for (const tab of tabs) {
       const active = key === tab.dataset.info
       const title = data[tab.dataset.info]?.title
-      if (document.documentElement.lang.startsWith('zh') && title) tab.textContent = title
+      if (title) tab.textContent = title
       tab.tabIndex = active ? 0 : -1
       tab.setAttribute('aria-selected', String(active))
       if (active) body.setAttribute('aria-labelledby', tab.id)

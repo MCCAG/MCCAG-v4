@@ -5,10 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src https://proxy.mccag.cn; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; font-src 'self'; font-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src https://proxy.mccag.cn; base-uri 'none'; form-action 'none'">
   <title>分享码预览 · MCCAG</title>
   <style>
-    body { margin:0; color:#506b90; font:12px/1.6 system-ui,sans-serif; text-align:center; }
+    @font-face{font-family:Pixel;src:url(Resources/Font.ttf?v=d40f83611d73);font-display:swap}
+    @font-face{font-family:Pixel;src:url(Resources/Hangul.woff?v=39d8461f96b0);unicode-range:U+1100-11FF,U+3130-318F,U+AC00-D7A3;font-display:swap}
+    body { margin:0; color:#506b90; font:13px/1.6 Pixel,sans-serif; text-align:center; }
     body.dark { color:#b7ccea }
     canvas { display:block; width:166px; max-width:100%; height:auto; border-radius:12px; margin:0 auto 5px }
     p {margin:0;overflow-wrap:anywhere}

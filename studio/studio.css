@@ -21,8 +21,15 @@
 @font-face {
   font-family: Pixel;
   font-display: swap;
-  src: url(../Resources/Font.ttf);
-  unicode-range: U+0000-005E, U+0060-10FFFF;
+  src: url(../Resources/Font.ttf?v=d40f83611d73);
+  unicode-range: U+0000-005E, U+0060-10FF, U+1200-312F, U+3190-ABFF, U+D7A4-10FFFF;
+}
+/* Korean syllables are absent from Zpix. Only Korean strings load this face. */
+@font-face {
+  font-family: Pixel;
+  font-display: swap;
+  src: url(../Resources/Hangul.woff?v=39d8461f96b0) format('woff');
+  unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3;
 }
 /* Original U+005F raised by two pixel rows. Independent of the nightly Font.ttf subset. */
 @font-face {
@@ -565,6 +572,7 @@ h2 {
 }
 button,
 input,
+textarea,
 select {
   font: inherit;
   min-width: 0;
@@ -2323,7 +2331,7 @@ dialog::backdrop {
 .item-nav button {
   width: 32px;
   height: 28px;
-  font: 21px/1 sans-serif;
+  font: 21px/1 Pixel, sans-serif;
 }
 .item-grid,
 .item-pages {
@@ -2392,9 +2400,7 @@ dialog::backdrop {
   user-select: text;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font:
-    14px/1.5 Consolas,
-    monospace;
+  font: 14px/1.5 Pixel, monospace;
   text-align: left;
 }
 .code-input {
@@ -2671,10 +2677,7 @@ dialog::backdrop {
   user-select: all;
   padding: 0;
   border-radius: 0;
-  font:
-    600 15px/1.5 Consolas,
-    'Courier New',
-    monospace;
+  font: 15px/1.5 Pixel, monospace;
   letter-spacing: 0.035em;
   margin-top: 4px;
   background: transparent;
@@ -3022,7 +3025,7 @@ dialog::backdrop {
 }
 .about-links a::after {
   content: ' ↗';
-  font: 13px/1 system-ui;
+  font: 13px/1 Pixel, sans-serif;
 }
 #about-version {
   font-size: 14px;
@@ -3396,7 +3399,7 @@ details[open] .static-item { background-image:url('../Resources/Items.png') }
 .contact-jump{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
 #contact-section .contact-row {
   text-decoration:none;display:grid;grid-template-columns:38px minmax(0,1fr) auto;
-  gap:12px;align-items:center;color:var(--ink);font:14px/1.5 system-ui,sans-serif;
+  gap:12px;align-items:center;color:var(--ink);font-family:inherit;font-size:15px;line-height:1.5;
   padding:12px 15px;border:1px solid var(--line);border-radius:13px;
   background:rgba(93,151,238,.035);transition:background .18s,border-color .18s;
 }
@@ -3404,9 +3407,9 @@ details[open] .static-item { background-image:url('../Resources/Items.png') }
 #contact-section .contact-row::after{content:none}
 .contact-row i{display:grid;place-items:center;height:38px;background:rgba(83,146,239,.12);color:var(--blue);border-radius:11px}
 .contact-row b,.contact-row small{display:block}
-.contact-row b{font-weight:600}
-.contact-row small{opacity:.73;font-size:13px;margin-top:2px;overflow-wrap:anywhere}
-.contact-value{font-weight:550;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:18em;color:var(--blue)}
+.contact-row b{font-weight:400;color:var(--blue)}
+.contact-row small{opacity:.80;font-size:14px;margin-top:2px;overflow-wrap:anywhere}
+.contact-value{font-weight:400;overflow-wrap:anywhere;max-width:18em;color:var(--blue)}
 .contact-value::after{content:' ↗';font-weight:400}
 @media(max-width:650px){
   #contact-section .contact-row{grid-template-columns:34px minmax(0,1fr);gap:4px 11px;align-items:start;padding:12px}
@@ -3419,12 +3422,12 @@ details[open] .static-item { background-image:url('../Resources/Items.png') }
 .sr-description {position:absolute;width:1px;height:1px;clip-path:inset(50%);white-space:nowrap;overflow:hidden}
 .notification-list {position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,460px);display:grid;justify-items:center;gap:8px;z-index:55}
 .notification-list li:is(.error,.success){margin:0;padding:11px 16px 11px 12px;border:1px solid #92bff75e;background:#fffffff5;color:#244464;box-shadow:0 8px 26px #1c447024;border-radius:15px;max-width:100%;gap:10px}
-.notification-list li:is(.error,.success)::before{border-radius:7px;margin:0;padding:0;flex:none;width:21px;height:21px;background:var(--theme-color);content:'✓';color:white;text-align:center;line-height:21px;font:600 14px/21px system-ui}
+.notification-list li:is(.error,.success)::before{border-radius:7px;margin:0;padding:0;flex:none;width:21px;height:21px;background:var(--theme-color);content:'';background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 21'%3E%3Cpath d='m5 11 4 4 7-9' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E");color:white;text-align:center;line-height:21px;font:14px/21px Pixel,sans-serif}
 .notification-list li.error::before{background:#eb6379;content:'!'}
 .notification-list li.error{border-color:#f9acbc91}
-.notification-list li:is(.error,.success) p{color:inherit;font:500 14px/1.5 system-ui,sans-serif;padding:0;background:none;overflow-wrap:anywhere}
+.notification-list li:is(.error,.success) p{color:inherit;font-family:inherit;font-size:15px;font-weight:400;line-height:1.5;padding:0;background:none;overflow-wrap:anywhere}
 [data-theme='night'] .notification-list li:is(.error,.success){background:#202e44;color:#eef5ff}
-html:not(:lang(zh)) :is(.action-list button,.tab-switcher-label,.downloads button,.model b,.settings button,.community){font-family:system-ui,sans-serif;line-height:1.18;font-size:clamp(11px,1.12vw,14px);overflow-wrap:anywhere}
+html:not(:lang(zh)) :is(.action-list button,.tab-switcher-label,.downloads button,.model b,.settings button,.community){font-family:inherit;line-height:1.18;font-size:clamp(11px,1.12vw,14px);overflow-wrap:anywhere}
 html:not(:lang(zh)) .model b{line-height:1.35}
 @media(max-width:980px){html:not(:lang(zh)) .model b{font-size:clamp(10px,10cqi,13px);line-height:22px}}
 @media(prefers-reduced-motion:reduce){.stage.loading::before,.tip-loading::before{animation:none}}

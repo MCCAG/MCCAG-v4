@@ -79,6 +79,28 @@ export function readSkin(image) {
           flat,
         }
       }
+      if (name === 'head' && faces.front.outer) {
+        // Project the side wall and front from the same top edge if the wall
+        // spans most of the crown and the front edge is exposed. Isolated
+        // tufts, ears and translucent details retain the raised silhouette.
+        function edge(x) {
+          let longest = 0, run = 0, any = false
+          for (let col = x * hd; col < (x + 8) * hd; col++) {
+            let coverage = 0
+            for (let row = 8 * hd; row < 9 * hd; row++) {
+              const alpha = rgba[(row * w + col) * 4 + 3]
+              if (alpha > 20) any = true
+              coverage += alpha
+            }
+            run = coverage >= 128 * hd ? run + 1 : 0
+            longest = Math.max(longest, run)
+          }
+          return { any, broad: longest >= 4 * hd }
+        }
+        const exposed = !edge(40).any
+        faces.right.alignTop = exposed && edge(32).broad
+        faces.left.alignTop = exposed && edge(48).broad
+      }
       result[name] = faces
     }
     box('head', [0, 0], !opaqueHat && [32, 0], 8, 8, 8)

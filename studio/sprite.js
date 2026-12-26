@@ -78,8 +78,10 @@ export function sprite(parts, o) {
   put(head[side].base, 9, y, 6, 16, 0.18)
   put(head.front.base, 15, y, 16, 16)
   if (head.front.outer) {
-    put(head[side].outer, 8, y - 1, 7, 17, 0.16)
-    put(head.front.outer, 15, y - 1, 17, 17)
+    // Keep the extra horizontal sample on both walls, even for flush tops.
+    const lift = head[side].alignTop ? 0 : 1
+    put(head[side].outer, 8, y - lift, 7, 16 + lift, 0.16)
+    put(head.front.outer, 15, y - lift, 17, 16 + lift)
   }
   const result = outline(board, o.border, o.ink, 0.22 * (o.shadow / 100))
   if (!alone) return result
