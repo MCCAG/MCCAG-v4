@@ -2,7 +2,7 @@ import { canvas, pixelContext } from './skin.js'
 import { legacyAvatar, legacyScale, rays } from './legacy.js'
 import { patternTile } from './patterns.js'
 import { sprite } from './sprite.js'
-import { chibi, caption, snapPhase } from './chibi.js'
+import { chibi, caption, snapPhase, framePlan } from './chibi.js'
 import { renderRig, setView } from './rig.js'
 export const models = ['minimal', 'vintage', 'side', 'sprite', 'chibi', 'rig']
 export const colors = [
@@ -216,8 +216,36 @@ function background(g, model, o, n, phase) {
   }
   g.restore()
 }
-// Keep the caption band fixed throughout the animation, including changing dots.
-function captionLayout(o, n, outputSize) {
+// Cache the occupied rows of the whole motion, not a different offset for each frame.
+const motionBounds = new WeakMap()
+function occupiedRows(parts, o, avatar) {
+  const key = [o.animate, o.animate ? o.motion : o.still, o.pixelated, o.floor, o.border].join(':')
+  const cached = motionBounds.get(parts)
+  if (cached?.key === key) return cached
+  const h = avatar.height
+  let first = h, last = 0
+  function include(frame) {
+    const w = frame.width
+    const pixels = frame.getContext('2d').getImageData(0, 0, w, h).data
+    for (let i = 3; i < first * w * 4; i += 4) {
+      if (pixels[i] > 8) { first = Math.floor(i / (w * 4)); break }
+    }
+    for (let i = pixels.length - 1; i >= last * w * 4; i -= 4) {
+      if (pixels[i] > 8) { last = Math.floor(i / (w * 4)) + 1; break }
+    }
+  }
+  if (o.animate) {
+    for (const { phase } of framePlan(o)) {
+      include(chibi(parts, o, phase))
+      if (!first && last === h) break
+    }
+  } else include(avatar)
+  const bounds = { key, top: first < last ? first / h : 0, bottom: first < last ? last / h : 1 }
+  motionBounds.set(parts, bounds)
+  return bounds
+}
+
+function captionLayout(o, n, outputSize, g, str, parts, avatar) {
   const circle = o.shape === 'circle'
   const side = circle ? n * backgroundScale(o) / 100 : n
   const edge = (n - side) / 2
@@ -227,8 +255,19 @@ function captionLayout(o, n, outputSize) {
   const gap = Math.min((o.captionGap ?? 0) * n / outputSize, available - side * 0.32)
   const height = available - gap
   const size = Math.max(1, Math.floor(height * Math.min(1, o.scale / 100)))
-  const y = Math.round(o.captionTop ? edge + inset + band + gap : n - edge - inset - band - gap - size)
-  return { size, y, textY: o.captionTop ? edge + inset + band / 2 : n - edge - inset - band / 2 }
+  const bounds = occupiedRows(parts, o, avatar)
+  const fs = side * 0.091
+  g.font = fs + 'px Pixel, "Microsoft YaHei", sans-serif'
+  g.textBaseline = 'middle'
+  const metrics = g.measureText(o.caption || str.replace(/\.+$/, '...'))
+  const halfText = (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent + side * 0.014) / 2
+  // Move both elements by the same amount, preserving the selected separation.
+  const anchor = edge + inset + band / 2
+  const start = edge + inset + band + gap
+  const outerEdge = start + size * (o.captionTop ? bounds.bottom : 1 - bounds.top)
+  const shift = (n - (anchor - halfText + outerEdge)) / 2
+  const y = Math.round(o.captionTop ? start + shift : n - start - shift - size)
+  return { size, y, textY: o.captionTop ? anchor + shift : n - anchor - shift }
 }
 
 export function render(
@@ -249,7 +288,7 @@ export function render(
   if (model === 'chibi') phase = snapPhase(o, phase)
   const str = model === 'chibi' ? caption(o, phase) : ''
   const oldLayout = str && o.legacyCaption
-  const layout = str && !oldLayout && !o.percentCaption ? captionLayout(o, n, outputSize) : null
+  let layout
   const position = str && o.percentCaption ? o.captionY / 100 : 0
   // Fit the original square and the extra caption space in the same output.
   const extra = Math.max(0, -position, position - 1)
@@ -267,8 +306,10 @@ export function render(
   } else if (pixel) {
     avatar = model === 'sprite' ? sprite(parts, o) : chibi(parts, o, phase, thumb)
     d = Math.round((n * o.scale) / 100)
-    if (layout) d = layout.size
-    else if (oldLayout && o.caption) d = Math.round(d * 0.83)
+    if (str && !oldLayout && !o.percentCaption) {
+      layout = captionLayout(o, n, outputSize, g, str, parts, avatar)
+      d = layout.size
+    } else if (oldLayout && o.caption) d = Math.round(d * 0.83)
     else if (extra) d = Math.round(d / (1 + extra))
   } else {
     avatar = legacyScale(legacyAvatar(skin.image, model, o, parts), o)
