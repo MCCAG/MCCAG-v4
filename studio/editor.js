@@ -1,14 +1,37 @@
 import { menu } from './menus.js'
-import { defaults, backgroundColors, backgroundLimit, backgroundScale, render, paint } from './render.js'
-import { patterns, patternTile } from './patterns.js'
+import {
+  defaults,
+  backgroundColors,
+  backgroundLimit,
+  backgroundScale,
+  patterns,
+  spritePoses,
+  moves,
+  stills,
+  presets,
+  joints,
+  setView,
+  firstItem,
+  lastItem,
+  pageSize,
+} from './quick.js'
 
-import { spritePoses } from './sprite.js'
-import { moves, stills } from './chibi.js'
-import { presets, joints, setView } from './rig.js'
-import { itemTile, firstItem, lastItem, pageSize } from './items.js'
-import { readPose, writePose } from './rig-params.js'
-import { localFile } from './source.js'
-
+// Static and live modes use the same controls and parameter state.
+function strip(group, index = 0, count = 1) {
+  const node = element('i', 'still-tile')
+  node.setAttribute('aria-hidden', 'true')
+  const url = new URL('Resources/Previews/editor/' + group + '.webp', document.baseURI)
+  node.style.backgroundImage = 'url("' + url.href + '")'
+  node.style.backgroundSize = count * 100 + '% 100%'
+  node.style.backgroundPosition = (count === 1 ? 0 : (index * 100) / (count - 1)) + '% center'
+  return node
+}
+function staticItem(id) {
+  const node = element('i', 'static-item')
+  const index = id - firstItem
+  node.style.backgroundPosition = (index % 26) * 4 + '% ' + Math.floor(index / 26) * 4 + '%'
+  return node
+}
 function element(tag, className = '', str = '') {
   const node = document.createElement(tag)
   node.className = className
@@ -28,6 +51,7 @@ export function syncRange(input, val) {
   input.parentNode.querySelector('output').textContent = input.value + input.dataset.unit
 }
 export function editor(root, state, t, refresh, notify, keep = false) {
+  const { render, paint, patternTile, itemTile } = state.engine || {}
   const { skin, model, tab } = state,
     o = state.all[model]
   const scroller = root.closest('.settings-body')
@@ -160,6 +184,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     input.onchange = async () => {
       if (!input.files.length) return
       try {
+        const { localFile } = await import('./source.js')
         const file = await localFile(input.files[0], kind)
         if (state.all[model] === o) {
           assign(file)
@@ -194,19 +219,23 @@ export function editor(root, state, t, refresh, notify, keep = false) {
         },
         id === selected,
       )
-      const c = element('canvas')
-      c.width = c.height = model === 'rig' ? 144 : 128
-      const preview = { ...o, caption: '', scale: 100, dx: 0, dy: 0, raItem: 'none', laItem: 'none' }
-      mutate(preview, id)
-      paint(
-        c,
-        render(skin, model, preview, c.width, {
-          phase: id === 'turn' ? 0.15 : 0.23,
-          transparent: true,
-          quick: true,
-          thumb: true,
-        }),
-      )
+      let c
+      if (!skin) c = strip(model === 'chibi' ? (o.animate ? 'moves' : 'stills') : model, i, ids.length)
+      else {
+        c = element('canvas')
+        c.width = c.height = model === 'rig' ? 144 : 128
+        const preview = { ...o, caption: '', scale: 100, dx: 0, dy: 0, raItem: 'none', laItem: 'none' }
+        mutate(preview, id)
+        paint(
+          c,
+          render(skin, model, preview, c.width, {
+            phase: id === 'turn' ? 0.15 : 0.23,
+            transparent: true,
+            quick: true,
+            thumb: true,
+          }),
+        )
+      }
       b.className = 'sample'
       b.title = names[i]
       b.dataset.choice = String(id)
@@ -242,7 +271,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
   function layers() {
     options('arms', ['auto', 'wide', 'slim'])
     options('layer', ['raised', 'flat', 'off'])
-    if (!skin.old) toggle('coat')
+    if (!skin?.old) toggle('coat')
   }
   function stroke() {
     const area = element('div', 'rowHead', t('border'))
@@ -302,9 +331,11 @@ export function editor(root, state, t, refresh, notify, keep = false) {
         },
         o.pattern === kind,
       )
-      const thumb = element('canvas')
-      thumb.width = thumb.height = 64
-      thumb.getContext('2d').drawImage(patternTile(kind), 0, 0)
+      const thumb = skin ? element('canvas') : strip('patterns', patterns.indexOf(kind), patterns.length)
+      if (skin) {
+        thumb.width = thumb.height = 64
+        thumb.getContext('2d').drawImage(patternTile(kind), 0, 0)
+      }
       b.append(thumb, element('span', '', t(kind)))
       grid.append(b)
     }
@@ -400,7 +431,12 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     chooser.querySelectorAll('button').forEach((b, i) => {
       const hand = hands[i],
         item = o[hand + 'Item']
-      const img = item === 'custom' ? o[hand + 'File'] : itemTile(item)
+      if (!skin && Number.isInteger(item)) {
+        b.prepend(staticItem(item))
+        b.title = '#' + item
+        return
+      }
+      const img = item === 'custom' ? o[hand + 'File'] : itemTile?.(item)
       if (!img) return
       const icon = element('canvas')
       icon.width = icon.height = 32
@@ -431,8 +467,8 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       )
       grid.replaceChildren()
       for (let i = start; i < start + pageSize && i <= lastItem; i++) {
-        const tile = itemTile(i)
-        if (!tile) continue
+        const tile = skin && itemTile(i)
+        if (skin && !tile) continue
         const b = button(
           '',
           () => {
@@ -445,9 +481,11 @@ export function editor(root, state, t, refresh, notify, keep = false) {
         )
         b.title = '#' + i
         b.setAttribute('aria-label', b.title)
-        const icon = element('canvas')
-        icon.width = icon.height = 32
-        icon.getContext('2d').drawImage(tile, 0, 0)
+        const icon = skin ? element('canvas') : staticItem(i)
+        if (skin) {
+          icon.width = icon.height = 32
+          icon.getContext('2d').drawImage(tile, 0, 0)
+        }
         b.append(icon)
         grid.append(b)
       }
@@ -489,8 +527,9 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     input.maxLength = 12000
     input.value = state.poseDraft || ''
     input.oninput = () => (state.poseDraft = input.value)
-    const load = button(t('importParams'), () => {
+    const load = button(t('importParams'), async () => {
       try {
+        const { readPose } = await import('./rig-params.js')
         const next = readPose(input.value)
         state.all.rig = { ...next, waitText: t('wait') }
         state.part = 'model'
@@ -501,7 +540,8 @@ export function editor(root, state, t, refresh, notify, keep = false) {
         notify(t('invalidParams'), true)
       }
     })
-    const save = button(t('exportParams'), () => {
+    const save = button(t('exportParams'), async () => {
+      const { writePose } = await import('./rig-params.js')
       state.poseDraft = input.value = writePose(o)
       input.focus()
       input.select()
@@ -530,7 +570,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     )
 
     options('layer', ['raised', 'flat', 'off'])
-    if (!skin.old && o.type !== 'head') options('coatLayer', ['raised', 'flat', 'off'], t('coat'))
+    if (!skin?.old && o.type !== 'head') options('coatLayer', ['raised', 'flat', 'off'], t('coat'))
     rotations()
   } else if (model === 'vintage') {
     framing('full')
@@ -548,7 +588,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     bodyShading()
     if (!o.originalModel) {
       options('layer', ['raised', 'flat', 'off'])
-      if (!skin.old && o.type !== 'head') toggle('coat')
+      if (!skin?.old && o.type !== 'head') toggle('coat')
     }
     toggle('originalModel', t('originalModel'), true)
   } else if (model === 'sprite') {
@@ -560,7 +600,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     shadow()
     scale()
     options('arms', ['auto', 'wide', 'slim'])
-    if (!skin.old) toggle('coat')
+    if (!skin?.old) toggle('coat')
   } else if (model === 'chibi') {
     pick(
       '',
@@ -661,18 +701,20 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     const tip = button('', () => document.querySelector('[data-model="' + other + '"]').click())
     tip.className = 'model-tip'
     const scene = element('div', 'tip-figure')
-    const avatar = element('canvas')
-    avatar.width = avatar.height = 152
-    const opts = defaults(other)
-    opts.scale = 100
-    if (other === 'sprite') {
-      opts.pose = 'reach'
-      opts.facing = 'right'
+    const avatar = skin ? element('canvas') : strip('tip-' + other)
+    if (skin) {
+      avatar.width = avatar.height = 152
+      const opts = defaults(other)
+      opts.scale = 100
+      if (other === 'sprite') {
+        opts.pose = 'reach'
+        opts.facing = 'right'
+      }
+      paint(
+        avatar,
+        render(skin, other, opts, 152, { quick: true, phase: 0.18, thumb: true, transparent: true }),
+      )
     }
-    paint(
-      avatar,
-      render(skin, other, opts, 152, { quick: true, phase: 0.18, thumb: true, transparent: true }),
-    )
     scene.append(avatar)
     const text = element('span', 'tip-message')
     text.append(

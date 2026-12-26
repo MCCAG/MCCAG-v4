@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="keywords" content="Minecraft, 头像, Minecraft 头像生成器, MCCAG, 可爱头像, Minecraft Skin, avatar generator, 皮肤站, MCCAG">
     <meta name="application-name" content="MCCAG | 可爱头像生成器 | Minecraft Cute Avatar Generator">
-    <meta name="application-version" content="V4.2">
+    <meta name="application-version" content="V4.3">
     <meta property="og:title" content="MCCAG | 可爱头像生成器 | Minecraft Cute Avatar Generator">
     <meta property="og:site_name" content="MCCAG | 可爱头像生成器 | Minecraft Cute Avatar Generator">
     <meta name="theme-color" content="#ffffff">
@@ -30,10 +30,17 @@
       const hour = new Date().getHours()
       document.documentElement.dataset.theme = hour >= 7 && hour < 20 ? 'day' : 'night'
     </script>
+    <link rel="modulepreload" href="studio/menus.js">
+    <link rel="modulepreload" href="studio/site.js">
+    <link rel="modulepreload" href="studio/environment.js">
+    <link rel="modulepreload" href="studio/quick.js">
+    <link rel="modulepreload" href="studio/editor.js">
+    <link rel="preload" as="image" href="Resources/Previews/pc/minimal.webp" media="(min-width:981px)">
+    <link rel="preload" as="image" href="Resources/Previews/mobile/minimal.webp" media="(max-width:980px)">
     <link rel="stylesheet" href="studio/studio.css">
     <script type="module" src="studio/app.js"></script>
 </head>
-<body>
+<body class="static-mode">
   <header class="header-bar">
     <div class="brand">
       <img width="60" height="60" alt="" src="Resources/Logo.png">
@@ -114,6 +121,7 @@
       <template id="generatorOutput">
         <div class="preview-area">
           <div class="canvas-container stage">
+            <img class="poster" alt="" fetchpriority="high">
             <canvas class="avatar-preview-canvas preview" width="800" height="800" role="img" aria-label="Avatar"></canvas>
             <button type="button" class="restore floating" hidden><i data-icon="reset"></i></button>
             <button type="button" class="play floating" hidden></button>
@@ -139,7 +147,7 @@
           <span class="tab-switcher-glider"></span>
         </div>
         <div class="heading">
-          <button id="mini" hidden><canvas width="220" height="220" aria-hidden="true"></canvas></button>
+          <button id="mini" hidden><img class="poster" alt=""><canvas width="220" height="220" aria-hidden="true"></canvas></button>
           <h2 id="activeName">不死图腾</h2>
           <button id="reset" class="textOnly"><i data-icon="reset"></i><span i18n="reset">重置</span></button>
         </div>
@@ -209,7 +217,7 @@
       </div>
       <div class="alert-content" id="about-panel" tabindex="0" role="tabpanel" aria-labelledby="tab-about"></div>
       <form method="dialog" class="alert-footer">
-        <span id="about-version">MCCAG V4.2</span>
+        <span id="about-version">MCCAG V4.3</span>
         <button type="submit" class="button button-primary" i18n="btn-confirm">知道了</button>
       </form>
     </dialog>
@@ -276,6 +284,7 @@
     </dialog>
     <dialog id="large">
       <button id="close" class="floating" aria-label="Close"><i data-icon="close"></i></button>
+      <img class="poster" alt="">
       <canvas width="1024" height="1024"></canvas>
     </dialog>
 </body>

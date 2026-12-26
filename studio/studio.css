@@ -20,6 +20,7 @@
 }
 @font-face {
   font-family: Pixel;
+  font-display: swap;
   src: url(../Resources/Font.ttf);
   unicode-range: U+0000-005E, U+0060-10FFFF;
 }
@@ -321,6 +322,7 @@ p {
   opacity: 0;
   transition: opacity 0.3s;
 }
+.canvas-container:not(.loading)::after { display: none; animation: none }
 .canvas-container.loading:after {
   opacity: 1;
 }
@@ -1594,14 +1596,14 @@ summary:hover {
   font-size: 14px;
   color: var(--theme-color);
 }
-.patterns canvas {
+.patterns :is(canvas, .still-tile) {
   width: 100%;
   aspect-ratio: 1;
   border-radius: var(--radius-sm);
   border: 2px solid var(--line);
   image-rendering: pixelated;
 }
-.patterns button:is(:hover, [aria-pressed='true']) canvas {
+.patterns button:is(:hover, [aria-pressed='true']) :is(canvas, .still-tile) {
   border-color: var(--theme-color);
   box-shadow: var(--theme-shadow);
 }
@@ -2319,7 +2321,7 @@ dialog::backdrop {
   gap: 5px;
   min-height: 36px;
 }
-.hand-select canvas {
+.hand-select :is(canvas, .static-item) {
   width: 23px;
   height: 23px;
   image-rendering: pixelated;
@@ -2369,7 +2371,7 @@ dialog::backdrop {
   aspect-ratio: 1;
   padding: 1px;
 }
-.item-grid canvas {
+.item-grid :is(canvas, .static-item) {
   width: 100%;
   image-rendering: pixelated;
 }
@@ -2901,7 +2903,7 @@ dialog::backdrop {
     width: clamp(60px, min(30cqw, 60cqh), 108px);
     aspect-ratio: 1;
   }
-  .tip-figure canvas {
+  .tip-figure :is(canvas, .still-tile) {
     width: 100%;
     height: 100%;
     transition: transform 0.3s;
@@ -2912,8 +2914,8 @@ dialog::backdrop {
     right: 8%;
     transform: scale(0.65);
   }
-  .model-tip:hover .tip-figure canvas,
-  .model-tip:focus-visible .tip-figure canvas {
+  .model-tip:hover .tip-figure :is(canvas, .still-tile),
+  .model-tip:focus-visible .tip-figure :is(canvas, .still-tile) {
     transform: translateY(-4px) rotate(-6deg);
   }
   .model-tip:hover {
@@ -3358,3 +3360,19 @@ dialog::backdrop {
 [data-theme='night'] #share-status.issue {
   color: #ff99aa;
 }
+
+/* Static, responsive samples. No canvas initialization until an explicit action. */
+.poster, .static-mode :is(.stage,#mini,#large) canvas { display: none }
+.static-mode .poster { display:block; width:100%; height:100%; object-fit:contain; aspect-ratio:1 }
+@media (max-width:980px) {
+  .static-mode .thumb { background-position: 73% center }
+}
+@media (max-width:720px) {
+  .static-mode #mini .poster { width:clamp(52px,16vw,68px) }
+}
+
+.still-tile, .static-item { display:block; aspect-ratio:1; background-repeat:no-repeat; flex:none }
+.sample .still-tile { width:min(57px,100%); align-self:center }
+.sampleGrid.scroll .still-tile { width:min(48px,100%) }
+.static-item { background-size:2600% 2600%; }
+details[open] .static-item { background-image:url('../Resources/Items.png') }

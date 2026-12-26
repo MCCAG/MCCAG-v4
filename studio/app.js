@@ -1,17 +1,27 @@
 import { menu, syncMenu, closeMenu } from './menus.js'
-import { setItems } from './items.js'
-import { sharePanel } from './share-panel.js'
-import { sizes, makeCode } from './share.js'
 import { connectSite } from './site.js'
-import { presets, setView } from './rig.js'
-import { banner } from './banners.js'
-import { readSkin } from './skin.js'
-import { render, paint, models, defaults } from './render.js'
-import { loadImage, lookup, localFile } from './source.js'
+import { defaults, models, sizes } from './quick.js'
 import { editor, syncRange } from './editor.js'
-import { png, gif, saveFile } from './export.js'
-import { duration } from './chibi.js'
-import { apng, viewsZip } from './formats.js'
+let setItems,
+  sharePanel,
+  makeCode,
+  presets,
+  setView,
+  banner,
+  readSkin,
+  render,
+  paint,
+  loadImage,
+  lookup,
+  localFile,
+  png,
+  gif,
+  saveFile,
+  duration,
+  apng,
+  viewsZip,
+  prepareShare,
+  starting
 
 const $ = (selector) => document.querySelector(selector)
 const $$ = (selector) => [...document.querySelectorAll(selector)]
@@ -34,7 +44,6 @@ function icon(id) {
   )
 }
 // Each source keeps its own inputs, preview and actions while the full page is sliding.
-const prepareShare = sharePanel((key) => t(key), applyShare, site.save)
 const pages = $$('.generator-content > .tab-panel')
 const output = (selector) => $('#active-content ' + selector)
 for (const page of pages) {
@@ -109,13 +118,28 @@ function notify(message, error = false, sticky = false) {
   $('.notification-list').append(node)
   node.animate([{ transform: offscreen(node) }, { transform: 'translateX(0)' }], noticeMotion)
   if (sticky) progressNotice = node
-  else setTimeout(() => dismissNotice(node), 8000)
+  else
+    setTimeout(() => {
+      if (node.isConnected) dismissNotice(node)
+    }, 4200)
 }
 async function language(lang) {
   const seq = ++languageSerial
-  const data = offline
-    ? offline.languages[lang]
-    : await (await fetch('Resources/Data/Languages/' + lang + '.json')).json()
+  const url = 'Resources/Data/Languages/' + lang + '.json'
+  const key = 'mccag:i18n:' + lang
+  let data = offline?.languages[lang]
+  if (!data) {
+    try {
+      const local = JSON.parse(storage(key))
+      if (local?.url === url && local?.data?.modelNames) data = local.data
+    } catch {}
+  }
+  if (!data) {
+    const response = await fetch(url, { cache: 'force-cache' })
+    if (!response.ok) throw Error('Language unavailable')
+    data = await response.json()
+    storage(key, JSON.stringify({ url, data }))
+  }
   if (seq !== languageSerial) return
   words = data
   document.documentElement.lang = lang === 'jp' ? 'ja' : lang
@@ -147,7 +171,7 @@ async function language(lang) {
   $('#language-switch').title = t('language-alt')
   updateModelCards()
   for (const o of Object.values(state.all)) o.waitText = t('wait')
-  if (state.skin) rebuild()
+  if (document.querySelector('[data-model]')) rebuild()
 }
 function metadata() {
   const i = models.indexOf(state.model)
@@ -155,9 +179,9 @@ function metadata() {
   $('#activeName').textContent = name
   $('#mini').setAttribute('aria-label', t('expand') + ' · ' + name)
   $('#large').setAttribute('aria-label', name)
-  output('.restore').hidden = state.skin === sample
+  output('.restore').hidden = !state.skin || state.skin === sample
   output('.preview').setAttribute('aria-label', name)
-  output('.stage').classList.toggle('interactive', state.model === 'rig')
+  output('.stage').classList.toggle('interactive', !!state.skin && state.model === 'rig')
   const [url] = references[i],
     credit = $('#credit')
   if (url) credit.href = url
@@ -172,7 +196,7 @@ function metadata() {
     gifMode = isAnimation()
   output('.format').hidden = !motion
   output('.format').value = motion ? state.format : 'PNG'
-  output('.play').hidden = !motion
+  output('.play').hidden = !motion || !state.skin
   output('.play').innerHTML = icon(state.paused ? 'play' : 'pause')
   output('.play').title = t(state.paused ? 'play' : 'pause')
   const res = output('.resolution')
@@ -236,6 +260,7 @@ function draw(quick = false) {
   if (!$('#mini').hidden) paint($('#mini canvas'), c)
 }
 function refresh(quick = false) {
+  if (!state.skin) return
   fast = quick === true
   clearTimeout(qualityTimeout)
   if (fast && state.model === 'rig') qualityTimeout = setTimeout(() => refresh(), 130)
@@ -251,10 +276,24 @@ function updateControls(quick = false) {
 }
 function rebuild() {
   metadata()
+  if (!state.skin) showStatic()
   editor($('#controls'), state, t, updateControls, notify)
-  refresh()
+  if (state.skin) refresh()
+}
+function showStatic() {
+  const dir = 'Resources/Previews/' + (narrow.matches ? 'mobile/' : 'pc/')
+  for (const b of $$('[data-model]')) {
+    const url = new URL(dir + b.dataset.model + '-card.webp', document.baseURI).href
+    b.style.setProperty('--art', 'url("' + url + '")')
+  }
+  for (const img of $$('.poster')) {
+    const path = dir + state.model + '.webp'
+    if (img.getAttribute('src') !== path) img.src = path
+    img.alt = t('modelNames')[state.model]
+  }
 }
 function useSkin(skin, identity = null) {
+  document.body.classList.remove('static-mode')
   state.identity = identity
   state.skin = skin
   thumbnails()
@@ -307,7 +346,12 @@ function updateModel(model) {
   state.model = model
   state.phase = 0
   rebuild()
-  notify(t('modelSwitched').replace('{model}', t('modelNames')[model]))
+  if (state.skin) {
+    const note = $('.notification-list .model-change')
+    if (note) note.remove()
+    notify(t('modelSwitched').replace('{model}', t('modelNames')[model]))
+    $('.notification-list').lastElementChild.classList.add('model-change')
+  }
 }
 function slide(track, index) {
   track.style.setProperty('--page', index)
@@ -327,10 +371,8 @@ function source(method) {
   $('#active-content').removeAttribute('id')
   pages[i].id = 'active-content'
   slide($('.generator-content'), i)
-  if (state.skin) {
-    metadata()
-    refresh()
-  }
+  metadata()
+  if (state.skin) refresh()
 }
 function slideEditor() {
   const i = state.tab === 'style' ? 0 : 1
@@ -410,10 +452,18 @@ function setupButtons() {
   updateModelCards()
   $$('[data-source]').forEach((b) => (b.onclick = () => source(b.dataset.source)))
   $$('[data-tab]').forEach((b) => (b.onclick = () => edit(b.dataset.tab)))
-  $$('[data-edit]').forEach((b) => (b.onclick = () => edit(b.dataset.edit, true)))
+  $$('[data-edit]').forEach(
+    (b) =>
+      (b.onclick = async () => {
+        if (!state.skin && !(await startEditor())) return
+        edit(b.dataset.edit, true)
+      }),
+  )
   $$('[data-share]').forEach(
     (b) =>
-      (b.onclick = () => {
+      (b.onclick = async () => {
+        if (!state.skin && !(await startEditor())) return
+        if (drawing) await new Promise(requestAnimationFrame)
         closeMenu()
         prepareShare({ ...shareSnapshot(), preview: output('.preview') })()
       }),
@@ -445,7 +495,9 @@ function setupButtons() {
       $('#large').showModal()
       refresh()
     }
-    el('save').onclick = download
+    el('save').onclick = async () => {
+      if (state.skin || (await startEditor())) download()
+    }
     el('restore').onclick = () => {
       requestId++
       busy(false)
@@ -514,17 +566,76 @@ async function acquire(task, identity = null, fromShare = false) {
   notify(t(fromShare ? 'loaded' : identity ? 'generated' : 'skinUploaded'))
   return true
 }
+// All callers share the same import and input decode. No canvas, timers or sample skin before a user action.
+async function enableEngine() {
+  if (sample) return true
+  if (!starting)
+    starting = (async () => {
+      busy(true)
+      const engine = await import('./engine.js')
+      ;({
+        setItems,
+        sharePanel,
+        makeCode,
+        presets,
+        setView,
+        banner,
+        readSkin,
+        render,
+        paint,
+        loadImage,
+        lookup,
+        localFile,
+        png,
+        gif,
+        saveFile,
+        duration,
+        apng,
+        viewsZip,
+      } = engine)
+      const [im, items] = await Promise.all([
+        loadImage(offline?.skin || 'Resources/Default.png'),
+        loadImage(offline?.items || 'Resources/Items.png').catch(() => null),
+      ])
+      if (items) setItems(items)
+      state.engine = engine
+      sample = readSkin(im)
+      prepareShare = sharePanel((key) => t(key), applyShare, site.save)
+      tick()
+      return true
+    })()
+      .catch(() => {
+        starting = null
+        notify(t('failed'), true)
+        return false
+      })
+      .finally(() => busy(false))
+  return starting
+}
+async function startEditor() {
+  if (!(await enableEngine())) return false
+  if (!state.skin) {
+    useSkin(sample)
+  }
+  return true
+}
 function setupInputs() {
   for (const page of pages) {
-    page.querySelector('form').onsubmit = (e) => {
+    page.querySelector('form').onsubmit = async (e) => {
       e.preventDefault()
       const method = page.dataset.page
       if (method === 'upload') {
-        if (uploaded) accept(uploaded)
-        else $('#skinFile').click()
-        return
+        if (!uploaded) return $('#skinFile').click()
+        if (!(await enableEngine())) return
+        return acquire(() => localFile(uploaded, 'skin'))
       }
       const name = page.querySelector('.text-input').value.trim()
+      if (!name) {
+        if (state.skin) useSkin(sample)
+        else await startEditor()
+        return
+      }
+      if (!(await enableEngine())) return
       const host =
         method === 'website'
           ? $('#host')
@@ -536,8 +647,9 @@ function setupInputs() {
     }
   }
   let uploaded
-  const accept = async (file) => {
-    if (!file || !(await acquire(() => localFile(file, 'skin')))) return
+  const accept = (file) => {
+    if (!file) return
+    if (file.size > 10 * 1024 * 1024 || !/image\/png/i.test(file.type)) return notify(t('fileError'), true)
     uploaded = file
     $('#uploadButton').textContent = file.name
     $('#uploadButton').title = file.name
@@ -580,7 +692,7 @@ function gestures(c) {
   }
   let rotateAfter = 0
   c.onpointerdown = (e) => {
-    if (state.model !== 'rig') return
+    if (!state.skin || state.model !== 'rig') return
     if (e.pointerType === 'touch') rotateAfter = points.size ? Infinity : performance.now() + 180
     c.setPointerCapture(e.pointerId)
     points.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -617,7 +729,7 @@ function gestures(c) {
   c.addEventListener(
     'wheel',
     (e) => {
-      if (state.model !== 'rig') return
+      if (!state.skin || state.model !== 'rig') return
       e.preventDefault()
       const o = current()
       o.scale = clamp(o.scale - Math.sign(e.deltaY) * 5, 30, 250)
@@ -718,7 +830,7 @@ function miniPreview() {
     })
   const show = () => {
     node.hidden = !mobile.matches
-    if (mobile.matches) paint(node.querySelector('canvas'), output('.preview'))
+    if (mobile.matches && state.skin) paint(node.querySelector('canvas'), output('.preview'))
   }
   mobile.addEventListener('change', show)
   show()
@@ -729,7 +841,7 @@ function tick() {
     const time = performance.now(),
       elapsed = Math.min(180, time - last)
     last = time
-    if (document.hidden || state.paused || !isMotion()) return
+    if (!state.skin || document.hidden || state.paused || !isMotion()) return
     const o = current()
     state.phase = (state.phase + (elapsed * o.speed) / duration(o.motion, o.pixelated)) % 1
     refresh()
@@ -738,22 +850,20 @@ function tick() {
 async function init() {
   const lang = storage('language') || navigator.language.split('-')[0].replace(/^ja$/, 'jp')
   const supported = [...$('#language').options].map((o) => o.value)
-  const [, im, items] = await Promise.all([
-    language(supported.includes(lang) ? lang : 'zh'),
-    loadImage(offline?.skin || 'Resources/Default.png'),
-    loadImage(offline?.items || 'Resources/Items.png').catch(() => null),
-  ])
-  if (items) setItems(items)
-  sample = readSkin(im)
+  await language(supported.includes(lang) ? lang : 'zh')
   setupButtons()
   setupInputs()
-  useSkin(sample)
+  rebuild()
   miniPreview()
-  tick()
+  narrow.addEventListener('change', () => {
+    if (!state.skin) showStatic()
+  })
   site.listen(({ data, version }) => {
     const next = data.announcement
     if (!next?.title || !next.content || next.enabled === false) {
       $('#announce').hidden = true
+      announcement = null
+      if ($('#alert-dialog').open) $('#alert-dialog').close()
       return
     }
     $('#announce').hidden = false
