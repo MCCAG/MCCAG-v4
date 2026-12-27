@@ -377,6 +377,7 @@ export function connectSite(offline) {
     }
     checked = Date.now()
     const request = { ...message(), known: cache.versions }
+    if(document.hidden)request.activity=['0.H0']
     const pending = post('open', request)
       .catch(async () => {
         if (page.id !== request.id || !page.active) return null
@@ -417,6 +418,7 @@ export function connectSite(offline) {
       payload.activity = page.activity.splice(0)
       page.bytes = 0
     }
+    page.lastSent=payload.elapsed
     const check = !leaving && Date.now() - checked >= 300000
     if (check) {
       payload.known = cache.versions
@@ -471,7 +473,7 @@ export function connectSite(offline) {
   else if (Object.keys(cache.data).length) render(cache.data)
   if (!offline) begin()
   setInterval(() => {
-    if (!document.hidden) checkpoint()
+    if (!document.hidden && page?.active && (page.activity.length || message().elapsed-(page.lastSent||0)>=24000)) checkpoint()
   }, 30000)
   document.addEventListener('visibilitychange', () => {
     track(document.hidden ? 'H' : 'B')

@@ -266,7 +266,7 @@
   "copied": "Étapes et code copiés dans le presse-papiers.",
   "copyDenied": "Copie bloquée. Réessayez ou copiez le texte ci-dessus.",
   "pasteDenied": "Collez le texte directement dans le champ.",
-  "shareSteps": "1. Ouvrez mccag.cn.\n2. Cliquez sur « Partager ».\n3. Cliquez sur « Coller » pour charger ce code depuis le presse-papiers.",
+  "shareSteps": "1. Copiez ce code : {code}\n2. Ouvrez le générateur d’avatars Minecraft sur mccag.cn.\n3. Sélectionnez « Partager » puis « Coller » pour charger le code depuis le presse-papiers.",
   "hands": [
     "Gauche",
     "Droite"

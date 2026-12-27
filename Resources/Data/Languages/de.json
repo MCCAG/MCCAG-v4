@@ -266,7 +266,7 @@
   "copied": "Anleitung und Code wurden kopiert.",
   "copyDenied": "Kopieren blockiert. Erneut versuchen oder den Text oben manuell kopieren.",
   "pasteDenied": "Bitte direkt ins Textfeld einfügen.",
-  "shareSteps": "1. Öffne mccag.cn.\n2. Wähle „Teilen“.\n3. Wähle „Einfügen“, um diesen Code aus der Zwischenablage zu laden.",
+  "shareSteps": "1. Kopiere diesen Code: {code}\n2. Öffne den Minecraft-Avatar-Generator auf mccag.cn.\n3. Wähle „Teilen“ → „Einfügen“, um den Code aus der Zwischenablage zu laden.",
   "hands": [
     "Links",
     "Rechts"

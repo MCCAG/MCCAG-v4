@@ -219,6 +219,14 @@ export function makeCode({ model, identity, format, size, options, phase = 0 }) 
   }
   return encode([...bytes, ...checksum(bytes)])
 }
+// Accept the current first-line instructions and older messages with a final standalone token.
+// Only a labelled or standalone token is eligible for a network lookup.
+export function shortToken(text) {
+  const message = String(text).trim()
+  if (/MC1[0-9a-zA-Z]{4,860}/.test(message)) return ''
+  const match = message.match(/(?:^|[:：])[\t ]*([2-9A-HJ-NP-Z]{4}[- ]?[2-9A-HJ-NP-Z]{4})[\t ]*(?=$|[\r\n。.!，,]|2\. )/im)
+  return match ? match[1].replace(/[- ]/, '').toUpperCase() : ''
+}
 export function readCode(text) {
   const code = String(text).match(/MC1[0-9a-zA-Z]{4,860}/)?.[0]
   check(code)

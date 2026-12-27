@@ -1,1 +1,1 @@
-export const defaults={"zh": "0a0a509f44dd3dcf44ac", "en": "fa6b50fbdb65ad131f1d", "jp": "a6916e3deca2b3c1c1e5", "ko": "b02605d7d7fe9e959afe", "fr": "b4a149655fd9ae73aa11", "de": "09ee486028492a52d7df"}
+export const defaults={"zh": "01c9dabf67b5e7a56a88", "en": "c3f54ec101a18a97d067", "jp": "89933568e7d984fd8235", "ko": "a03e31df33975d6930da", "fr": "98e9175a71f8c8215189", "de": "f51cf74186d6cd1916db"}

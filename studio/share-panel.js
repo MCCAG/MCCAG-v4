@@ -124,10 +124,12 @@ export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
   }
   function prepare(snapshot, saving = false) {
     const original = makeCode(snapshot)
-    const prefix = t('shareSteps') + '\n'
+    const steps = t('shareSteps')
     const current = {}
     const ready = issueCodes([original]).then(([code]) => {
-      Object.assign(current, { code, instructions: prefix + code, fallback: code === original })
+      // A cached or self-hosted translation may still use the pre-template wording.
+      const instructions = steps.includes('{code}') ? steps.replace('{code}', code) : steps + '\n' + code
+      Object.assign(current, { code, instructions, fallback: code === original })
       return current
     })
     // Initiate the clipboard write within the save gesture, even on slow animated exports.

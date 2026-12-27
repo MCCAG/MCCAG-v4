@@ -57,7 +57,18 @@ const reasons = {
   format: 'lookupInvalid',
   proxy: 'proxyError',
 }
-async function resource(url, image = false) {
+// Repeated previews and double clicks can share one transport. Success and error both release it.
+const resources = new Map()
+function resource(url, image = false) {
+  const key = (image ? 'i:' : 'j:') + url
+  if (!resources.has(key))
+    resources.set(
+      key,
+      fetchResource(url, image).finally(() => resources.delete(key)),
+    )
+  return resources.get(key)
+}
+async function fetchResource(url, image) {
   if (navigator.onLine === false) throw Error('offlineError')
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), image ? 16000 : 11500)

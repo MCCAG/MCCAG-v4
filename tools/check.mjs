@@ -9,7 +9,7 @@ import { patterns } from '../studio/patterns.js'
 import { spritePoses } from '../studio/sprite.js'
 import { readPose, writePose } from '../studio/rig-params.js'
 import { armorSlots, partScales, itemAngles } from '../studio/rig-options.js'
-import { makeCode, readCode, sizes } from '../studio/share.js'
+import { makeCode, readCode, shortToken, sizes } from '../studio/share.js'
 import { firstItem, lastItem, pageSize } from '../studio/items.js'
 
 const constants = {
@@ -63,6 +63,9 @@ for (const lang of ['zh', 'jp', 'ko', 'de', 'fr', 'en']) {
   const words = JSON.parse(
     await readFile(new URL('../Resources/Data/Languages/' + lang + '.json', import.meta.url)),
   )
+  assert.equal(words.shareSteps.split('\n').length, 3)
+  assert.equal(shortToken(words.shareSteps.replace('{code}', '5VPWN7VZ')), '5VPWN7VZ')
+  assert.ok(words.shareSteps.includes(words.pasteParams))
   assert.equal(words.viewNames.length, presets.length)
   assert.equal(words.armorNames.length, armorSlots.helmet.length)
 }

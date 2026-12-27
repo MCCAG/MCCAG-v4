@@ -266,7 +266,7 @@
   "copied": "Instructions and code copied to the clipboard.",
   "copyDenied": "Clipboard unavailable. Try again or copy the text above manually.",
   "pasteDenied": "Clipboard access unavailable. Paste directly into the box.",
-  "shareSteps": "1. Open mccag.cn.\n2. Select “Share”.\n3. Select “Paste settings” to read the clipboard and load this code.",
+  "shareSteps": "1. Copy this code: {code}\n2. Open the Minecraft avatar generator at mccag.cn.\n3. Select “Share” → “Paste settings” to load the code from your clipboard.",
   "hands": [
     "Left hand",
     "Right hand"
