@@ -7,7 +7,7 @@
 _Minecraft Cute Avatar Generator_<br>
 一张皮肤，六种画风。给自己做个头像，或是给朋友做个会挥手的表情。
 
-[![MCCAG V4.6](https://img.shields.io/badge/MCCAG-V4.6-5392ef)](https://mccag.cn/)
+[![MCCAG V4.7](https://img.shields.io/badge/MCCAG-V4.7-5392ef)](https://mccag.cn/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES%20Modules-efbd4a?logo=javascript&logoColor=white)](studio/app.js)
 [![Canvas](https://img.shields.io/badge/Canvas-2D-36aea6?logo=html5&logoColor=white)](studio/render.js)
 [![License GPL v3](https://img.shields.io/badge/License-GPLv3-8871d7)](LICENSE)
@@ -42,6 +42,10 @@ MCCAG 让你直接在浏览器里用 Minecraft 皮肤制作头像。第四代保
 | **Q版 侧身** | 从 6 种姿势中选一个，改朝向、外层和描边 | `MC15riMN0x7VTFYj` |
 | **Q版 GIF** | 选 39 种动画或 18 种静态姿势，让文字出现在上方或下方 | `MC1QmRy6ZTk6o` |
 | **3D 自定义** | 从 9 个预设开始，调关节、比例、盔甲、手持物和两种光色 | `MC1WrC51M` |
+
+## V4.7 · 2026.12.28
+
+暗色模式下，模型来源提示改用深蓝底色和浅色文字。
 
 ## V4.6 · 2026.12.27
 

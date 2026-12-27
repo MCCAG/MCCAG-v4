@@ -24,7 +24,9 @@ const escape = (value) =>
     .replaceAll('"', '&quot;')
 const json = (data) => JSON.stringify(data).replaceAll('<', '\\u003c')
 const domain = 'https://mccag.cn'
-const home = read('tools/templates/home.html')
+const appVersion = JSON.parse(read('Resources/Data/SiteFallback.json')).about.version
+if (!/^V[0-9]+([.][0-9]+)+$/.test(appVersion)) throw Error('Invalid application version')
+const home = read('tools/templates/home.html').replaceAll('{{appVersion}}', appVersion)
 const keys = ['minimal', 'vintage', 'side', 'sprite', 'chibi', 'rig']
 const entries = Object.entries(texts)
 const editorPath = (key) => (key === 'zh' ? '/zh/' : texts[key].url)
@@ -117,7 +119,7 @@ function metadata(key, guide, words, auto = false) {
       applicationCategory: 'DesignApplication',
       operatingSystem: 'Browser',
       inLanguage: codes,
-      softwareVersion: '4.6',
+      softwareVersion: appVersion.slice(1),
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: 0, priceCurrency: 'CNY' },
       featureList: keys.map((k) => words.modelNames[k]),

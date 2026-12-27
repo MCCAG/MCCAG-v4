@@ -68,7 +68,8 @@ function information() {
     }
     body.replaceChildren()
     const doc = data[key]
-    byId('about-version').textContent = 'MCCAG ' + (data.about?.version || 'V4.6')
+    const version = data.about?.version || document.querySelector('meta[name="application-version"]')?.content
+    if (version) byId('about-version').textContent = 'MCCAG ' + version
     if (!Array.isArray(doc?.sections)) {
       body.textContent = '…'
       return
@@ -222,7 +223,7 @@ export function connectSite(offline) {
     let base = offline?.content
     if (!base && !cache.data.about) {
       try {
-        base = await (await fetch('Resources/Data/SiteFallback.json')).json()
+        base = await (await fetch('Resources/Data/SiteFallback.json', { cache: 'no-cache' })).json()
       } catch {}
     }
     return render({ ...base, ...cache.data })
@@ -245,6 +246,8 @@ export function connectSite(offline) {
     }
     checked = Date.now()
     const request = { ...message(), known: cache.versions }
+    // Desktop-mode iPad Safari identifies itself as a Mac. Send only a class hint, once.
+    if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) request.tablet = true
     if (document.hidden) request.activity = ['0.H0']
     const pending = post('open', request)
       .catch(async () => {
