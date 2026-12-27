@@ -540,6 +540,14 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       toggle(id + 'Visible', t('itemVisible'))
       toggle(id + 'Grip', t('itemGrip'))
       slider(id + 'ItemScale', t('itemScale'), 25, 200)
+      const axes = ['X', 'Y', 'Z']
+      const reset = button(t('reset'), () => {
+        for (const axis of axes) o[key + axis] = 0
+        redraw()
+      })
+      reset.className = 'angle-reset'
+      field(t('itemRotation')).firstChild.append(reset)
+      for (const axis of axes) slider(key + axis, axis, -180, 180, '°')
     }
     const actions = upload(t('uploadItem'), 'item', (file) => {
       o[id + 'File'] = file
@@ -550,6 +558,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       const clear = button(t('remove'), () => {
         o[key] = 'none'
         o[id + 'ItemScale'] = 100
+        for (const axis of ['X', 'Y', 'Z']) o[key + axis] = 0
         delete o[id + 'File']
         redraw()
       })
@@ -571,14 +580,17 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     const load = button(t('importParams'), async () => {
       try {
         const { readPose } = await import('./rig-params.js')
-        const next = readPose(input.value)
-        state.all.rig = { ...next, waitText: t('wait') }
+        const raw = input.value.trim()
+        const next = raw.startsWith('{') ? readPose(raw) : (await (await import('./short.js')).resolveShare(raw))
+        if (!raw.startsWith('{') && next.model !== 'rig') throw Error('invalidParams')
+        if (!input.isConnected || input.value.trim() !== raw) return
+        state.all.rig = { ...(raw.startsWith('{') ? next : next.options), waitText: t('wait') }
         state.part = 'model'
         state.itemPage = null
         redraw()
         notify(t('loaded'))
-      } catch {
-        notify(t('invalidParams'), true)
+      } catch (e) {
+        notify(t(['codeMissing', 'resolveError'].includes(e.message) ? e.message : 'invalidParams'), true)
       }
     })
     const save = button(t('exportParams'), async () => {

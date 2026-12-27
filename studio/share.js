@@ -2,7 +2,7 @@ import { models, defaults, backgroundScale } from './render.js'
 import { patterns } from './patterns.js'
 import { spritePoses } from './sprite.js'
 import { moves, stills } from './chibi.js'
-import { partScales, armorSlots } from './rig-options.js'
+import { partScales, armorSlots, itemAngles } from './rig-options.js'
 import { joints } from './rig.js'
 import { firstItem, lastItem } from './items.js'
 
@@ -50,6 +50,7 @@ const itemScaleRanges = { raItemScale: [25, 200], laItemScale: [25, 200] }
 const ranges = {
   ...initialRanges,
   ...itemScaleRanges,
+  ...Object.fromEntries(itemAngles.map((key) => [key, [-180, 180]])),
   captionY: [-50, 150],
   captionGap: [0, 50],
   ...Object.fromEntries(partScales.map((key) => [key, [25, 200]])),
@@ -90,6 +91,7 @@ const fields = [
   ...partScales,
   'ambientColor',
   ...Object.keys(armorSlots),
+  ...itemAngles,
 ]
 // MC1 encoded 2D Side's shadow as an offset from zero. Keep old links readable.
 function codeDefaults(model, seated) {

@@ -8,7 +8,7 @@ import { moves, stills } from '../studio/chibi.js'
 import { patterns } from '../studio/patterns.js'
 import { spritePoses } from '../studio/sprite.js'
 import { readPose, writePose } from '../studio/rig-params.js'
-import { armorSlots, partScales } from '../studio/rig-options.js'
+import { armorSlots, partScales, itemAngles } from '../studio/rig-options.js'
 import { makeCode, readCode, sizes } from '../studio/share.js'
 import { firstItem, lastItem, pageSize } from '../studio/items.js'
 
@@ -33,6 +33,9 @@ assert.equal(draw.defaults('rig').connectedJoints, true)
 for (const i of presets.keys()) {
   const options = setView(draw.defaults('rig'), i)
   Object.assign(options, {
+    laItem: firstItem, raItem: lastItem, laGrip: true,
+    laItemX: -180, laItemY: 47, laItemZ: 1,
+    raItemX: 180, raItemY: -88, raItemZ: -6,
     ambientColor: '#9270ea',
     lightColor: '#ffd179',
     connectedJoints: i % 2 === 0,
@@ -49,6 +52,7 @@ for (const i of presets.keys()) {
       'ambientColor',
       'lightColor',
       ...partScales,
+      ...itemAngles,
       ...joints,
       ...Object.keys(armorSlots),
     ])

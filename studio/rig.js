@@ -337,12 +337,13 @@ function geometry(parts, o) {
     const unit = (grip ? 0.32 : 0.44) * itemScale
     // Match the reference's hand, wrist and item rotations, converted to Y-down coordinates.
     const [rx, ry, rz] = grip ? [-1.56, 3.15, 0] : item === 750 ? [0, -1.5, 0.85] : [-3.2, 1.6, 0.65]
-    const wrist = pivot(
+    // Rotate the selected grip about its contact with the palm, including its offset.
+    const palm = pivot(
       lower,
-      // Scale around the point where the handle meets the hand.
-      [side * (grip ? -0.2 : 0), grip ? 4 : 4.4, 2 + (grip ? 3.2 : 4.16) * itemScale],
-      [rx / rad, 0, 0],
+      [side * (grip ? -0.2 : 0), grip ? 4 : 4.4, 2],
+      ['X', 'Y', 'Z'].map((axis) => o[id + 'Item' + axis] ?? 0),
     )
+    const wrist = pivot(palm, [0, 0, (grip ? 3.2 : 4.16) * itemScale], [rx / rad, 0, 0])
     const gripFrame = pivot(wrist, [0, 0, 0], [0, ry / rad, 0])
     const handle = pivot(gripFrame, [0, 0, 0], [0, 0, rz / rad])
     const at = (p) => handle(mul(p, unit))

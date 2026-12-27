@@ -14,14 +14,14 @@ async function show(event) {
   document.body.classList.toggle('dark', !!event.data.dark)
   status.textContent = '正在解析分享码…'
   try {
-    const [{ readCode }, { render }, { readSkin }, { loadImage, lookup }, { setItems }] = await Promise.all([
-      import('./share.js'),
+    const [{ resolveShare }, { render }, { readSkin }, { loadImage, lookup }, { setItems }] = await Promise.all([
+      import('./short.js'),
       import('./render.js'),
       import('./skin.js'),
       import('./source.js'),
       import('./items.js'),
     ])
-    const { model, options, identity, format, size, phase } = readCode(event.data.code)
+    const { model, options, identity, format, size, phase } = await resolveShare(event.data.code)
     status.textContent = '正在加载皮肤…'
     const items = model === 'rig' ? loadImage('Resources/Items.png').catch(() => null) : null
     let skin,

@@ -262,7 +262,7 @@
   "savedTitle": "Speichern und teilen",
   "downloadHint": "Prüfe den Downloadordner oder den Downloadverlauf deines Browsers.",
   "codeLabel": "Dein Freigabecode",
-  "shareNote": "Enthält ggf. Spieler-ID, Modell und Einstellungen. Hochgeladene Skins und Hintergründe werden durch Standardwerte ersetzt. Eigene Objektbilder werden ausgelassen.",
+  "shareNote": "Beim Teilen oder Speichern werden Einstellungen auf dem Server abgelegt. Wer den Code hat, sieht Spieler-ID, Skinserver, Text und Einstellungen. Eigene Bilder bleiben lokal.",
   "copied": "Anleitung und Code wurden kopiert.",
   "copyDenied": "Kopieren blockiert. Erneut versuchen oder den Text oben manuell kopieren.",
   "pasteDenied": "Bitte direkt ins Textfeld einfügen.",
@@ -339,5 +339,10 @@
     "Diamant",
     "Netherit",
     "Schildkröte"
-  ]
+  ],
+  "itemRotation": "Gegenstand drehen",
+  "shortBusy": "Code wird erstellt…",
+  "shareFallback": "Kurzcode nicht verfügbar. Der vollständige Code funktioniert weiterhin.",
+  "codeMissing": "Code nicht gefunden. Bitte Eingabe prüfen.",
+  "resolveError": "Code kann nicht geladen werden. Bitte später erneut versuchen."
 }

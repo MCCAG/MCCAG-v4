@@ -1,4 +1,5 @@
-import { makeCode, readCode } from './share.js'
+import { makeCode } from './share.js'
+import { issueCodes, resolveShare } from './short.js'
 
 export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
   const get = (id) => document.getElementById(id)
@@ -27,7 +28,7 @@ export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
     timer,
     serial = 0
   function report(key, error = false) {
-    status.textContent = key ? t(key) : ''
+    status.textContent = [key && t(key), activeShare?.fallback && t('shareFallback')].filter(Boolean).join(' ')
     status.classList.toggle('issue', error)
   }
   function copyResult(result, token) {
@@ -64,22 +65,26 @@ export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
   }
   function receive(raw, auto = false) {
     clearTimeout(timer)
-    try {
-      const p = readCode(raw)
-      input.value = p.code
-      const accept = () => {
-        if (!dialog.open) return
+    const token = ++serial
+    async function accept() {
+      if (!dialog.open || token !== serial || !raw.trim()) return
+      try {
+        const p = await resolveShare(raw)
+        if (!dialog.open || token !== serial) return
+        input.value = p.code
         dialog.close()
         apply(p)
-      }
-      if (auto) timer = setTimeout(accept, 350)
-      else accept()
-    } catch {
-      if (!auto) {
-        onInvalid()
-        report('invalidParams', true)
+      } catch (e) {
+        if (!dialog.open || token !== serial) return
+        const remote = ['codeMissing', 'resolveError'].includes(e.message)
+        if (!auto || remote) {
+          onInvalid()
+          report(remote ? e.message : 'invalidParams', true)
+        }
       }
     }
+    if (auto) timer = setTimeout(accept, 350)
+    else accept()
   }
   load.onclick = () => receive(input.value)
   paste.onclick = async () => {
@@ -118,13 +123,28 @@ export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
     canvas.getContext('2d').clearRect(0, 0, 512, 512)
   }
   function prepare(snapshot, saving = false) {
-    const code = makeCode(snapshot)
-    const instructions = t('shareSteps') + '\n' + code
-    // Start the write during the save click. Animated exports may outlive user activation.
-    const copied = saving ? copy(instructions) : null
+    const original = makeCode(snapshot)
+    const prefix = t('shareSteps') + '\n'
+    const current = {}
+    const ready = issueCodes([original]).then(([code]) => {
+      Object.assign(current, { code, instructions: prefix + code, fallback: code === original })
+      return current
+    })
+    // Initiate the clipboard write within the save gesture, even on slow animated exports.
+    const automaticCopy = async () => {
+      try {
+        if (navigator.clipboard?.write && window.ClipboardItem) {
+          const text = ready.then((v) => new Blob([v.instructions], { type: 'text/plain' }))
+          await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text })])
+          return true
+        }
+      } catch {}
+      return copy((await ready).instructions)
+    }
+    const copied = saving ? automaticCopy() : null
     return (blob = null, filename = '') => {
       const token = ++serial
-      activeShare = { code, instructions }
+      activeShare = current
       get('share-close').setAttribute('aria-label', t('closePanel'))
       get('share-model').textContent = t('modelNames')[snapshot.model]
       get('share-format').textContent =
@@ -142,19 +162,26 @@ export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
         g.drawImage(snapshot.preview, 0, 0, 512, 512)
       }
       get('share-receive').hidden = !!blob
-      get('share-code').textContent = code
+      get('share-code').textContent = t('shortBusy')
+      get('share-copy').disabled = true
+      ready.then(({ code }) => {
+        onSave(snapshot.model, [code], blob ? 'image' : 'share')
+        if (activeShare !== current || !dialog.open) return
+        get('share-copy').disabled = false
+        get('share-code').textContent = code
+        if (serial === token) report('')
+        if (copied) copied.then((ok) => copyResult(ok, token))
+      })
       if (blob) {
         url = URL.createObjectURL(blob)
         preview.src = url
         retry.href = url
         retry.download = filename
-        retry.onclick = () => onSave(snapshot.model, [code], 'retry')
-        onSave(snapshot.model, [code], 'image')
+        retry.onclick = () => ready.then(({ code }) => onSave(snapshot.model, [code], 'retry'))
         preview.alt = t('modelNames')[snapshot.model]
       }
       dialog.showModal()
       dialog.querySelector('.share-content').scrollTop = 0
-      if (copied) copied.then((ok) => copyResult(ok, token))
     }
   }
   return prepare

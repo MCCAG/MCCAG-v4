@@ -262,7 +262,7 @@
   "savedTitle": "Enregistrer et partager",
   "downloadHint": "Consultez le dossier ou l’historique des téléchargements de votre navigateur.",
   "codeLabel": "Code de partage",
-  "shareNote": "Le code contient l’identifiant du joueur si disponible, le modèle et les réglages. Les skins et fonds importés sont remplacés par les valeurs par défaut. Les images d’objets importées sont exclues.",
+  "shareNote": "Le partage et l’enregistrement stockent les réglages sur le serveur. Le code donne accès à l’identifiant, au serveur de skins, au texte et aux réglages. Les images importées restent sur votre appareil.",
   "copied": "Étapes et code copiés dans le presse-papiers.",
   "copyDenied": "Copie bloquée. Réessayez ou copiez le texte ci-dessus.",
   "pasteDenied": "Collez le texte directement dans le champ.",
@@ -339,5 +339,10 @@
     "Diamant",
     "Netherite",
     "Carapace"
-  ]
+  ],
+  "itemRotation": "Rotation de l’objet",
+  "shortBusy": "Création du code…",
+  "shareFallback": "Code court indisponible. Utilisez le code complet.",
+  "codeMissing": "Code introuvable. Vérifiez la saisie.",
+  "resolveError": "Chargement impossible. Réessayez plus tard."
 }

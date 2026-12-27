@@ -1,4 +1,4 @@
-import { partScales, armorSlots } from './rig-options.js'
+import { partScales, armorSlots, itemAngles } from './rig-options.js'
 import { defaults, backgroundScale } from './render.js'
 import { firstItem, lastItem } from './items.js'
 import { patterns } from './patterns.js'
@@ -85,6 +85,7 @@ export function writePose(options) {
       'voxelLayer',
       'connectedJoints',
       ...partScales,
+      ...itemAngles,
       'ambientColor',
       ...Object.keys(armorSlots),
       'laVisible',
@@ -214,6 +215,7 @@ export function readPose(input) {
   for (const [k, min, max] of [
     ['quality', 0, 2],
     ['view', 0, 8],
+    ...itemAngles.map((key) => [key, -180, 180]),
     ...partScales.map((key) => [key, 25, 200]),
     ['sun', -180, 180],
     ['elevation', -90, 90],

@@ -262,7 +262,7 @@
   "savedTitle": "Save and share",
   "downloadHint": "Check your browser’s default download folder or download history.",
   "codeLabel": "Your share code",
-  "shareNote": "Includes the player ID if available, model and settings. Uploaded skins and backgrounds are replaced by their defaults. Custom item images are omitted.",
+  "shareNote": "Sharing or saving stores settings on the server. Anyone with the code can see the player ID, skin server, text and settings. Uploaded images stay local.",
   "copied": "Instructions and code copied to the clipboard.",
   "copyDenied": "Clipboard unavailable. Try again or copy the text above manually.",
   "pasteDenied": "Clipboard access unavailable. Paste directly into the box.",
@@ -339,5 +339,10 @@
     "Diamond",
     "Netherite",
     "Turtle shell"
-  ]
+  ],
+  "itemRotation": "Item rotation",
+  "shortBusy": "Creating code…",
+  "shareFallback": "Using the full code while short codes are unavailable.",
+  "codeMissing": "Code not found. Check it and try again.",
+  "resolveError": "Could not load this code. Try again later."
 }

@@ -7,7 +7,7 @@
 _Minecraft Cute Avatar Generator_<br>
 一张皮肤，六种画风。给自己做个头像，或是给朋友做个会挥手的表情。
 
-[![MCCAG V4.5](https://img.shields.io/badge/MCCAG-V4.5-5392ef)](https://mccag.cn/)
+[![MCCAG V4.6](https://img.shields.io/badge/MCCAG-V4.6-5392ef)](https://mccag.cn/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES%20Modules-efbd4a?logo=javascript&logoColor=white)](studio/app.js)
 [![Canvas](https://img.shields.io/badge/Canvas-2D-36aea6?logo=html5&logoColor=white)](studio/render.js)
 [![License GPL v3](https://img.shields.io/badge/License-GPLv3-8871d7)](LICENSE)
@@ -43,7 +43,13 @@ MCCAG 让你直接在浏览器里用 Minecraft 皮肤制作头像。第四代保
 | **Q版 GIF** | 选 39 种动画或 18 种静态姿势，让文字出现在上方或下方 | `MC1QmRy6ZTk6o` |
 | **3D 自定义** | 从 9 个预设开始，调关节、比例、盔甲、手持物和两种光色 | `MC1WrC51M` |
 
-## V4.5 · 2026.12.26
+## V4.6 · 2026.12.27
+
+分享和保存时会得到 8 位短码。相同参数复用短码，原 MC1 码可继续使用。持码人可以查看玩家 ID、皮肤站、文字与参数，本地图片不会随码上传。短码服务不可用时自动提供完整码。
+
+3D 手持物可分别调整左右手的 X、Y、Z 角度。切换握法保留微调，重置仅影响当前手的角度。操作提示移到了顶栏下方。
+
+## V4.5 · 2026.12.27
 
 Q版 GIF 可选择文字上置或下置，设置 0–50 px 图文间距。文字输入使用系统字体，输出保留像素字体，人物按可用空间缩放。
 
@@ -109,7 +115,7 @@ Q版 GIF 可选择文字上置或下置，设置 0–50 px 图文间距。文字
 
 ## 💌 分享参数
 
-保存后点击 **复制分享码**，剪贴板里会有操作步骤和以 `MC1` 开头的短码。接收方可粘贴整段消息，编辑器会提取短码。
+保存后点击 **复制分享码**，剪贴板里会有操作步骤和8 位短码或完整 MC1 码。接收方可粘贴整段消息，编辑器会提取短码。
 
 | 随码保存 | 需要重新提供 |
 | --- | --- |

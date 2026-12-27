@@ -109,6 +109,15 @@ function finishProgress() {
   dismissNotice(progressNotice)
   progressNotice = null
 }
+function placeNotices() {
+  const host = $('.notification-list')
+  if (host?.childElementCount) {
+    const bottom = $('.header-bar')?.getBoundingClientRect().bottom || 0
+    host.style.setProperty('--notice-top', Math.max(0, Math.ceil(bottom)) + 12 + 'px')
+  }
+}
+window.addEventListener('resize', placeNotices)
+window.addEventListener('scroll', placeNotices, { passive: true })
 function notify(message, error = false, sticky = false) {
   const host = $('.notification-list')
   const node = (sticky && progressNotice) || document.createElement('li')
@@ -121,6 +130,7 @@ function notify(message, error = false, sticky = false) {
     if (old !== progressNotice && old.textContent === content.textContent) old.remove()
   node.append(content)
   host.append(node)
+  placeNotices()
   while (host.childElementCount > 3)
     ([...host.children].find((n) => n !== progressNotice) || host.firstElementChild).remove()
   if (!reduced() && node.animate)
@@ -720,7 +730,7 @@ async function enableEngine() {
       prepareShare = sharePanel(
         (key) => t(key),
         applyShare,
-        site.save,
+        (model, codes, kind) => kind === 'share' ? site.track('s', model, codes[0]) : site.save(model, codes, kind),
         () => {
           site.track('i')
           site.fault('share')
@@ -769,9 +779,7 @@ function setupInputs() {
         : null) ||
       { mojang: 'j', website: 'w', upload: 'u' }[b.dataset.source] ||
       { style: 't', bg: 'h' }[b.dataset.edit || b.dataset.tab] ||
-      (b.hasAttribute('data-share')
-        ? 's'
-        : b.hasAttribute('data-info')
+      (b.hasAttribute('data-info')
           ? 'I'
           : b.matches('.expand')
             ? 'z'
@@ -1013,7 +1021,8 @@ state.saveAll = async () => {
       png,
     )
     saveFile(blob, 'MCCAG-3D-' + n + 'px.zip')
-    site.save('rig', codes, 'zip')
+    import('./short.js').then(({ issueCodes }) => issueCodes(codes)).catch(() => codes)
+      .then((tokens) => site.save('rig', tokens, 'zip'))
   } catch (e) {
     site.fault('save')
     notify(t('failed'), true)

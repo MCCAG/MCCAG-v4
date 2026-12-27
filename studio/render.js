@@ -140,6 +140,8 @@ export function defaults(model) {
         light: 46,
         lightColor: '#ffffff',
         floorColor: '#171f43',
+        laItemX: 0, laItemY: 0, laItemZ: 0,
+        raItemX: 0, raItemY: 0, raItemZ: 0,
         raGrip: false,
         laGrip: false,
         laItemScale: 100,
