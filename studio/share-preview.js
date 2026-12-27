@@ -8,11 +8,13 @@ async function show(event) {
     window === parent ||
     event.source !== parent ||
     event.origin !== admin ||
-    event.data?.type !== 'mccag:preview'
+    !['mccag:preview', 'mccag:outfit'].includes(event.data?.type)
   )
     return
   window.removeEventListener('message', show)
   document.body.classList.toggle('dark', !!event.data.dark)
+  const preset = event.data.type === 'mccag:outfit'
+  let result
   status.textContent = '正在解析分享码…'
   try {
     const [{ resolveShare }, { render }, { readSkin }, { loadImage, lookup }, { setItems }, { setArmor }] =
@@ -24,7 +26,8 @@ async function show(event) {
         import('./items.js'),
         import('./armor.js'),
       ])
-    const { model, options, identity, format, size, phase } = await resolveShare(event.data.code)
+    const decoded = await resolveShare(event.data.code)
+    const {model, options, identity, format, size, phase} = decoded
     status.textContent = '正在加载皮肤…'
     const assets = rigAssets(
       () => ({ loadImage, setItems, setArmor }),
@@ -34,7 +37,7 @@ async function show(event) {
     const ready = model === 'rig' ? assets.prepare(options) : true
     let skin,
       label = '示例皮肤 · 分享码不含本地图片'
-    if (identity) {
+    if (identity && !preset) {
       try {
         skin = await lookup(identity.method, identity.name, identity.host, true)
         label = (identity.method === 'website' ? identity.host : 'Minecraft') + ' · ' + identity.name
@@ -83,12 +86,18 @@ async function show(event) {
       schedule()
     }
     const note = document.createElement('p')
+    if (preset) {
+      const { makeCode } = await import('./share.js')
+      const code = makeCode({ ...decoded, identity: null })
+      result = { code, model, stripped: !!identity }
+      label = '使用访客自己的皮肤'
+    }
     note.textContent = label
     document.body.append(note)
   } catch {
     status.textContent = '此分享码无效或资源加载失败'
   } finally {
-    parent.postMessage({ type: 'mccag:rendered' }, admin)
+    parent.postMessage({ type: 'mccag:rendered', ...(preset ? {preset:result || null} : {}) }, admin)
   }
 }
 if (window !== parent) {

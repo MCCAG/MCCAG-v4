@@ -129,7 +129,18 @@
   </noscript>
   <main class="workspace">
     <section class="panel models">
-      <h2 class="title" i18n="model-section-title">Modell auswählen</h2>
+      <div class="model-head">
+        <h2 class="title" i18n="model-section-title">Modell auswählen</h2>
+        <button type="button" id="spotlight" hidden>
+          <svg viewBox="0 0 18 18" aria-hidden="true" shape-rendering="crispEdges">
+            <path fill="#e34c61" d="M2 6h14v11H2zM4 1h3v2H4v2H2V2h2zm3 2h4v3H7zm4-2h3v1h2v3h-2V3h-3z"/>
+            <path fill="#ff7d82" d="M1 5h16v4H1zM3 10h4v6H3z"/>
+            <path fill="#ffce4a" d="M7 5h4v12H7zM5 4h8v2H5z"/>
+            <path fill="#fff1ab" d="M7 6h2v3H7zM3 6h3v1H3z"/>
+          </svg>
+          <span></span>
+        </button>
+      </div>
       <div id="models">
         <div class="model-card">
           <button class="model" type="button" data-model="minimal" aria-busy="true" aria-pressed="true">

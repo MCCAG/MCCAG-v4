@@ -2,6 +2,7 @@ import { rigAssets } from './rig-assets.js'
 import { needsItemAtlas } from './rig-options.js'
 import { $, $$, storage } from './dom.js'
 import { languageController } from './locale.js'
+import { spotlight } from './spotlight.js'
 import { modelCards } from './model-cards.js'
 import { notices } from './notices.js'
 import { gestures } from './gestures.js'
@@ -275,17 +276,17 @@ async function applyShare({ model, options, format, size, identity, phase, code 
   useSkin(sample)
   return acquire(() => lookup(identity.method, identity.name, identity.host, true), identity, true)
 }
-function updateModel(model) {
-  if (state.model === model) return
-  site.track('m', model)
+function updateModel(model, message = '', phase = 0) {
+  if (state.model === model && !message) return
+  if (state.model !== model) site.track('m', model)
   state.model = model
   busy(true)
-  state.phase = 0
+  state.phase = phase
   rebuild()
   if (state.skin) {
     const note = $('.notification-list .model-change')
     if (note) note.remove()
-    notify(t('modelSwitched').replace('{model}', t('modelNames')[model]))
+    notify(message || t('modelSwitched').replace('{model}', t('modelNames')[model]))
     $('.notification-list').lastElementChild.classList.add('model-change')
   }
 }
@@ -337,6 +338,24 @@ function edit(tab, shortcut = false) {
 }
 const narrow = matchMedia('(max-width:980px)')
 const cards = modelCards(t, icon)
+const featured = spotlight({
+  state, t, notify, start: startEditor, stage: () => output('.stage'), narrow,
+  activate({model, options, format, phase, code}) {
+    // Use the entire published look, never the author's identity or export resolution.
+    state.all[model] = { ...options, waitText: t('wait') }
+    state.tab = 'style'
+    state.part = 'model'
+    state.armorPart = 'armorSet'
+    state.itemPage = null
+    state.poseDraft = ''
+    if (model === 'chibi') {
+      state.format = options.animate ? format : 'GIF'
+      state.paused = format === 'PNG' || matchMedia('(prefers-reduced-motion: reduce)').matches
+    }
+    site.track('l', model, code)
+    updateModel(model, t('seasonApplied') || t('loaded'), phase)
+  },
+})
 function refreshCards() {
   cards.refresh(state.skin, sample, narrow.matches, banner, state.model)
 }
@@ -736,6 +755,7 @@ state.saveAll = async () => {
       png,
     )
     saveFile(blob, 'MCCAG-3D-' + n + 'px.zip')
+    state.engine.celebrate('save')
     state.engine
       .issueCodes(codes)
       .catch(() => codes)
@@ -836,7 +856,8 @@ async function init() {
     if (!state.skin) useSkin(sample)
     else if (!drawing) rebuild()
   } else $('#start-failure').hidden = false
-  site.listen(({ data, version, country }) => {
+  site.listen(({ data, version, country, now }) => {
+    featured.update(data.siteinfo, now)
     if (!resolve(data.languages, country)) return
     const next = data.announcement
     if (!next && !document.documentElement.lang.startsWith('zh')) $('#alert-dialog').close()

@@ -5,6 +5,7 @@ import * as ui from '../studio/quick.js'
 import * as draw from '../studio/render.js'
 import { presets, setView, joints } from '../studio/rig.js'
 import { moves, stills } from '../studio/chibi.js'
+import { recommendation, todayAt, windowAt } from '../studio/season.js'
 import { patterns } from '../studio/patterns.js'
 import { spritePoses } from '../studio/sprite.js'
 import { readPose, writePose } from '../studio/rig-params.js'
@@ -75,10 +76,32 @@ for (const lang of ['zh', 'jp', 'ko', 'de', 'fr', 'en']) {
   assert.equal(words.shareSteps.split('\n').length, 3)
   assert.equal(shortToken(words.shareSteps.replace('{code}', '5VPWN7VZ')), '5VPWN7VZ')
   assert.ok(words.shareSteps.includes(words.pasteParams))
+  assert.ok(words.tryModel && words.seasonApplied)
   assert.equal(words.viewNames.length, presets.length)
   assert.equal(words.outfitNames.length, outfits.length)
   assert.equal(words.armorNames.length, armorSlots.helmet.length)
 }
+// Check adjacent years, UTC+8 midnight, explicit priority and portable outfits.
+const {siteinfo} = JSON.parse(await readFile(new URL('../Resources/Data/SiteFallback.json',import.meta.url)))
+for (const row of siteinfo.recommendations) {
+  const decoded = readCode(row.code)
+  assert.equal(decoded.identity, null)
+  assert.ok(ui.models.includes(decoded.model))
+  assert.ok(windowAt(row, siteinfo.calendar, 2027))
+}
+const winter = { ...siteinfo.recommendations[0], holiday:'newyear', before:2, after:2 }
+const dayOnly = { ...winter, holiday:'custom',date:'2027-01-01',annual:false,before:0,after:0 }
+const at = time => recommendation({recommendations:[winter,dayOnly,{...dayOnly,enabled:false}]}, todayAt(Date.parse(time+'Z')))
+assert.equal(at('2026-12-29T15:59:59'), undefined)
+assert.equal(at('2026-12-29T16:00'), winter)
+assert.equal(at('2026-12-31T16:00'), dayOnly)
+assert.equal(at('2027-01-01T16:00'), winter)
+assert.equal(at('2027-01-03T15:59:59'), winter)
+assert.equal(at('2027-01-03T16:00'), undefined)
+assert.equal(at('2028-01-01T00:00'), winter)
+assert.equal(recommendation(null, '2026-12-25'), undefined)
+assert.equal(windowAt({ ...winter, holiday: 'spring' }, siteinfo.calendar, 2027).date, '2027-02-06')
+
 const images = []
 for (const key of ui.models) {
   const settings = ui.defaults(key)

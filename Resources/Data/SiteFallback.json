@@ -23,16 +23,16 @@
             "url": "https://github.com/MCCAG/MCCAG-v4-Api"
           },
           {
-            "label": "初代项目",
-            "url": "https://github.com/Natsusomekeishi/MCCAG"
-          },
-          {
             "label": "第三代前端",
             "url": "https://github.com/MCCAG/MCCAG-v3"
           },
           {
             "label": "第三代渲染 API",
             "url": "https://github.com/MCCAG/MCCAG-v3-Api"
+          },
+          {
+            "label": "初代项目",
+            "url": "https://github.com/Natsusomekeishi/MCCAG"
           }
         ]
       }
@@ -43,7 +43,7 @@
     "sections": [
       {
         "heading": "V4.7 · 2026.12.28",
-        "text": "- 修复暗色模式下模型来源提示过亮、文字不易辨认的问题。"
+        "text": "- 保存作品时会洒落像素彩带，打开分享面板时会飘出爱心。\n- 节日期间，在「选择模型」旁一键试穿节日造型，保留自己的皮肤。\n- 修复暗色模式下模型来源提示过亮、文字不易辨认的问题。"
       },
       {
         "heading": "V4.6 · 2026.12.27",
@@ -90,16 +90,16 @@
         "text": "- 渲染 API 新增缓存和访问口令，修复缓存导致的生成异常。"
       },
       {
-        "heading": "V3.0 · 2025.06",
-        "text": "- 浏览器可直接生成不死图腾、复古风和 2D 侧身。\n- 支持正版 ID、皮肤站和本地上传，优化手机布局。"
+        "heading": "V3.0 · 2025.06.29",
+        "text": "- 全面重构，取消 Python 后端，改为前端生成与 PHP 代理。\n- 浏览器可直接生成不死图腾、复古风和 2D 侧身。\n- 支持正版 ID、皮肤站和本地上传，优化手机布局。"
       },
       {
         "heading": "V2.0 · 2025.06.24",
-        "text": "- 网站前端和 Python 后端代码归档至 MCCAG 组织。"
+        "text": "- 前后端分离，网站前端和 Python 后端代码归档至 MCCAG 组织。"
       },
       {
         "heading": "V1.0 · 2024.07.22",
-        "text": "- Keishi 创建 MCCAG 项目。"
+        "text": "- Keishi 创建 MCCAG 初代项目，仅支持一个模型。"
       }
     ]
   },
@@ -189,6 +189,312 @@
     "email": {
       "name": "hello@keishi.cn",
       "url": "mailto:hello@keishi.cn"
+    },
+    "recommendations": [
+      {
+        "holiday": "newyear",
+        "before": 2,
+        "after": 2,
+        "enabled": true,
+        "color": "#3466cf",
+        "labels": {
+          "zh": "元旦 · 星旅奇遇",
+          "en": "New Year in orbit",
+          "jp": "新年の宇宙服",
+          "ko": "새해 우주복",
+          "fr": "Nouvel An spatial",
+          "de": "Neujahr im All"
+        },
+        "code": "MC11ndtwmzPjkm6Ecr6l5oYgJRIcJ3vWfWm3wiQZnMYRsSxGjUuORCBpCSeRNTpuR5FunRPdHnlNvTBaVe3M93GzA6erxUl3b"
+      },
+      {
+        "holiday": "valentine",
+        "before": 2,
+        "after": 0,
+        "enabled": true,
+        "color": "#cb416d",
+        "labels": {
+          "zh": "情人节 · 甜心兔",
+          "en": "Sweetheart bunny",
+          "jp": "ハートのうさぎ",
+          "ko": "하트 토끼",
+          "fr": "Lapin de cœur",
+          "de": "Herzhase"
+        },
+        "code": "MC17Qyl56EFS0xJghd1E9N5E4CtTlotfIyfjqkun94VIxpzUBPLHhuhAl3SWSG2h9MvcI9IIuVV1FjbaniODEZ1EfGYLZB3wut"
+      },
+      {
+        "holiday": "spring",
+        "before": 5,
+        "after": 6,
+        "enabled": true,
+        "color": "#c83436",
+        "labels": {
+          "zh": "春节 · 财神拜年",
+          "en": "New Year blessings",
+          "jp": "春節の福の神",
+          "ko": "설날 복주머니",
+          "fr": "Vœux du Nouvel An",
+          "de": "Frühlingsfest"
+        },
+        "code": "MC11ndtwmzPjkm6Ecr6l5oYgJRIcJ3vWfWm3wiQZnMYRsSxGjUuORCBpDfeNUTPBqCr8GpkDDHFZXUqsT95fE5MXHdslzpxPJ"
+      },
+      {
+        "holiday": "lantern",
+        "before": 2,
+        "after": 1,
+        "enabled": true,
+        "color": "#c3451e",
+        "labels": {
+          "zh": "元宵 · 花灯礼服",
+          "en": "Lantern night",
+          "jp": "灯りのドレス",
+          "ko": "등불 축제",
+          "fr": "Fête des lanternes",
+          "de": "Laternenfest"
+        },
+        "code": "MC1q6m0xceLFnybQCDLysYFd3ILsxxgVvVjwGrmZKJGfApikDdctZRKK3opJOVzUS3pia98y"
+      },
+      {
+        "holiday": "labour",
+        "before": 1,
+        "after": 3,
+        "enabled": true,
+        "color": "#197a64",
+        "labels": {
+          "zh": "五一 · 草帽出游",
+          "en": "May getaway",
+          "jp": "麦わら散歩",
+          "ko": "밀짚모자 소풍",
+          "fr": "Escapade de mai",
+          "de": "Maiausflug"
+        },
+        "code": "MC1q6m0xceLFnybQCDLysYFd3ILsxxgVvVjwGrmZKJGfApijLEzLllZYOV6bfIJyCNPW9cy7"
+      },
+      {
+        "holiday": "children",
+        "before": 2,
+        "after": 1,
+        "enabled": true,
+        "color": "#1379ad",
+        "labels": {
+          "zh": "六一 · 趴趴熊猫",
+          "en": "Playful panda",
+          "jp": "ごろごろパンダ",
+          "ko": "판다 놀이",
+          "fr": "Petit panda",
+          "de": "Kuschelpanda"
+        },
+        "code": "MC19aH7jTXgo0KGVxQn0qHeYYa0plXGrMCzHcULS6xbzzqagx9pzRp7UM2Sb3lqjsLlXwyhDefcdfmbxcwfyojfyMtzubiNZXgnWzO3ayV"
+      },
+      {
+        "holiday": "dragon",
+        "before": 3,
+        "after": 1,
+        "enabled": true,
+        "color": "#0a796a",
+        "labels": {
+          "zh": "端午 · 龙舟水手",
+          "en": "Dragon boat crew",
+          "jp": "舟の水兵",
+          "ko": "용선 선원",
+          "fr": "Équipage du dragon",
+          "de": "Drachenboot"
+        },
+        "code": "MC11ndtwmzPjkm6Ecr6l5oYgJRIcJ3vWfWm3wiQZnMYRsSxGjUuORCBpBuEZivG1ZuF8F0BArmUfaT1uF5SX8nVUna1y7a51L"
+      },
+      {
+        "holiday": "qixi",
+        "before": 2,
+        "after": 0,
+        "enabled": true,
+        "color": "#8453bc",
+        "labels": {
+          "zh": "七夕 · 星河法师",
+          "en": "Star mage",
+          "jp": "星の魔法使い",
+          "ko": "별빛 마법사",
+          "fr": "Mage des étoiles",
+          "de": "Sternenzauber"
+        },
+        "code": "MC17Qyl56EFS0xJghd1E9N5E4CtTlotfIyfjqkun94VIxpzUBPLHhuhAl28Q9XWk4jJxgTW24IEfJhroaQZyz9ZkKcbHAZOF2z"
+      },
+      {
+        "holiday": "autumn",
+        "before": 3,
+        "after": 1,
+        "enabled": true,
+        "color": "#87521f",
+        "labels": {
+          "zh": "中秋 · 月宫玉兔",
+          "en": "Moon rabbit",
+          "jp": "月のうさぎ",
+          "ko": "달토끼",
+          "fr": "Lapin de lune",
+          "de": "Mondhase"
+        },
+        "code": "MC11ndtwmzPjkm6Ecr6l5oYgJRIcJ3vWfWm3wiQZnMYRsSxGjUuORCBpDfgT4whjlmAleQnObJbmFBxtWeNXjWXYULj2GjCI6"
+      },
+      {
+        "holiday": "national",
+        "before": 1,
+        "after": 6,
+        "enabled": true,
+        "color": "#bc3527",
+        "labels": {
+          "zh": "国庆 · 金秋礼装",
+          "en": "Golden autumn",
+          "jp": "秋の礼装",
+          "ko": "가을 정장",
+          "fr": "Tenue d’automne",
+          "de": "Goldener Herbst"
+        },
+        "code": "MC1q6m0xceLFnybQCDLysYFd3ILsxxgVvVjwGrmZKJGfApikDYb1l3CnnW0ErpsbaLA4v5to"
+      },
+      {
+        "holiday": "halloween",
+        "before": 5,
+        "after": 0,
+        "enabled": true,
+        "color": "#a64c0c",
+        "labels": {
+          "zh": "万圣节 · 南瓜巫师",
+          "en": "Pumpkin wizard",
+          "jp": "かぼちゃ魔法使い",
+          "ko": "호박 마법사",
+          "fr": "Mage citrouille",
+          "de": "Kürbiszauber"
+        },
+        "code": "MC1H4EY178vyqgAvsESLZTvmcneb5NlO"
+      },
+      {
+        "holiday": "christmas",
+        "before": 7,
+        "after": 3,
+        "enabled": true,
+        "color": "#c33d52",
+        "labels": {
+          "zh": "试穿圣诞套装",
+          "en": "Try Santa",
+          "jp": "サンタを試着",
+          "ko": "산타 입어보기",
+          "fr": "Tenue de Noël",
+          "de": "Weihnachtslook"
+        },
+        "code": "MC1m9DPKkDHVOwVwPQYFw"
+      }
+    ],
+    "calendar": {
+      "2026": {
+        "spring": "02-17",
+        "lantern": "03-03",
+        "qingming": "04-05",
+        "dragon": "06-19",
+        "qixi": "08-19",
+        "autumn": "09-25",
+        "chongyang": "10-18",
+        "winter": "12-22"
+      },
+      "2027": {
+        "spring": "02-06",
+        "lantern": "02-20",
+        "qingming": "04-05",
+        "dragon": "06-09",
+        "qixi": "08-08",
+        "autumn": "09-15",
+        "chongyang": "10-08",
+        "winter": "12-22"
+      },
+      "2028": {
+        "spring": "01-26",
+        "lantern": "02-09",
+        "qingming": "04-04",
+        "dragon": "05-28",
+        "qixi": "08-26",
+        "autumn": "10-03",
+        "chongyang": "10-26",
+        "winter": "12-21"
+      },
+      "2029": {
+        "spring": "02-13",
+        "lantern": "02-27",
+        "qingming": "04-04",
+        "dragon": "06-16",
+        "qixi": "08-16",
+        "autumn": "09-22",
+        "chongyang": "10-16",
+        "winter": "12-21"
+      },
+      "2030": {
+        "spring": "02-03",
+        "lantern": "02-17",
+        "qingming": "04-05",
+        "dragon": "06-05",
+        "qixi": "08-05",
+        "autumn": "09-12",
+        "chongyang": "10-05",
+        "winter": "12-22"
+      },
+      "2031": {
+        "spring": "01-23",
+        "lantern": "02-06",
+        "qingming": "04-05",
+        "dragon": "06-24",
+        "qixi": "08-24",
+        "autumn": "10-01",
+        "chongyang": "10-24",
+        "winter": "12-22"
+      },
+      "2032": {
+        "spring": "02-11",
+        "lantern": "02-25",
+        "qingming": "04-04",
+        "dragon": "06-12",
+        "qixi": "08-12",
+        "autumn": "09-19",
+        "chongyang": "10-12",
+        "winter": "12-21"
+      },
+      "2033": {
+        "spring": "01-31",
+        "lantern": "02-14",
+        "qingming": "04-04",
+        "dragon": "06-01",
+        "qixi": "08-01",
+        "autumn": "09-08",
+        "chongyang": "10-01",
+        "winter": "12-21"
+      },
+      "2034": {
+        "spring": "02-19",
+        "lantern": "03-05",
+        "qingming": "04-05",
+        "dragon": "06-20",
+        "qixi": "08-20",
+        "autumn": "09-27",
+        "chongyang": "10-20",
+        "winter": "12-22"
+      },
+      "2035": {
+        "spring": "02-08",
+        "lantern": "02-22",
+        "qingming": "04-05",
+        "dragon": "06-10",
+        "qixi": "08-10",
+        "autumn": "09-16",
+        "chongyang": "10-09",
+        "winter": "12-22"
+      },
+      "2036": {
+        "spring": "01-28",
+        "lantern": "02-11",
+        "qingming": "04-04",
+        "dragon": "05-30",
+        "qixi": "08-28",
+        "autumn": "10-04",
+        "chongyang": "10-27",
+        "winter": "12-21"
+      }
     }
   },
   "friends": {

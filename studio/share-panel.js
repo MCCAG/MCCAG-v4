@@ -1,3 +1,4 @@
+import { celebrate } from './celebrate.js'
 import { makeCode } from './share.js'
 import { issueCodes, resolveShare } from './short.js'
 
@@ -181,11 +182,15 @@ export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
         preview.src = url
         retry.href = url
         retry.download = filename
-        retry.onclick = () => ready.then(({ code }) => onSave(snapshot.model, [code], 'retry'))
+        retry.onclick = () => {
+          celebrate('save', dialog)
+          ready.then(({ code }) => onSave(snapshot.model, [code], 'retry'))
+        }
         preview.alt = t('modelNames')[snapshot.model]
       }
       dialog.showModal()
       dialog.querySelector('.share-content').scrollTop = 0
+      celebrate(blob ? 'save' : 'share', dialog)
     }
   }
   return prepare

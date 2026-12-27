@@ -193,7 +193,7 @@ export function connectSite(offline) {
     data = localContent(data, locale)
     info(data)
     ads(data.advertising, now)
-    latest = { data, country, version: cache.versions.announcement || data.announcement?.date }
+    latest = { data, country, now, version: cache.versions.announcement || data.announcement?.date }
     listener?.(latest)
     return latest
   }
@@ -217,6 +217,11 @@ export function connectSite(offline) {
     }
     if (dirty || moved || !latest) return render(cache.data, result.now)
     ads(cache.data.advertising, result.now)
+    // The first sync may only return a clock when the cached content is current.
+    if (Number.isFinite(result.now) && !Number.isFinite(latest.now)) {
+      latest.now = result.now
+      listener?.(latest)
+    }
     return latest
   }
   async function fallback() {

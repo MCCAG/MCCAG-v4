@@ -12,6 +12,7 @@
     @font-face{font-family:Pixel;src:url(Resources/Hangul.woff?v=39d8461f96b0);unicode-range:U+1100-11FF,U+3130-318F,U+AC00-D7A3;font-display:swap}
     html,body { height:100%;overflow:hidden }
     body { display:grid;grid-template-rows:minmax(0,1fr) auto auto;margin:0; color:#506b90; font:13px/1.6 Pixel,sans-serif; text-align:center; }
+    html:has(body.dark) { color-scheme:dark }
     body.dark { color:#b7ccea }
     div { min-height:0; padding-bottom:4px }
     canvas { display:block;height:100%;max-width:100%;object-fit:contain;border-radius:10px;margin:auto }
