@@ -1,11 +1,16 @@
-import { defaults as languageDefaults } from './catalog.js'
-import { serviceRoot } from './environment.js'
+import { rigAssets } from './rig-assets.js'
+import { needsItemAtlas } from './rig-options.js'
+import { $, $$, storage } from './dom.js'
+import { languageController } from './locale.js'
+import { modelCards } from './model-cards.js'
+import { notices } from './notices.js'
+import { gestures } from './gestures.js'
+import { setupTheme } from './theme.js'
 import { menu, syncMenu, closeMenu } from './menus.js'
 import { connectSite } from './site.js'
 import { defaults, models, sizes } from './quick.js'
-import { editor, syncRange } from './editor.js'
-let setItems,
-  sharePanel,
+import { editor } from './editor.js'
+let sharePanel,
   makeCode,
   presets,
   setView,
@@ -25,9 +30,10 @@ let setItems,
   prepareShare,
   starting
 
-const $ = (selector) => document.querySelector(selector)
-const $$ = (selector) => [...document.querySelectorAll(selector)]
 const offline = window.MCCAG_OFFLINE
+const linkedModel = () => /^#model=(minimal|vintage|side|sprite|chibi|rig)$/.exec(location.hash)?.[1]
+const linkedSource = () => /^#source=(mojang|upload|website)$/.exec(location.hash)?.[1]
+let controlsReady = false
 const site = connectSite(offline)
 const paths = {
   link: 'M14 4h6v6M20 4l-9 9m-1-8H4v15h15v-6',
@@ -55,18 +61,11 @@ for (const page of pages) {
 }
 $$('select').forEach(menu)
 $$('[data-icon]').forEach((i) => (i.innerHTML = icon(i.dataset.icon)))
-const references = [
-  ['https://www.bilibili.com/video/BV1rB4y1F7dW/'],
-  [null],
-  ['https://www.youtube.com/watch?v=2_VWUkZH06g'],
-  ['https://sss.1m3.jp/', 'SkinSprite Studio'],
-  ['https://dot-chibiko.chabo.tokyo/', 'Dot Chibiko'],
-  ['https://mcskins.top/avatar-maker', 'MCSkins'],
-]
 const state = {
   skin: null,
+  loadItems: ensureItems,
   source: 'mojang',
-  model: 'minimal',
+  model: linkedModel() || 'minimal',
   tab: 'style',
   part: 'model',
   all: Object.fromEntries(models.map((k) => [k, defaults(k)])),
@@ -81,125 +80,13 @@ const isMotion = () => state.model === 'chibi' && current().animate
 const isAnimation = () => isMotion() && state.format !== 'PNG'
 let words = {},
   sample,
-  languageSerial = 0,
   requestId = 0,
-  progressNotice,
   announcement
 const t = (key) => words[key]
-function storage(key, val) {
-  try {
-    if (val === undefined) return localStorage.getItem(key)
-    if (val === null) localStorage.removeItem(key)
-    else localStorage.setItem(key, val)
-  } catch {}
-}
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-function dismissNotice(node) {
-  if (!node?.isConnected || node.dataset.closing) return
-  node.dataset.closing = '1'
-  if (reduced() || !node.animate) return node.remove()
-  node
-    .animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-6px)' }], {
-      duration: 150,
-      fill: 'forwards',
-    })
-    .finished.finally(() => node.remove())
-}
-function finishProgress() {
-  dismissNotice(progressNotice)
-  progressNotice = null
-}
-function placeNotices() {
-  const host = $('.notification-list')
-  if (host?.childElementCount) {
-    const bottom = $('.header-bar')?.getBoundingClientRect().bottom || 0
-    host.style.setProperty('--notice-top', Math.max(0, Math.ceil(bottom)) + 12 + 'px')
-  }
-}
-window.addEventListener('resize', placeNotices)
-window.addEventListener('scroll', placeNotices, { passive: true })
-function notify(message, error = false, sticky = false) {
-  const host = $('.notification-list')
-  const node = (sticky && progressNotice) || document.createElement('li')
-  const content = node.firstElementChild || document.createElement('p')
-  content.textContent = message || t('failed') || '加载失败'
-  node.className = error ? 'error' : 'success'
-  if (node.isConnected) return
-  if (error && [t('fileError'), t('skinSize')].includes(message)) site.fault('file')
-  for (const old of [...host.children])
-    if (old !== progressNotice && old.textContent === content.textContent) old.remove()
-  node.append(content)
-  host.append(node)
-  placeNotices()
-  while (host.childElementCount > 3)
-    ([...host.children].find((n) => n !== progressNotice) || host.firstElementChild).remove()
-  if (!reduced() && node.animate)
-    node.animate(
-      [
-        { transform: 'translateY(-8px)', opacity: 0 },
-        { transform: 'none', opacity: 1 },
-      ],
-      { duration: 220, easing: 'ease-out' },
-    )
-  if (sticky) progressNotice = node
-  else setTimeout(() => dismissNotice(node), error ? 4900 : 2700)
-}
-let manualChoice, lastShownStamp
-let languageToken = '',
-  selectedLang = ''
-async function language(lang) {
-  const catalog = site.catalog()
-  if (catalog && !catalog[lang]) lang = lang.startsWith('zh') ? 'zh' : 'en'
-  const version = catalog?.[lang]?.version || languageDefaults[lang]
-  const stamp = lang + '@' + version
-  if (stamp === languageToken) return
-  const seq = ++languageSerial
-  const key = 'mccag:i18n:44:' + lang
-  let data = offline?.languages?.[lang]
-  let local
-  try {
-    local = JSON.parse(storage(key))
-  } catch {}
-  if (!data && local?.version === version && local?.data?.modelNames) data = local.data
-  if (!data) {
-    const built = languageDefaults[lang] === version
-    const url = built
-      ? 'Resources/Data/Languages/' + lang + '.json?v=' + version
-      : serviceRoot + '?api=language&lang=' + encodeURIComponent(lang) + '&v=' + version
-    try {
-      const response = await fetch(url, { cache: 'force-cache', credentials: 'omit' })
-      if (!response.ok) throw Error('language')
-      data = await response.json()
-      if (!data?.modelNames) throw Error('language')
-      storage(key, JSON.stringify({ version, data }))
-    } catch (e) {
-      site.fault('language')
-      if (seq !== languageSerial) return
-      if (local?.data?.modelNames) data = local.data
-      else if (lang !== 'en') return language('en')
-      else throw e
-    }
-  }
-  // A returning tab may still have the six-view dictionary before the first site sync.
-  if (!data.armorNames || data.viewNames?.length !== 9) {
-    const builtIn = languageDefaults[lang] ? lang : 'en'
-    const url = 'Resources/Data/Languages/' + builtIn + '.json?v=' + languageDefaults[builtIn]
-    const fresh = await fetch(url, { cache: 'force-cache' }).then((r) => r.json()).catch(() => null)
-    if (!fresh?.armorNames) {
-      if (lang !== 'en') return language('en')
-      throw Error('language')
-    }
-    const views = fresh.viewNames.map((v, i) => data.viewNames?.[i] || v)
-    data = { ...fresh, ...data, viewNames: views }
-  }
-  if (seq !== languageSerial) return
-  if (selectedLang && selectedLang !== lang) {
-    for (const n of $$('.notification-list li')) if (n !== progressNotice) n.remove()
-  }
+const { notify, finishProgress, clearTransient } = notices(t, site)
+let lastShownStamp
+function applyLanguage(data, lang) {
   words = data
-  selectedLang = lang
-  languageToken = stamp
-  document.documentElement.lang = lang === 'jp' ? 'ja' : lang
   $('#language').value = lang
   $$('[i18n]').forEach((n) => {
     const label = t(n.getAttribute('i18n'))
@@ -226,10 +113,9 @@ async function language(lang) {
   $('#announce').title = t('news')
   $('#announce').setAttribute('aria-label', t('news'))
   $('#language-switch').title = t('language-alt')
-  updateModelCards()
+  cards.translate()
   for (const o of Object.values(state.all)) o.waitText = t('wait')
-  if (document.querySelector('[data-model]')) rebuild(true)
-  site.translate(words)
+  if (controlsReady) rebuild(true)
 }
 function metadata() {
   syncMotion()
@@ -241,12 +127,12 @@ function metadata() {
   output('.restore').hidden = !state.skin || state.skin === sample
   output('.preview').setAttribute('aria-label', name)
   output('.stage').classList.toggle('interactive', !!state.skin && state.model === 'rig')
-  const [url] = references[i],
+  const url = cards.creditURL(i),
     credit = $('#credit')
   if (url) credit.href = url
   else credit.removeAttribute('href')
-  credit.querySelector('span').textContent = creditLabel(i)
-  credit.dataset.tip = t('float-tips-' + state.model) || creditLabel(i)
+  credit.querySelector('span').textContent = cards.creditLabel(i)
+  credit.dataset.tip = t('float-tips-' + state.model) || cards.creditLabel(i)
   credit.querySelector('i').hidden = !url
   $$('[data-model]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.model === state.model))
   $$('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === state.tab))
@@ -264,84 +150,21 @@ function metadata() {
   syncMenu(output('.format'))
 }
 
-function creditLabel(i) {
-  const source = references[i][1]
-  return source
-    ? t('inspired') + (document.documentElement.lang === 'zh' ? '：' : ' · ') + source
-    : t('model-' + models[i] + '-inspiration')
-}
-function updateModelCards() {
-  for (const card of $$('[data-model]')) {
-    card.querySelector('b').textContent = t('modelNames')[card.dataset.model]
-  }
-  $$('.inspiration').forEach((link, i) => {
-    const label = creditLabel(i)
-    const author = references[i][1] || label.split(/[：:]/).pop().trim()
-    const prefix = document.createElement('span')
-    prefix.className = 'credit-prefix'
-    prefix.textContent = label.slice(0, -author.length)
-    link.querySelector('span').replaceChildren(prefix, author)
-    link.classList.toggle('long', author.length > 14)
-    link.dataset.tip = t('float-tips-' + models[i]) || label
-    if (link.href) link.setAttribute('aria-label', label)
-  })
-}
-let bannerTicket = 0
-let sampleDir = ''
-function thumbnails() {
-  const skin = state.skin,
-    compact = narrow.matches,
-    example = !skin || skin === sample
-  const dir = 'Resources/Previews/' + (compact ? 'mobile/' : 'pc/')
-  if (example && sampleDir === dir) return
-  sampleDir = example ? dir : ''
-  const ticket = ++bannerTicket
-  const cards = $$('[data-model]')
-  for (const card of cards) card.setAttribute('aria-busy', 'true')
-  function finish(card, url) {
-    if (ticket !== bannerTicket) return
-    if (url) card.style.setProperty('--art', 'url("' + url + '")')
-    else card.style.removeProperty('--art')
-    card.removeAttribute('aria-busy')
-  }
-  function load(card, url) {
-    const image = new Image()
-    image.onload = () => finish(card, url)
-    image.onerror = () => finish(card)
-    image.src = url
-  }
-  if (example) {
-    for (const card of cards)
-      load(card, new URL(dir + card.dataset.model + '-card.webp', document.baseURI).href)
-    return
-  }
-  const list = [state.model, ...models.filter((m) => m !== state.model)]
-  function next() {
-    if (ticket !== bannerTicket || !list.length) return
-    const model = list.shift(),
-      item = $('[data-model="' + model + '"]')
-    try {
-      load(item, banner(skin, model, compact))
-    } catch {
-      finish(item)
-    }
-    if (list.length) requestAnimationFrame(next)
-  }
-  requestAnimationFrame(next)
-}
-let itemPromise
+const assets = rigAssets(
+  () => state.engine,
+  offline,
+  () => {
+    site.fault('resource')
+    notify(t('failed'), true)
+  },
+)
+state.prepareRig = assets.prepare
 async function ensureItems() {
   if (!state.engine || state.itemsReady) return
-  itemPromise ??= loadImage(offline?.items || 'Resources/Items.png')
-    .then((img) => {
-      setItems(img)
-      state.itemsReady = true
-    })
-    .catch(() => {
-      site.fault('resource')
-      itemPromise = null
-    })
-  await itemPromise
+  if (await assets.items()) {
+    state.itemsReady = true
+    if (state.model === 'rig' && needsItemAtlas(current())) refresh()
+  }
 }
 let drawing = 0,
   fast = false,
@@ -361,11 +184,19 @@ function draw(quick = false) {
           : state.model === 'sprite'
             ? 800
             : 1000
-  const c = render(state.skin, state.model, current(), length, { phase: state.phase, quick, outputSize: isAnimation() ? state.gifSize : state.pngSize })
+  const c = render(state.skin, state.model, current(), length, {
+    phase: state.phase,
+    quick,
+    interactive: true,
+    outputSize: isAnimation() ? state.gifSize : state.pngSize,
+  })
   const target = output('.preview')
   if (target.width !== length) target.width = target.height = length
   paint(target, c)
-  document.body.classList.remove('static-mode')
+  if (document.body.classList.contains('static-mode')) {
+    document.body.classList.remove('static-mode')
+    document.dispatchEvent(new Event('mccag:ready'))
+  }
   if (!queryBusy && target.closest('.stage')?.classList.contains('loading')) busy(false)
   if (zoomed) paint($('#large canvas'), c)
   if (!$('#mini').hidden) paint($('#mini canvas'), c)
@@ -387,12 +218,7 @@ function updateControls(quick = false) {
 }
 function rebuild(keep = false) {
   metadata()
-  if (state.model === 'rig' && state.skin && !state.itemsReady && !itemPromise)
-    ensureItems().then(() => {
-      // Static item tiles share the atlas. Do not detach active joint controls
-      // or close their menu when a late image finishes loading.
-      if (state.model === 'rig' && state.itemsReady) refresh()
-    })
+  if (state.model === 'rig' && state.skin && needsItemAtlas(current())) ensureItems()
   editor($('#controls'), state, t, updateControls, notify, keep)
   if (state.skin) refresh()
 }
@@ -401,7 +227,7 @@ function useSkin(skin, identity = null) {
   state.usingSample = skin === sample
   state.identity = identity
   state.skin = skin
-  thumbnails()
+  refreshCards()
   rebuild(firstSample)
 }
 function shareSnapshot(options = current()) {
@@ -416,6 +242,7 @@ function shareSnapshot(options = current()) {
   }
 }
 async function applyShare({ model, options, format, size, identity, phase, code }) {
+  if (model === 'rig' && !(await assets.prepare(options))) return
   site.track('l', model, code)
   const same =
     identity && state.identity && ['method', 'name', 'host'].every((k) => identity[k] === state.identity[k])
@@ -441,7 +268,6 @@ async function applyShare({ model, options, format, size, identity, phase, code 
     ++requestId
     queryBusy = false
     busy(false)
-    if (model === 'rig') await ensureItems()
     useSkin(same ? state.skin : sample, identity)
     notify(t('loaded'))
     return
@@ -510,56 +336,13 @@ function edit(tab, shortcut = false) {
   }
 }
 const narrow = matchMedia('(max-width:980px)')
-function attachTip(link) {
-  const tip = $('#tips')
-  const hide = () => (tip.hidden = true)
-  function show(x, y) {
-    if (!link.dataset.tip) return
-    tip.textContent = link.dataset.tip
-    tip.hidden = false
-    tip.style.left =
-      Math.max(6, Math.min(x + 10, document.documentElement.clientWidth - tip.offsetWidth - 8)) + 'px'
-    tip.style.top = Math.max(6, Math.min(y + 10, window.innerHeight - tip.offsetHeight - 8)) + 'px'
-  }
-  function follow(e) {
-    if (e.pointerType === 'touch') {
-      const bounds = link.getBoundingClientRect()
-      show(bounds.left, bounds.top - 56)
-    } else show(e.clientX, e.clientY)
-  }
-  link.onpointerenter = link.onpointermove = link.onpointerdown = follow
-  link.onfocus = () => {
-    if (!link.matches(':focus-visible')) return
-    const bounds = link.getBoundingClientRect()
-    show(bounds.left, bounds.bottom)
-  }
-  link.onblur = link.onpointercancel = link.onpointerleave = link.onclick = hide
+const cards = modelCards(t, icon)
+function refreshCards() {
+  cards.refresh(state.skin, sample, narrow.matches, banner, state.model)
 }
+
 function setupButtons() {
-  attachTip($('#credit'))
-  const container = $('#models')
-  models.forEach((model, i) => {
-    const card = document.createElement('div')
-    card.className = 'model-card'
-    const b = document.createElement('button')
-    b.className = 'model'
-    b.dataset.model = model
-    b.innerHTML = '<span class="thumb" aria-hidden="true"></span><b></b>'
-    b.onclick = () => updateModel(model)
-    const link = document.createElement(references[i][0] ? 'a' : 'span')
-    if (references[i][0]) {
-      link.href = references[i][0]
-      link.target = '_blank'
-      link.rel = 'noopener'
-    }
-    link.className = 'inspiration'
-    link.innerHTML = '<span></span>' + (references[i][0] ? icon('link') : '')
-    attachTip(link)
-    if (!references[i][0]) link.addEventListener('click', b.onclick)
-    card.append(b, link)
-    container.append(card)
-  })
-  updateModelCards()
+  cards.bind(updateModel)
   $$('[data-source]').forEach((b) => (b.onclick = () => source(b.dataset.source)))
   $$('[data-tab]').forEach((b) => (b.onclick = () => edit(b.dataset.tab)))
   $$('[data-edit]').forEach(
@@ -617,12 +400,7 @@ function setupButtons() {
       useSkin(sample)
       notify(t('sampleRestored'))
     }
-    gestures(el('preview'))
-  }
-  $('#language').onchange = (e) => {
-    manualChoice = e.target.value
-    storage('language', e.target.value)
-    language(e.target.value).catch(() => notify(t('failed'), true))
+    gestures(el('preview'), state, site, refresh)
   }
   $('#close').onclick = () => $('#large').close()
   $('#large').onclick = (e) => {
@@ -653,7 +431,7 @@ function showAnnouncement() {
 let queryBusy = false
 function busy(value) {
   $$('.generate-button').forEach((b) => (b.disabled = value))
-  $$('.stage').forEach((n) => {
+  $$('.stage, #mini').forEach((n) => {
     n.classList.toggle('loading', value)
     n.setAttribute('aria-busy', String(value))
   })
@@ -688,7 +466,7 @@ async function acquire(task, identity = null, fromShare = false) {
   } finally {
     if (id === requestId) {
       queryBusy = false
-      busy(false)
+      if (!skin) busy(false)
     }
   }
   if (id !== requestId) return
@@ -705,7 +483,6 @@ async function enableEngine() {
       busy(true)
       const engine = await import('./engine.js')
       ;({
-        setItems,
         sharePanel,
         makeCode,
         presets,
@@ -730,7 +507,8 @@ async function enableEngine() {
       prepareShare = sharePanel(
         (key) => t(key),
         applyShare,
-        (model, codes, kind) => kind === 'share' ? site.track('s', model, codes[0]) : site.save(model, codes, kind),
+        (model, codes, kind) =>
+          kind === 'share' ? site.track('s', model, codes[0]) : site.save(model, codes, kind),
         () => {
           site.track('i')
           site.fault('share')
@@ -780,24 +558,24 @@ function setupInputs() {
       { mojang: 'j', website: 'w', upload: 'u' }[b.dataset.source] ||
       { style: 't', bg: 'h' }[b.dataset.edit || b.dataset.tab] ||
       (b.hasAttribute('data-info')
-          ? 'I'
-          : b.matches('.expand')
-            ? 'z'
-            : b.matches('.restore')
-              ? 'q'
-              : b.matches('.save')
-                ? 'G'
-                : b.matches('.play')
-                  ? 'n'
-                  : b.matches('[i18n="donate"]')
-                    ? 'd'
-                    : b.closest('#controls')
-                      ? b.hasAttribute('data-choice')
-                        ? 'P'
-                        : state.tab === 'bg'
-                          ? 'v'
-                          : 'k'
-                      : null)
+        ? 'I'
+        : b.matches('.expand')
+          ? 'z'
+          : b.matches('.restore')
+            ? 'q'
+            : b.matches('.save')
+              ? 'G'
+              : b.matches('.play')
+                ? 'n'
+                : b.matches('[i18n="donate"]')
+                  ? 'd'
+                  : b.closest('#controls')
+                    ? b.hasAttribute('data-choice')
+                      ? 'P'
+                      : state.tab === 'bg'
+                        ? 'v'
+                        : 'k'
+                    : null)
     if (b.dataset.friend) return site.track('J', '', b.dataset.friend)
     if (b.matches('.community,.contact-jump,#contact-section a')) return site.track('C')
     if (b.dataset.info)
@@ -888,72 +666,6 @@ function setupInputs() {
     }
   }
 }
-function gestures(c) {
-  const points = new Map()
-  const clamp = (n, l, h) => Math.max(l, Math.min(h, n))
-  const wrap = (v) => ((Math.round(v) + 540) % 360) - 180
-  const distance = () => {
-    const [p, q] = [...points.values()]
-    return Math.hypot(p.x - q.x, p.y - q.y)
-  }
-  function update(o) {
-    for (const input of $$('#controls input[type=range]')) {
-      const key = input.dataset.key
-      if (key.startsWith('axis')) {
-        if (state.part === 'model') syncRange(input, o.model[+key.slice(-1)])
-      } else if (['scale', 'dx', 'dy'].includes(key)) syncRange(input, o[key])
-    }
-    refresh(true)
-  }
-  let rotateAfter = 0
-  c.onpointerdown = (e) => {
-    if (!state.skin || state.model !== 'rig') return
-    if (e.pointerType === 'touch') rotateAfter = points.size ? Infinity : performance.now() + 180
-    site.track('y', state.model)
-    c.setPointerCapture(e.pointerId)
-    points.set(e.pointerId, { x: e.clientX, y: e.clientY })
-  }
-  c.onpointermove = (e) => {
-    if (state.model !== 'rig' || !points.has(e.pointerId)) return
-    const prev = points.get(e.pointerId),
-      dx = e.clientX - prev.x,
-      dy = e.clientY - prev.y,
-      o = current()
-    const dist = points.size > 1 ? distance() : 0
-    points.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    if (dist > 0) o.scale = clamp(Math.round((o.scale * distance()) / dist), 30, 250)
-    if (e.shiftKey || e.buttons === 2 || points.size > 1) {
-      const k = 100 / c.clientWidth / points.size
-      o.dx = clamp(o.dx + dx * k, -70, 70)
-      o.dy = clamp(o.dy + dy * k, -70, 70)
-    } else {
-      if (e.pointerType === 'touch' && performance.now() < rotateAfter) return
-      o.model[1] = wrap(o.model[1] + (dx * 180) / c.clientWidth)
-      o.model[0] = wrap(o.model[0] - (dy * 180) / c.clientWidth)
-    }
-    update(o)
-  }
-  c.onlostpointercapture =
-    c.onpointerup =
-    c.onpointercancel =
-      (e) => {
-        if (points.delete(e.pointerId)) refresh()
-      }
-  c.oncontextmenu = (e) => {
-    if (state.model === 'rig') e.preventDefault()
-  }
-  c.addEventListener(
-    'wheel',
-    (e) => {
-      if (!state.skin || state.model !== 'rig') return
-      e.preventDefault()
-      const o = current()
-      o.scale = clamp(o.scale - Math.sign(e.deltaY) * 5, 30, 250)
-      update(o)
-    },
-    { passive: false },
-  )
-}
 let exporting = false
 async function download() {
   if (exporting || !state.skin) return
@@ -966,7 +678,9 @@ async function download() {
   exporting = true
   $$('.downloads button, [data-share]').forEach((b) => (b.disabled = true))
   try {
-    const showSaved = prepareShare(shareSnapshot(o), true)
+    const snapshot = shareSnapshot(o)
+    if (model === 'rig' && !(await assets.prepare(o))) return
+    const showSaved = prepareShare(snapshot, true)
     let blob
     if (animated) {
       const label = t('exporting')
@@ -1012,6 +726,7 @@ state.saveAll = async () => {
       o = structuredSettings(current()),
       n = state.pngSize
     const snapshot = shareSnapshot(o)
+    if (!(await assets.prepare({ ...o, onlyHead: false }))) return
     const codes = presets.map((_, index) => makeCode({ ...snapshot, options: setView({ ...o }, index) }))
     const blob = await viewsZip(
       skin,
@@ -1021,7 +736,9 @@ state.saveAll = async () => {
       png,
     )
     saveFile(blob, 'MCCAG-3D-' + n + 'px.zip')
-    import('./short.js').then(({ issueCodes }) => issueCodes(codes)).catch(() => codes)
+    state.engine
+      .issueCodes(codes)
+      .catch(() => codes)
       .then((tokens) => site.save('rig', tokens, 'zip'))
   } catch (e) {
     site.fault('save')
@@ -1052,9 +769,29 @@ function miniPreview() {
   mobile.addEventListener('change', show)
   show()
 }
+// Stop rendering GIF frames while both previews are out of view.
 let motionTimer
+let visiblePreviews
+function motionVisible() {
+  return !visiblePreviews || visiblePreviews.size || $('#large').open
+}
+if ('IntersectionObserver' in window) {
+  const visible = new Set()
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) visible.add(e.target)
+        else visible.delete(e.target)
+      }
+      visiblePreviews = visible
+      syncMotion()
+    },
+    { rootMargin: '64px' },
+  )
+  $$('.stage, #mini, #large').forEach((n) => observer.observe(n))
+}
 function syncMotion() {
-  if (!state.skin || state.paused || document.hidden || !isMotion()) {
+  if (!state.skin || state.paused || document.hidden || !isMotion() || !motionVisible()) {
     clearInterval(motionTimer)
     motionTimer = null
     return
@@ -1062,7 +799,7 @@ function syncMotion() {
   if (motionTimer) return
   let last = performance.now()
   motionTimer = setInterval(() => {
-    if (document.hidden || state.paused || !isMotion()) return syncMotion()
+    if (document.hidden || state.paused || !isMotion() || !motionVisible()) return syncMotion()
     const time = performance.now(),
       o = current()
     state.phase = (state.phase + (Math.min(180, time - last) * o.speed) / duration(o.motion, o.pixelated)) % 1
@@ -1070,74 +807,37 @@ function syncMotion() {
     refresh()
   }, 50)
 }
-function languageAt(country, list) {
-  if (!country || country === 'ZZ') return 'en'
-  const known = {
-    CN: 'zh',
-    HK: 'zh',
-    MO: 'zh',
-    TW: 'zh',
-    JP: 'jp',
-    KR: 'ko',
-    KP: 'ko',
-    FR: 'fr',
-    MC: 'fr',
-    DE: 'de',
-    AT: 'de',
-    LI: 'de',
-  }
-  let primary = known[country]
-  try {
-    primary ||= new Intl.Locale('und-' + country).maximize().language
-  } catch {}
-  return (
-    [primary + '-' + country.toLowerCase(), primary, primary === 'ja' ? 'jp' : 'en', 'en'].find(
-      (k) => list[k],
-    ) || 'en'
-  )
-}
 async function init() {
-  let preference = storage('language')
-  const preferred = preference || storage('mccag:auto-language') || 'en'
-  const supported = [...$('#language').options].map((o) => o.value)
+  const { initial, select, resolve } = languageController({
+    site,
+    offline,
+    apply: applyLanguage,
+    clearTransient,
+  })
+  $('#language').onchange = (e) => select(e.target.value).catch(() => notify(t('failed'), true))
   const renderReady = enableEngine()
-  await language(site.catalog()?.[preferred] || supported.includes(preferred) ? preferred : 'en')
+  refreshCards()
+  await initial()
   setupButtons()
   setupInputs()
-  thumbnails()
-  rebuild()
+  if (linkedSource()) source(linkedSource())
+  window.addEventListener('hashchange', () => {
+    if (linkedModel()) updateModel(linkedModel())
+    if (linkedSource()) source(linkedSource())
+  })
   miniPreview()
+  controlsReady = true
+  if (!sample) rebuild()
   narrow.addEventListener('change', () => {
-    thumbnails()
+    refreshCards()
     rebuild()
   })
   if (await renderReady) {
     if (!state.skin) useSkin(sample)
+    else if (!drawing) rebuild()
   } else $('#start-failure').hidden = false
   site.listen(({ data, version, country }) => {
-    const list = data.languages
-    if (list) {
-      const select = $('#language')
-      const old = select.value
-      const names = Object.entries(list)
-      if (
-        names.map(([k, v]) => k + v.label).join('|') !==
-        [...select.options].map((o) => o.value + o.text).join('|')
-      ) {
-        select.replaceChildren(...names.map(([k, v]) => new Option(v.label, k)))
-        select.value = list[old] ? old : 'en'
-        syncMenu(select)
-      }
-      const manual = manualChoice || preference
-      const picked = country ? languageAt(country, list) : preferred
-      if (country && !manual) storage('mccag:auto-language', picked)
-      const target = list[manual] ? manual : list[picked] ? picked : 'en'
-      if (target + '@' + list[target]?.version !== languageToken) {
-        language(target).catch(() => site.fault('language'))
-        return
-      }
-      if (!country && !manual && !offline) return
-    }
+    if (!resolve(data.languages, country)) return
     const next = data.announcement
     if (!next && !document.documentElement.lang.startsWith('zh')) $('#alert-dialog').close()
     if (!next?.title || !next.content || next.enabled === false) {
@@ -1171,68 +871,4 @@ init().catch((e) => {
   notify(t('failed') || '请通过 HTTP 访问本站，或直接打开离线版 HTML。', true, true)
 })
 
-// A manual choice lasts until the next local 07:00 / 20:00 boundary or reload.
-function setupTheme() {
-  const root = document.documentElement,
-    button = $('#theme-switch')
-  let period,
-    busy = false
-  function apply(night) {
-    root.dataset.theme = night ? 'night' : 'day'
-    button.setAttribute('aria-pressed', String(night))
-    document.querySelector('meta[name="theme-color"]').content = night ? '#16253c' : '#ffffff'
-  }
-  function clock() {
-    const now = new Date(),
-      h = now.getHours()
-    const boundary = new Date(now)
-    boundary.setHours(h < 7 ? -4 : h < 20 ? 7 : 20, 0, 0, 0)
-    if (period !== +boundary) apply(h < 7 || h >= 20)
-    period = +boundary
-  }
-  clock()
-  setInterval(clock, 30000)
-  document.addEventListener('visibilitychange', clock)
-  button.onclick = async () => {
-    if (busy) return
-    const next = root.dataset.theme !== 'night'
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return apply(next)
-    const box = button.getBoundingClientRect()
-    const x = box.left + box.width / 2,
-      y = box.top + box.height / 2
-    const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)))
-    const circle = (r) => 'circle(' + r + 'px at ' + x + 'px ' + y + 'px)'
-    const timing = { duration: 510, easing: 'cubic-bezier(.2,.65,.25,1)' }
-    busy = true
-    try {
-      if (document.startViewTransition) {
-        const change = document.startViewTransition(() => apply(next))
-        await change.ready
-        root.animate(
-          { clipPath: [circle(0), circle(radius)] },
-          { ...timing, pseudoElement: '::view-transition-new(root)' },
-        )
-        await change.finished
-      } else {
-        // Older engines can still show the circular reveal without duplicating the editor.
-        const veil = document.createElement('div')
-        veil.className = 'theme-veil'
-        veil.style.background = next ? '#0e182b' : '#fff'
-        document.body.append(veil)
-        try {
-          await veil.animate({ clipPath: [circle(0), circle(radius)] }, { ...timing, fill: 'forwards' })
-            .finished
-          apply(next)
-          await veil.animate({ opacity: [1, 0] }, { duration: 140 }).finished
-        } finally {
-          veil.remove()
-        }
-      }
-    } catch {
-      apply(next)
-    } finally {
-      busy = false
-    }
-  }
-}
 setupTheme()

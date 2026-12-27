@@ -7,6 +7,7 @@ export const firstItem = 639,
 const tiles = new Map()
 let atlas
 export function setItems(image) {
+  if (image !== atlas) tiles.clear()
   atlas = image
 }
 export function itemTile(id) {

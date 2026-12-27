@@ -16,7 +16,7 @@ import {
   pageSize,
 } from './quick.js'
 
-import { armorSlots, materials } from './rig-options.js'
+import { equipmentPicker } from './equipment-picker.js'
 
 // Static and live modes use the same controls and parameter state.
 function strip(group, index = 0, count = 1) {
@@ -83,9 +83,25 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     details.open = opened.includes(id)
     details.append(element('summary', '', t(id)))
     parent.append(details)
-    parent = details
-    callback()
-    parent = prev
+    const build = () => {
+      if (id === 'tools') state.loadItems?.()
+      parent = details
+      try {
+        callback()
+      } finally {
+        parent = prev
+      }
+    }
+    // Avoid constructing 40 item tiles and binding their listeners for a closed panel.
+    if (!['tools', 'armor'].includes(id) || details.open) build()
+    else {
+      const onOpen = () => {
+        if (!details.open) return
+        details.removeEventListener('toggle', onOpen)
+        build()
+      }
+      details.addEventListener('toggle', onOpen)
+    }
   }
   function pick(title, items, value, onChange, cols = items.length) {
     const area = field(title)
@@ -117,7 +133,10 @@ export function editor(root, state, t, refresh, notify, keep = false) {
   function facing() {
     pick(
       t('facing'),
-      [['right', t('right')], ['left', t('left')]],
+      [
+        ['right', t('right')],
+        ['left', t('left')],
+      ],
       o.mirror ? 'left' : o.facing,
       (value) => {
         o.facing = value
@@ -212,7 +231,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     input.onchange = async () => {
       if (!input.files.length) return
       try {
-        const { localFile } = await import('./source.js')
+        const { localFile } = state.engine || (await import('./engine.js'))
         const file = await localFile(input.files[0], kind)
         if (state.all[model] === o) {
           assign(file)
@@ -236,9 +255,26 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     // Keep one set for the active skin and release it on the next skin change.
     let thumbnails
     if (model === 'rig' && skin && !state.usingSample) {
-      const key = [o.arms, o.coat, o.layer, o.voxelLayer, o.connectedJoints,
-        o.ambient, o.ambientColor, o.light, o.lightColor, o.sun, o.elevation,
-        o.shadows, o.floor, o.floorColor, o.helmet, o.chestplate, o.leggings, o.boots].join('/')
+      const key = [
+        o.arms,
+        o.coat,
+        o.layer,
+        o.voxelLayer,
+        o.connectedJoints,
+        o.ambient,
+        o.ambientColor,
+        o.light,
+        o.lightColor,
+        o.sun,
+        o.elevation,
+        o.shadows,
+        o.floor,
+        o.floorColor,
+        o.helmet,
+        o.chestplate,
+        o.leggings,
+        o.boots,
+      ].join('/')
       if (state.rigTiles?.skin !== skin || state.rigTiles.key !== key)
         state.rigTiles = { skin, key, tiles: [] }
       thumbnails = state.rigTiles.tiles
@@ -581,8 +617,11 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       try {
         const { readPose } = await import('./rig-params.js')
         const raw = input.value.trim()
-        const next = raw.startsWith('{') ? readPose(raw) : (await (await import('./short.js')).resolveShare(raw))
+        const next = raw.startsWith('{')
+          ? readPose(raw)
+          : await (state.engine || (await import('./engine.js'))).resolveShare(raw)
         if (!raw.startsWith('{') && next.model !== 'rig') throw Error('invalidParams')
+        if (!(await state.prepareRig(raw.startsWith('{') ? next : next.options))) return
         if (!input.isConnected || input.value.trim() !== raw) return
         state.all.rig = { ...(raw.startsWith('{') ? next : next.options), waitText: t('wait') }
         state.part = 'model'
@@ -693,10 +732,18 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       refresh()
     }
     line.append(input)
-    pick(t('captionPosition'), [[true, t('above')], [false, t('below')]], o.captionTop, top => {
-      useCaptionLayout()
-      o.captionTop = top
-    })
+    pick(
+      t('captionPosition'),
+      [
+        [true, t('above')],
+        [false, t('below')],
+      ],
+      o.captionTop,
+      (top) => {
+        useCaptionLayout()
+        o.captionTop = top
+      },
+    )
     slider('captionGap', t('captionGap') || 'Gap', 0, 50, ' px')
     scale()
     stroke()
@@ -727,25 +774,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       slider('dx', '↔ X', -70, 70)
       slider('dy', '↕ Y', -70, 70)
     })
-    group('armor', () => {
-      const slots = Object.keys(armorSlots).filter((key) => !o.onlyHead || key === 'helmet')
-      const names = t('armorNames')
-      if (slots.length === 4) {
-        const active = slots.every((key) => o[key] === o.helmet) ? o.helmet : ''
-        const full = select(t('armorSet'), materials, names, active, (value) => {
-          for (const key of slots) o[key] = value
-        })
-        if (!active) full.querySelector('button').textContent = t('armorMix')
-        full.classList.add('armor-set')
-      }
-      for (const key of slots) {
-        const row = select(t(key), armorSlots[key], names, o[key], (value) => (o[key] = value))
-        const icon = element('i', 'armor-icon ' + key)
-        icon.setAttribute('aria-hidden', 'true')
-        icon.dataset.material = o[key]
-        row.querySelector('.rowHead').prepend(icon)
-      }
-    })
+    group('armor', () => equipmentPicker(parent, state, t, refresh))
     group('scene', () => {
       pick(
         t('quality'),

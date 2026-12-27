@@ -1,2 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://mccag.cn/</loc></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url><loc>https://mccag.cn/</loc><image:image><image:loc>https://mccag.cn/Resources/AvatarMaker.png</image:loc></image:image></url>
+  <url><loc>https://mccag.cn/zh/</loc></url>
+  <url><loc>https://mccag.cn/guide/</loc><image:image><image:loc>https://mccag.cn/Resources/Guide/minimal.webp</image:loc></image:image><image:image><image:loc>https://mccag.cn/Resources/Guide/vintage.webp</image:loc></image:image><image:image><image:loc>https://mccag.cn/Resources/Guide/side.webp</image:loc></image:image><image:image><image:loc>https://mccag.cn/Resources/Guide/sprite.webp</image:loc></image:image><image:image><image:loc>https://mccag.cn/Resources/Guide/chibi.webp</image:loc></image:image><image:image><image:loc>https://mccag.cn/Resources/Guide/rig.webp</image:loc></image:image></url>
+  <url><loc>https://mccag.cn/en/</loc></url>
+  <url><loc>https://mccag.cn/en/guide/</loc></url>
+  <url><loc>https://mccag.cn/ja/</loc></url>
+  <url><loc>https://mccag.cn/ja/guide/</loc></url>
+  <url><loc>https://mccag.cn/ko/</loc></url>
+  <url><loc>https://mccag.cn/ko/guide/</loc></url>
+  <url><loc>https://mccag.cn/fr/</loc></url>
+  <url><loc>https://mccag.cn/fr/guide/</loc></url>
+  <url><loc>https://mccag.cn/de/</loc></url>
+  <url><loc>https://mccag.cn/de/guide/</loc></url>
+</urlset>

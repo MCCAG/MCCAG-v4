@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en" data-locale="en">
+<head>
+    <meta charset="UTF-8">
+    <base href="/">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="application-name" content="MCCAG">
+    <meta name="application-version" content="V4.6">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="preconnect" href="https://proxy.mccag.cn" crossorigin>
+    <link rel="preload" href="Resources/Font.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="stylesheet" href="studio/studio.css">
+    <link rel="preload" as="image" href="Resources/Default.png">
+    <link rel="modulepreload" href="studio/app.js">
+    <link rel="modulepreload" href="studio/engine.js">
+    <title i18n="title">MCCAG – Minecraft Avatar Generator | Skins, GIF &amp; 3D</title>
+    <meta name="description" content="MCCAG is a free, next-generation Minecraft avatar maker for the community. Use a player name or skin PNG to create pixel portraits, chibi GIFs and 3D avatars.">
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+    <link rel="canonical" href="https://mccag.cn/en/">
+    <link rel="alternate" hreflang="zh" href="https://mccag.cn/zh/">
+    <link rel="alternate" hreflang="en" href="https://mccag.cn/en/">
+    <link rel="alternate" hreflang="ja" href="https://mccag.cn/ja/">
+    <link rel="alternate" hreflang="ko" href="https://mccag.cn/ko/">
+    <link rel="alternate" hreflang="fr" href="https://mccag.cn/fr/">
+    <link rel="alternate" hreflang="de" href="https://mccag.cn/de/">
+    <link rel="alternate" hreflang="x-default" href="https://mccag.cn/">
+    <link rel="icon" type="image/png" sizes="112x112" href="/Resources/Logo.png">
+    <link rel="apple-touch-icon" href="/Resources/Logo.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="MCCAG">
+    <meta property="og:url" content="https://mccag.cn/en/">
+    <meta property="og:title" content="MCCAG – Minecraft Avatar Generator | Skins, GIF &amp; 3D">
+    <meta property="og:description" content="MCCAG is a free, next-generation Minecraft avatar maker for the community. Use a player name or skin PNG to create pixel portraits, chibi GIFs and 3D avatars.">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:image" content="https://mccag.cn/Resources/AvatarMaker.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="MCCAG · One skin, six styles">
+    <meta property="og:locale:alternate" content="zh_CN">
+    <meta property="og:locale:alternate" content="ja_JP">
+    <meta property="og:locale:alternate" content="ko_KR">
+    <meta property="og:locale:alternate" content="fr_FR">
+    <meta property="og:locale:alternate" content="de_DE">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="MCCAG – Minecraft Avatar Generator | Skins, GIF &amp; 3D">
+    <meta name="twitter:description" content="MCCAG is a free, next-generation Minecraft avatar maker for the community. Use a player name or skin PNG to create pixel portraits, chibi GIFs and 3D avatars.">
+    <meta name="twitter:image" content="https://mccag.cn/Resources/AvatarMaker.png">
+    <meta name="twitter:image:alt" content="MCCAG · One skin, six styles">
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://mccag.cn/#website","url":"https://mccag.cn/","name":"MCCAG","alternateName":"Minecraft Cute Avatar Generator","inLanguage":["zh-CN","en","ja","ko","fr","de"]},{"@type":"WebPage","@id":"https://mccag.cn/en/#page","url":"https://mccag.cn/en/","name":"MCCAG – Minecraft Avatar Generator | Skins, GIF & 3D","inLanguage":"en","description":"MCCAG is a free, next-generation Minecraft avatar maker for the community. Use a player name or skin PNG to create pixel portraits, chibi GIFs and 3D avatars.","isPartOf":{"@id":"https://mccag.cn/#website"},"primaryImageOfPage":{"@type":"ImageObject","url":"https://mccag.cn/Resources/AvatarMaker.png","width":1200,"height":630,"caption":"MCCAG · One skin, six styles"},"mainEntity":{"@id":"https://mccag.cn/#editor"}},{"@type":"WebApplication","@id":"https://mccag.cn/#editor","name":"MCCAG","alternateName":["Minecraft Cute Avatar Generator","Minecraft Avatar Generator"],"url":"https://mccag.cn/","description":"MCCAG is a free, next-generation Minecraft avatar maker for the community. Use a player name or skin PNG to create pixel portraits, chibi GIFs and 3D avatars.","image":"https://mccag.cn/Resources/AvatarMaker.png","applicationCategory":"DesignApplication","operatingSystem":"Browser","inLanguage":["zh-CN","en","ja","ko","fr","de"],"softwareVersion":"4.6","isAccessibleForFree":true,"offers":{"@type":"Offer","price":0,"priceCurrency":"CNY"},"featureList":["Minimal","Vintage","Side","Chibi Side","Chibi GIF","3D"],"browserRequirements":"JavaScript, HTML Canvas"}]}</script>
+    <script id="locales" type="application/json">{"zh":{"name":"我的世界头像生成器","url":"/zh/","description":"MCCAG 是全新一代免费公益的我的世界头像生成器。输入 Minecraft 玩家 ID、连接皮肤站或上传 PNG，用六种模型在线制作像素头像、不死图腾、Q 版 GIF 和 3D 形象，支持换装、透明背景与分享参数。"},"en":{"name":"Minecraft Avatar Generator","url":"/en/","description":"MCCAG is a free, next-generation Minecraft avatar maker for the community. Use a player name or skin PNG to create pixel portraits, chibi GIFs and 3D avatars."},"jp":{"name":"マイクラのアバター作成","url":"/ja/","description":"MCCAG はマイクラ好きのための無料の次世代アイコンメーカーです。Minecraft のプレイヤー名やスキン PNG から、ドット絵の顔アイコン、動くちびキャラの GIF、装備を着せた 3D アバターを作れます。"},"ko":{"name":"마인크래프트 아바타 만들기","url":"/ko/","description":"MCCAG는 마인크래프트 커뮤니티를 위한 무료 차세대 프로필 사진 만들기 도구입니다. 플레이어 이름이나 스킨 PNG로 픽셀 아바타, 움직이는 GIF, 장비를 입힌 3D 캐릭터를 만들어 보세요."},"fr":{"name":"Générateur d’avatars Minecraft","url":"/fr/","description":"MCCAG, le créateur d’avatars Minecraft gratuit et communautaire de nouvelle génération. Transformez votre skin en portrait pixelisé, en GIF animé ou en avatar 3D."},"de":{"name":"Minecraft-Avatar-Generator","url":"/de/","description":"MCCAG ist ein kostenloser Minecraft-Avatar-Generator der nächsten Generation für die Community. Erstelle aus deinem Skin ein Pixelbild, ein GIF oder einen 3D-Avatar."}}</script>
+    <script>
+      if (location.protocol==='http:' && /^(www\.)?mccag\.cn$/i.test(location.hostname)) location.replace('https://'+location.host+location.pathname+location.search+location.hash)
+      window.addEventListener('error', function loadError(e) {
+        if(!e.target?.matches?.('script[type="module"][src*="studio/app.js"]'))return
+        document.body.classList.add('start-failed')
+        document.querySelector('#start-failure').hidden=false
+        if(!navigator.sendBeacon||!crypto?.getRandomValues)return
+        const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('')
+        navigator.sendBeacon('https://proxy.mccag.cn/?api=stay',JSON.stringify({id,elapsed:0,opened:Date.now(),activity:['0.X0.startup']}))
+      },true)
+    </script>
+    <script>
+      window.dataLayer = window.dataLayer || []
+      function gtag(){dataLayer.push(arguments)}
+      gtag('js', new Date())
+      gtag('config', 'G-W8TBN24W92')
+      // Load analytics once, after the first preview. Blocked hosts must not delay the editor.
+      ;(() => {
+        let sent = false
+        function load() {
+          if (sent) return
+          sent = true
+          const script = document.createElement('script')
+          script.async = true
+          script.fetchPriority = 'low'
+          script.src = 'https://www.googletagmanager.com/gtag/js?id=G-W8TBN24W92'
+          document.head.append(script)
+        }
+        document.addEventListener('mccag:ready', () => requestAnimationFrame(() => setTimeout(load, 0)), {once: true})
+        setTimeout(load, 3000)
+      })()
+    </script>
+    <script>
+      // Set the initial palette before CSS loads, including in the offline build.
+      const hour = new Date().getHours()
+      document.documentElement.dataset.theme = hour >= 7 && hour < 20 ? 'day' : 'night'
+    </script>
+    <script type="module" src="studio/app.js"></script>
+</head>
+<body class="static-mode">
+  <p id="start-failure" hidden role="alert"><a href="/en/">Check your connection and reload</a></p>
+  <header class="header-bar">
+    <div class="brand">
+      <img width="60" height="60" alt="" src="Resources/Logo.png">
+      <h1 aria-label="MCCAG · Minecraft Avatar Generator">MCCAG</h1>
+    </div>
+    <nav>
+      <button id="announce" class="icon-button" type="button" aria-haspopup="dialog" aria-controls="alert-dialog" aria-label="News">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 0a1.75 1.75 0 0 1 1.75 1.75v.7A8 8 0 0 1 20 10.25v2.5c0 1.9.6 3.1 1.95 4.48A1.33 1.33 0 0 1 21 19.5H3a1.33 1.33 0 0 1-.95-2.27C3.4 15.85 4 14.65 4 12.75v-2.5a8 8 0 0 1 6.25-7.8v-.7A1.75 1.75 0 0 1 12 0Z"/>
+          <path d="M9 21a3 3 0 0 0 6 0Z"/>
+        </svg>
+      </button>
+      <button id="theme-switch" class="icon-button" type="button" aria-label="Switch light and dark modes">
+        <svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M21.8 14.1A10.2 10.2 0 1 1 9.9 2.2a.85.85 0 0 1 .88 1.27 7.3 7.3 0 0 0 9.75 9.75.85.85 0 0 1 1.27.88Z"/>
+          <path d="m17 2 1.25 3.75L22 7l-3.75 1.25L17 12l-1.25-3.75L12 7l3.75-1.25Z"/>
+        </svg>
+        <svg class="sun" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="5.6" fill="currentColor" stroke="none"/>
+          <path d="M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2M4.58 4.58 6 6M18 18l1.42 1.42M4.58 19.42 6 18M18 6l1.42-1.42"/>
+        </svg>
+      </button>
+      <div class="language-selector">
+        <button id="language-switch" class="language-selector-label" type="button" aria-label="选择语言">
+          <img class="language-selector-icon" alt="" src="Resources/Icons/Language.svg" width="26" height="26">
+        </button>
+        <select id="language" aria-label="Choose language">
+          <option value="zh">汉语</option><option value="en" selected>English</option><option value="jp">日本語</option>
+          <option value="ko">한국어</option><option value="fr">Français</option><option value="de">Deutsch</option>
+        </select>
+      </div>
+    </nav>
+  </header>
+  <noscript>
+    <style>.model[aria-busy=true] .thumb{visibility:visible}.model[aria-busy=true]::before,.generate,.settings,.donate-section,.header-bar nav,.mobile-credit,.footer-text:not(:first-child),.footer-text:first-child,#announce{display:none}.workspace{display:block;max-width:500px;margin:auto}.models{min-height:400px}</style>
+    <p class="noscript">Enable JavaScript for live previews. You can still view the six model examples below.</p>
+  </noscript>
+  <main class="workspace">
+    <section class="panel models">
+      <h2 class="title" i18n="model-section-title">Select Model</h2>
+      <div id="models">
+        <div class="model-card">
+          <button class="model" type="button" data-model="minimal" aria-busy="true" aria-pressed="true">
+            <picture class="thumb" aria-hidden="true"><source media="(max-width:980px)" srcset="Resources/Previews/mobile/minimal-card.webp"><img width="750" height="321" decoding="async" src="Resources/Previews/pc/minimal-card.webp" alt=""></picture>
+            <b>Minimal</b>
+          </button>
+          <a class="inspiration"><span>Inspiration: Noise Replay</span></a>
+        </div>
+        <div class="model-card">
+          <button class="model" type="button" data-model="vintage" aria-busy="true" aria-pressed="false">
+            <picture class="thumb" aria-hidden="true"><source media="(max-width:980px)" srcset="Resources/Previews/mobile/vintage-card.webp"><img width="750" height="321" decoding="async" src="Resources/Previews/pc/vintage-card.webp" alt=""></picture>
+            <b>Vintage</b>
+          </button>
+          <span class="inspiration"><span>Inspiration: Minecraft Skin Avatar</span></span>
+        </div>
+        <div class="model-card">
+          <button class="model" type="button" data-model="side" aria-busy="true" aria-pressed="false">
+            <picture class="thumb" aria-hidden="true"><source media="(max-width:980px)" srcset="Resources/Previews/mobile/side-card.webp"><img width="750" height="321" decoding="async" src="Resources/Previews/pc/side-card.webp" alt=""></picture>
+            <b>Side</b>
+          </button>
+          <a class="inspiration"><span>Inspiration: Henry Packs</span></a>
+        </div>
+        <div class="model-card">
+          <button class="model" type="button" data-model="sprite" aria-busy="true" aria-pressed="false">
+            <picture class="thumb" aria-hidden="true"><source media="(max-width:980px)" srcset="Resources/Previews/mobile/sprite-card.webp"><img width="750" height="321" decoding="async" src="Resources/Previews/pc/sprite-card.webp" alt=""></picture>
+            <b>Chibi Side</b>
+          </button>
+          <a class="inspiration"><span>Inspired by · SkinSprite Studio</span></a>
+        </div>
+        <div class="model-card">
+          <button class="model" type="button" data-model="chibi" aria-busy="true" aria-pressed="false">
+            <picture class="thumb" aria-hidden="true"><source media="(max-width:980px)" srcset="Resources/Previews/mobile/chibi-card.webp"><img width="750" height="321" decoding="async" src="Resources/Previews/pc/chibi-card.webp" alt=""></picture>
+            <b>Chibi GIF</b>
+          </button>
+          <a class="inspiration"><span>Inspired by · Dot Chibiko</span></a>
+        </div>
+        <div class="model-card">
+          <button class="model" type="button" data-model="rig" aria-busy="true" aria-pressed="false">
+            <picture class="thumb" aria-hidden="true"><source media="(max-width:980px)" srcset="Resources/Previews/mobile/rig-card.webp"><img width="750" height="321" decoding="async" src="Resources/Previews/pc/rig-card.webp" alt=""></picture>
+            <b>3D</b>
+          </button>
+          <a class="inspiration"><span>Inspired by · MCSkins</span></a>
+        </div>
+      </div>
+      <div class="mobile-credit">
+        <a target="_blank" rel="noopener" id="credit"><span></span><i data-icon="link"></i></a>
+      </div>
+      <a hidden class="button button-secondary community" rel="noopener" target="_blank"></a>
+    </section>
+    <section class="panel generate">
+      <div class="switch tab-switcher" id="sources">
+        <button class="tab-switcher-label" data-source="mojang" aria-pressed="true" i18n="tab-mojang">Player ID</button>
+        <button class="tab-switcher-label" data-source="website" aria-pressed="false" i18n="tab-website">Skin site</button>
+        <button class="tab-switcher-label" data-source="upload" aria-pressed="false" i18n="tab-upload">Upload</button>
+        <span class="tab-switcher-glider"></span>
+      </div>
+      <div class="generator-content page-track">
+        <div id="active-content" class="tab-panel tab-panel-mojang active" data-page="mojang">
+          <form id="lookup" class="source-form">
+            <input type="text" id="player" class="text-input" autocomplete="off" spellcheck="false" maxlength="48" i18n-placeholder="placeholder-id" placeholder="Enter Official ID" aria-label="Enter Official ID">
+          </form>
+        </div>
+        <div class="tab-panel tab-panel-website" data-page="website" aria-hidden="true" inert>
+          <form id="websiteLookup" class="source-form form-section">
+            <div class="form-fields">
+              <input type="text" id="webPlayer" class="text-input" autocomplete="off" spellcheck="false" maxlength="48" i18n-placeholder="placeholder-id" placeholder="Enter Official ID" aria-label="Enter Official ID">
+              <input type="text" id="host" class="text-input" value="littleskin.cn" autocomplete="off" spellcheck="false" i18n-placeholder="placeholder-website" placeholder="Enter Skin Website URL" aria-label="Enter Skin Website URL">
+            </div>
+          </form>
+        </div>
+        <div class="tab-panel tab-panel-upload" data-page="upload" aria-hidden="true" inert>
+          <form id="uploader" class="source-form">
+            <button type="button" class="file-upload-label" id="uploadButton" i18n="click-upload">Click to Upload</button>
+            <input id="skinFile" type="file" accept="image/png,.png" hidden>
+          </form>
+        </div>
+      </div>
+      <template id="generatorActions">
+        <div class="action-list actions">
+          <button type="submit" class="button button-primary generate-button" i18n="btn-generate">Generate</button>
+          <button type="button" class="button button-secondary" data-edit="style" i18n="btn-edit-generate">Edit</button>
+          <button type="button" class="button button-secondary" data-share aria-haspopup="dialog" aria-controls="share-dialog" i18n="share">Share</button>
+        </div>
+      </template>
+      <template id="generatorOutput">
+        <div class="preview-area">
+          <div class="canvas-container stage loading" aria-busy="true">
+            <canvas class="avatar-preview-canvas preview" width="800" height="800" role="img" aria-label="Avatar"></canvas>
+            <button type="button" class="restore floating" hidden><i data-icon="reset"></i></button>
+            <button type="button" class="play floating" hidden></button>
+            <button type="button" class="expand floating"><i data-icon="expand"></i></button>
+          </div>
+          <p class="rig-guide">
+            <span class="rig-desktop" i18n="rigHint">Drag to rotate, scroll to zoom, Shift-drag to move.</span>
+            <span class="rig-touch" i18n="rigTouch">Press and drag to rotate, pinch to zoom, or drag with two fingers to pan.</span>
+          </p>
+        </div>
+        <div class="action-list downloads">
+          <select class="resolution" aria-label="Size"></select>
+          <select class="format" aria-label="Format" hidden><option>PNG</option><option>GIF</option><option>APNG</option></select>
+          <button type="button" class="button button-secondary save" i18n="download-with-bg">Save</button>
+        </div>
+      </template>
+    </section>
+    <section class="panel settings">
+      <div class="editor-header">
+        <div class="switch tab-switcher" id="tabs">
+          <button class="tab-switcher-label" data-tab="style" aria-pressed="true" i18n="btn-edit-generate">Edit</button>
+          <button class="tab-switcher-label" data-tab="bg" aria-pressed="false" i18n="btn-edit-background">Background</button>
+          <span class="tab-switcher-glider"></span>
+        </div>
+        <div class="heading">
+          <button id="mini" class="loading" aria-busy="true" hidden><canvas width="220" height="220" aria-hidden="true"></canvas></button>
+          <h2 id="activeName">Minimal</h2>
+          <button id="reset" class="textOnly"><i data-icon="reset"></i><span i18n="reset">Reset</span></button>
+        </div>
+      </div>
+      <div class="editor-content page-track">
+        <div class="settings-body tab-panel active" data-editor="style"><div class="controls" id="controls"></div></div>
+        <div class="settings-body tab-panel" data-editor="bg" aria-hidden="true" inert><div class="controls"></div></div>
+      </div>
+    </section>
+    <section class="donate-section">
+      <a id="sponsor" rel="sponsored noopener" target="_blank" href="https://qm.qq.com/q/3Q4agiCu2A">
+        <div class="container">
+          <picture class="advertisement-image">
+            <source media="(min-width: 1580px) and (min-height: 801px)">
+            <img alt="">
+          </picture>
+          <div class="introduction">
+            <span i18n="click-ad">Visit sponsor</span>
+            <span i18n="maintain-website">Support MCCAG</span>
+          </div>
+        </div>
+      </a>
+      <a id="donate" href="https://afdian.com/a/Keishi/" rel="noopener" target="_blank">
+        <div class="container">
+          <div class="donate-us-title">
+            <img src="Resources/Icons/Love.svg" alt="" width="17" height="17">
+            <span i18n="donate-us">Support us</span>
+          </div>
+          <div class="introduction">
+            <span i18n="help-development">Help us improve</span>
+            <span i18n="perfect-product">MCCAG</span>
+          </div>
+        </div>
+      </a>
+    </section>
+  </main>
+  <div class="float-tips" id="tips" role="tooltip" hidden></div>
+  <ul class="notification-list" role="status" aria-live="polite" aria-relevant="additions text"></ul>
+  <footer class="footer-bar">
+        <p class="footer-text">
+            <span i18n="production">Produced by:</span>
+            <span id="makers"></span> |
+            <a href="https://afdian.com/a/Keishi/" rel="noopener" target="_blank" i18n="donate" class="footer-link">Buy the author a coffee!</a>
+        </p>
+        <p class="footer-text">
+            <button class="footer-link" type="button" id="about-open" aria-controls="about-dialog" aria-haspopup="dialog" i18n="aboutUs">About</button> |
+            <span id="friends-label" i18n="friendly-links">Friendly Links:</span><span id="friends"></span>
+            <span class="visit-separator" aria-hidden="true">|</span>
+            <span id="visit-counter">
+                <span i18n="total-visits">Total Site Visits</span>
+                <span id="visit-total" class="footer-count">—</span>
+                <span i18n="times">times</span>
+            </span>
+        </p>
+    </footer>
+    <dialog id="about-dialog" lang="zh-CN" class="alert-dialog" aria-labelledby="about-title">
+      <h2 class="title" id="about-title" tabindex="-1" autofocus>关于我们</h2>
+      <div class="about-tabs" role="tablist" aria-labelledby="about-title">
+        <button type="button" role="tab" aria-controls="about-panel" id="tab-about" data-info="about" aria-selected="true">关于 MCCAG</button>
+        <button type="button" role="tab" aria-controls="about-panel" id="tab-updates" data-info="updates" tabindex="-1" aria-selected="false">更新信息</button>
+        <button type="button" role="tab" aria-controls="about-panel" id="tab-privacy" data-info="privacy" tabindex="-1" aria-selected="false">隐私政策</button>
+        <button type="button" role="tab" aria-controls="about-panel" id="tab-terms" data-info="terms" tabindex="-1" aria-selected="false">服务条款</button>
+      </div>
+      <div class="alert-content" id="about-panel" tabindex="0" role="tabpanel" aria-labelledby="tab-about"></div>
+      <form method="dialog" class="alert-footer">
+        <span id="about-version">MCCAG V4.6</span>
+        <button type="submit" class="button button-primary">知道了</button>
+      </form>
+    </dialog>
+    <dialog id="alert-dialog" class="alert-dialog" aria-labelledby="announcement-title" aria-describedby="message">
+      <h2 id="announcement-title" class="title" tabindex="-1" autofocus></h2>
+      <div class="alert-content">
+        <div id="message" class="alert-text"></div>
+      </div>
+      <form class="alert-footer" method="dialog">
+        <label class="alert-checkbox">
+          <input type="checkbox" id="dont-show-again">
+          <span i18n="dont-show-again">Don't show again</span>
+        </label>
+        <button type="submit" class="button button-primary" id="alert-confirm" i18n="btn-confirm">Got it</button>
+      </form>
+    </dialog>
+    <dialog id="share-dialog" class="alert-dialog" aria-labelledby="share-title">
+      <div class="share-heading">
+        <svg class="share-emblem" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M2 8h2V6h6v2h2V6h6v2h2v8h-2v2h-2v2h-2v2h-2v2h-2v-2H8v-2H6v-2H4v-2H2z"/><path fill="#fff" d="M5 9h4v2H7v3H5z"/><path fill="#ffbf56" d="M24 0h2v4h4v2h-4v4h-2V6h-4V4h4z"/><path fill="#74b9ff" d="M24 17h2v4h4v2h-4v4h-2v-4h-4v-2h4z"/></svg>
+        <h2 id="share-title" tabindex="-1" autofocus></h2>
+        <button type="button" id="share-close" class="icon-button" aria-label="关闭"><i data-icon="close"></i></button>
+      </div>
+      <div class="alert-content share-content">
+        <figure id="share-preview">
+          <div class="share-art">
+            <img alt="" id="saved-image" hidden>
+            <canvas id="share-canvas" width="512" height="512" aria-hidden="true"></canvas>
+            <i class="pixel-glint" aria-hidden="true"></i>
+          </div>
+          <figcaption id="saved-detail"><strong id="share-model"></strong><span id="share-format"></span></figcaption>
+        </figure>
+        <div class="share-info">
+          <section id="after-export" hidden>
+            <p id="download-hint"><span i18n="downloadStart">Download started. If it didn’t start, </span><a id="download-retry" download i18n="downloadRetry">click here</a><span i18n="downloadPeriod">.</span><br><span i18n="downloadHint">Check your browser’s default download folder or download history.</span></p>
+          </section>
+          <section id="share-receive">
+            <label for="share-input" i18n="loadFriend">Load a friend’s settings</label>
+            <textarea id="share-input" class="code-input" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="4096" i18n-placeholder="shareHint" placeholder="Enter a code or paste the full message to load settings automatically" aria-label="Enter a code or paste the full message to load settings automatically"></textarea>
+            <div class="param-buttons">
+              <button type="button" class="button button-secondary" id="share-paste">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M14 5h3a2 2 0 0 1 2 2v2M8 3h6v4H8zM21 13H9m4-4-4 4 4 4"/></svg>
+                <span i18n="pasteParams">Paste settings</span>
+              </button>
+              <button type="button" class="button button-secondary" id="share-load" i18n="loadParams">Load</button>
+            </div>
+          </section>
+          <div class="share-out">
+            <h3 id="share-invite" i18n="shareInvite">Share your look with friends</h3>
+            <div class="code-ticket">
+              <span class="share-label" i18n="codeLabel">Your share code</span>
+              <div id="share-code" dir="ltr" tabindex="0"></div>
+            </div>
+            <p id="share-status" role="status"></p>
+            <div class="share-actions">
+              <button type="button" class="button button-primary" id="share-copy">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1"/></svg>
+                <span i18n="copyParams">Copy code</span>
+              </button>
+            </div>
+          </div>
+          <p class="share-note" i18n="shareNote">Sharing or saving stores settings on the server. Anyone with the code can see the player ID, skin server, text and settings. Uploaded images stay local.</p>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="large">
+      <button id="close" class="floating" aria-label="Close"><i data-icon="close"></i></button>
+
+      <canvas width="1024" height="1024"></canvas>
+    </dialog>
+</body>
+</html>

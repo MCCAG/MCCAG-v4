@@ -8,7 +8,7 @@ import { moves, stills } from '../studio/chibi.js'
 import { patterns } from '../studio/patterns.js'
 import { spritePoses } from '../studio/sprite.js'
 import { readPose, writePose } from '../studio/rig-params.js'
-import { armorSlots, partScales, itemAngles } from '../studio/rig-options.js'
+import { armorSlots, outfits, partScales, itemAngles } from '../studio/rig-options.js'
 import { makeCode, readCode, shortToken, sizes } from '../studio/share.js'
 import { firstItem, lastItem, pageSize } from '../studio/items.js'
 
@@ -59,6 +59,15 @@ for (const i of presets.keys()) {
       assert.deepEqual(copy[k], options[k], '3D pose ' + i + ': ' + k)
   }
 }
+// Exercise every individual slot, including items added beyond the original enum.
+for (const [slot, values] of Object.entries(armorSlots)) {
+  for (const value of values) {
+    const options = { ...draw.defaults('rig'), [slot]: value }
+    const text = makeCode({ model: 'rig', size: 512, format: 'PNG', options })
+    assert.equal(readCode(text).options[slot], value)
+    assert.equal(readPose(writePose(options))[slot], value)
+  }
+}
 for (const lang of ['zh', 'jp', 'ko', 'de', 'fr', 'en']) {
   const words = JSON.parse(
     await readFile(new URL('../Resources/Data/Languages/' + lang + '.json', import.meta.url)),
@@ -67,6 +76,7 @@ for (const lang of ['zh', 'jp', 'ko', 'de', 'fr', 'en']) {
   assert.equal(shortToken(words.shareSteps.replace('{code}', '5VPWN7VZ')), '5VPWN7VZ')
   assert.ok(words.shareSteps.includes(words.pasteParams))
   assert.equal(words.viewNames.length, presets.length)
+  assert.equal(words.outfitNames.length, outfits.length)
   assert.equal(words.armorNames.length, armorSlots.helmet.length)
 }
 const images = []

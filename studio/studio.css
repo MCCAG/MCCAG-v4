@@ -21,7 +21,7 @@
 @font-face {
   font-family: Pixel;
   font-display: swap;
-  src: url(../Resources/Font.ttf?v=d40f83611d73);
+  src: url(../Resources/Font.ttf);
   unicode-range: U+0000-005E, U+0060-10FF, U+1200-312F, U+3190-ABFF, U+D7A4-10FFFF;
 }
 /* Korean syllables are absent from Zpix. Only Korean strings load this face. */
@@ -319,7 +319,7 @@ p {
   height: 330px;
   transition: filter 0.3s;
 }
-.canvas-container.loading .avatar-preview-canvas {opacity:.34}
+.stage.loading canvas, #mini.loading canvas { visibility: hidden }
 .tab-panel-website .form-section .action-list {
   margin: 0;
   width: 100%;
@@ -906,17 +906,25 @@ nav {
   inset: 0;
   pointer-events: none;
 }
-.thumb {
-  background: var(--art) left center/cover no-repeat;
-  z-index: -2;
+.thumb { z-index: -2 }
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left center;
 }
+.model[data-custom] .thumb { background: var(--art) left center/cover no-repeat }
+.model[data-custom] .thumb img, .model[data-no-art] .thumb { display:none }
 .thumb::before {
   content: '';
+  z-index: 1;
   background: var(--art) right center/auto 114% no-repeat;
   mask-image: linear-gradient(90deg, transparent 26%, black 62%);
 }
 .thumb::after {
   content: '';
+  z-index: 2;
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0.9) 1%,
@@ -1892,8 +1900,9 @@ dialog::backdrop {
   }
   .thumb {
     inset: 0 0 22px;
-    background: var(--art) center center/cover no-repeat;
   }
+  .thumb img { object-position: center }
+  .model[data-custom] .thumb { background-position:center }
   .thumb::after,
   .thumb::before,
   .inspiration {
@@ -3353,7 +3362,7 @@ details[open] .static-item { background-image:url('../Resources/Items.png') }
   visibility: visible;
   opacity: 1;
 }
-.model[aria-busy='true']::before, .stage.loading::before, .tip-figure.tip-loading::before,
+.model[aria-busy='true']::before, .stage.loading::before, #mini.loading::before, .tip-figure.tip-loading::before,
 .advertisement-image:not(.art-ready)::before {
   content: '';
   position: absolute;
@@ -3386,7 +3395,7 @@ details[open] .static-item { background-image:url('../Resources/Items.png') }
   box-shadow: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .model[aria-busy='true']::before, .stage.loading::before, .tip-figure.tip-loading::before,
+  .model[aria-busy='true']::before, .stage.loading::before, #mini.loading::before, .tip-figure.tip-loading::before,
   .advertisement-image:not(.art-ready)::before { animation: none }
   .advertisement-image img { transition: none }
 }
@@ -3496,7 +3505,15 @@ button, select, textarea, input:not([type='color'],[type='range'],[type='radio']
   line-height: 1.4;
 }
 
-.model[aria-busy='true'] .thumb { opacity: 0.26 }
+.model[aria-busy='true'] .thumb { visibility: hidden }
+.stage.loading, #mini.loading, [data-theme='night'] .stage.loading { background: var(--field, var(--white)) }
+.stage.loading, #mini.loading, .model[aria-busy='true'] { isolation:isolate }
+.stage.loading::before, #mini.loading::before { z-index: 2; pointer-events:none }
+.tab-panel[aria-hidden='true'] .stage.loading::before { content:none }
+.stage.loading .floating { visibility:hidden }
+.noscript { margin: 1rem auto; padding:0 1rem; max-width: 50rem; text-align:center; line-height:1.65 }
+.noscript a { color:var(--theme-color) }
+
 .model[aria-busy='true']::before {
   --dot: 6px;
   left: 82%;
@@ -3509,31 +3526,79 @@ button, select, textarea, input:not([type='color'],[type='range'],[type='radio']
 @media (prefers-reduced-motion: reduce) {
   .model[aria-busy='true']::before { opacity: 1; animation: none }
 }
-.controls .armor-set {
-  padding-bottom: 12px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--theme-color-alpha);
+/* Equipment uses a small inventory sheet independent of the held-item atlas. */
+.gear-tabs,.gear-grid {
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 6px;
 }
-.controls [data-id="armor"] .part-field:last-child { margin-bottom: 4px }
-.controls [data-id="armor"] .rowHead { gap: 7px }
-.armor-icon {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  background: linear-gradient(145deg, #fff6 0 30%, transparent 30% 65%, #0002 65%), var(--metal, #91aed4);
+.equipment { padding: 4px 0 10px; }
+.controls .gear-tile {
+  display:grid;
+  place-items:center;
+  aspect-ratio:1;
+  min-width:0;
+  position:relative;
+  padding:3px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--card,#fff);
+  color:var(--blue);
+  transition:background .15s,border-color .15s;
 }
-.armor-icon.helmet { clip-path: polygon(12% 6%,88% 6%,88% 18%,100% 18%,100% 88%,75% 88%,75% 48%,25% 48%,25% 88%,0 88%,0 18%,12% 18%) }
-.armor-icon.chestplate { clip-path: polygon(0 12%,31% 12%,31% 25%,69% 25%,69% 12%,100% 12%,100% 50%,82% 50%,82% 94%,18% 94%,18% 50%,0 50%) }
-.armor-icon.leggings { clip-path: polygon(12% 6%,88% 6%,88% 94%,58% 94%,58% 44%,42% 44%,42% 94%,12% 94%) }
-.armor-icon.boots { clip-path: polygon(12% 18%,42% 18%,42% 88%,0 88%,0 57%,12% 57%,12% 18%,88% 18%,88% 57%,100% 57%,100% 88%,58% 88%,58% 18%) }
-.armor-icon[data-material="leather"] { --metal: #a45d37 }
-.armor-icon[data-material="chainmail"] { --metal: #858ca5 }
-.armor-icon[data-material="iron"] { --metal: #abb9c7 }
-.armor-icon[data-material="copper"] { --metal: #d0734f }
-.armor-icon[data-material="gold"] { --metal: #ffbc19 }
-.armor-icon[data-material="diamond"] { --metal: #19c7cc }
-.armor-icon[data-material="netherite"] { --metal: #514858 }
-.armor-icon[data-material="turtle"] { --metal: #47a654 }
+.gear-icon {
+  display:block;
+  position:absolute;
+  inset:3px;
+  pointer-events:none;
+  background-image:url('../Resources/EquipmentIcons.png?v=46a');
+  background-repeat:no-repeat;
+  image-rendering:pixelated;
+  pointer-events:none;
+}
+.gear-tabs .gear-icon { inset:5px }
+.gear-empty { filter:grayscale(1); opacity:.48; }
+.gear-tabs { border-bottom:1px solid var(--line); padding-bottom:10px; }
+.controls .gear-tabs .gear-tile { padding:5px; background:var(--field); border-color:transparent; }
+[data-theme='night'] .controls .gear-grid .gear-tile {background:var(--panel,#22344e)}
+.controls .equipment .gear-tile:is([aria-pressed='true'],:hover,:focus-visible) {
+  background:var(--theme-color-alpha);
+  border-color:var(--blue);
+}
+.controls .equipment .gear-tile[aria-pressed='true'] {
+  box-shadow:inset 0 0 0 1px var(--blue);
+}
+.controls .gear-tile[aria-pressed='true'] .gear-empty {filter:none;opacity:.95}
+.gear-grid .gear-tile[aria-pressed='true']::after {
+  content:'';
+  position:absolute;
+  right:3px;
+  top:3px;
+  background:var(--blue);
+  border-radius:50%;
+  width:6px;
+  height:6px;
+}
+.gear-status {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:6px;
+  min-height:38px;
+  color:var(--blue);
+  font-size:15px;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+.gear-label { margin:4px 0 6px; font-size:13px; color:var(--blue); opacity:.84; }
+.gear-grid+.gear-label { margin-top:14px; }
+.controls .gear-remove { flex:none; color:var(--blue);font:inherit; font-size:13px; padding:5px 8px; background:var(--field); }
+.controls .gear-remove[disabled] { opacity:.45;cursor:default }
+.equipment[aria-busy='true'] .gear-status:before {
+  content:''; flex:none; width:8px; height:8px; background:var(--blue); animation:gear-wait .65s alternate infinite;
+}
+@keyframes gear-wait { to {opacity:.3; transform:translateY(-3px)} }
+@media (prefers-reduced-motion:reduce) { .equipment[aria-busy='true'] .gear-status:before { animation:none; } }
 
 .angle-reset{margin-left:auto;color:var(--theme-color);background:transparent;font:inherit;font-size:13px;padding:3px 8px}
 .angle-reset:hover{background:var(--theme-color-alpha)}

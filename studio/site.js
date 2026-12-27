@@ -1,4 +1,6 @@
-import { localContent, refreshFooter } from './content.js'
+import { adDisplay } from './ads.js'
+export { activeAd } from './ads.js'
+import { localContent, refreshFooter, safeLink } from './content.js'
 import { serviceRoot } from './environment.js'
 
 const byId = (id) => document.getElementById(id)
@@ -17,14 +19,6 @@ const sections = [
 const randomId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')
 
-function safeLink(value, mail = false) {
-  try {
-    const u = new URL(value)
-    return ['https:', 'http:'].includes(u.protocol) || (mail && u.protocol === 'mailto:') ? u.href : null
-  } catch {
-    return null
-  }
-}
 function contactEntry(link) {
   const url = safeLink(link.url, true)
   if (!url) return null
@@ -154,130 +148,6 @@ function information() {
   }
 }
 
-export function activeAd(config, now) {
-  let active = config.default,
-    next = Infinity
-  for (const slot of config.schedule || []) {
-    if (slot.start > now) next = Math.min(next, slot.start)
-    if (slot.end > now) next = Math.min(next, slot.end)
-    if (slot.start <= now && now < slot.end) active = slot
-  }
-  return { active, next }
-}
-import { loadArt } from './media.js'
-function adDisplay(offline) {
-  const ad = byId('sponsor'),
-    donate = byId('donate'),
-    foot = document.querySelector('.footer-link[i18n="donate"]')
-  const big = ad.querySelector('source'),
-    small = ad.querySelector('img'),
-    sidebar = window.matchMedia(big.media)
-  const fallback = {
-    big: offline?.ads?.big || serviceRoot + 'Ads/Big.jpg',
-    small: offline?.ads?.small || serviceRoot + 'Ads/Small.jpg',
-    link: ad.href,
-    donate: donate.href,
-  }
-  let clockOffset = 0,
-    config,
-    timer
-  function imageUrl(file) {
-    if (
-      !file ||
-      typeof file.name !== 'string' ||
-      !/^([a-zA-Z0-9 _.-]|[^\x00-\x7F])+\.(png|jpe?g|webp|gif|avif)$/i.test(file.name)
-    )
-      return null
-    return serviceRoot + 'Ads/' + encodeURIComponent(file.name) + '?v=' + encodeURIComponent(file.version)
-  }
-  // Cache just the artwork actually displayed. Cache Storage is optional on locked-down browsers.
-  const db = 'mccag:ads:v1'
-  let serial = 0,
-    last = '',
-    blob
-  async function artwork(file, direct) {
-    if (!window.caches || !direct) return direct
-    const url =
-      serviceRoot +
-      '?api=art&file=' +
-      encodeURIComponent(file.name) +
-      '&v=' +
-      encodeURIComponent(file.version)
-    try {
-      const store = await caches.open(db)
-      let response = await store.match(url)
-      if (!response) {
-        response = await fetch(url, { credentials: 'omit', cache: 'force-cache' })
-        if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) return direct
-        const copy = response.clone()
-        store
-          .put(url, copy)
-          .then(async () => {
-            const keys = await store.keys()
-            for (const old of keys.slice(0, -6)) await store.delete(old)
-          })
-          .catch(() => {})
-      }
-      return URL.createObjectURL(await response.blob())
-    } catch {
-      return direct
-    }
-  }
-  function display() {
-    clearTimeout(timer)
-    const now = Date.now() + clockOffset
-    const { active, next } = config?.default ? activeAd(config, now) : { active: fallback }
-    async function apply(item) {
-      const wide = sidebar.matches
-      const file = wide ? item.big : item.small
-      const direct = imageUrl(file)
-      if (!direct && item !== fallback && item !== config.default) return apply(config.default)
-      const link = wide ? item.bigLink : item.smallLink
-      const src = direct || (wide ? fallback.big : fallback.small)
-      const href = (direct && safeLink(link || item.link)) || fallback.link
-      foot.href = donate.href = safeLink(config?.default?.donate) || fallback.donate
-      ad.dataset.campaign = item.key && file?.version ? item.key + '_' + file.version : ''
-      ad.href = href
-      if (last === src) return
-      last = src
-      const id = ++serial
-      const url = direct ? await artwork(file, direct) : src
-      if (id !== serial) {
-        if (url.startsWith('blob:')) URL.revokeObjectURL(url)
-        return
-      }
-      if (blob) URL.revokeObjectURL(blob)
-      blob = url.startsWith('blob:') ? url : null
-      loadArt(
-        small,
-        url,
-        direct
-          ? () => {
-              window.dispatchEvent(new Event('mccag:adError'))
-              if (id !== serial) return
-              last = ''
-              apply(item === config.default ? fallback : config.default)
-            }
-          : null,
-      )
-    }
-    apply(active)
-    if (Number.isFinite(next)) timer = setTimeout(display, Math.min(2147483000, Math.max(25, next - now + 5)))
-  }
-  // The <picture> breakpoint controls both the chosen image and its destination.
-  sidebar.addEventListener('change', display)
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) display()
-  })
-  return (ads, serverTime) => {
-    const was = config
-    const previousOffset = clockOffset
-    config = ads
-    if (serverTime) clockOffset = serverTime - Date.now()
-    if (!last || was !== ads || Math.abs(previousOffset - clockOffset) > 1000) display()
-  }
-}
-
 function readCache() {
   try {
     const value = JSON.parse(localStorage.getItem(cacheKey))
@@ -326,9 +196,7 @@ export function connectSite(offline) {
     listener?.(latest)
     return latest
   }
-  function updateLink() {}
   function update(result) {
-    updateLink(result)
     const moved = result.country && country !== result.country
     if (result.country) country = result.country
     let dirty = false
@@ -377,7 +245,7 @@ export function connectSite(offline) {
     }
     checked = Date.now()
     const request = { ...message(), known: cache.versions }
-    if(document.hidden)request.activity=['0.H0']
+    if (document.hidden) request.activity = ['0.H0']
     const pending = post('open', request)
       .catch(async () => {
         if (page.id !== request.id || !page.active) return null
@@ -418,7 +286,7 @@ export function connectSite(offline) {
       payload.activity = page.activity.splice(0)
       page.bytes = 0
     }
-    page.lastSent=payload.elapsed
+    page.lastSent = payload.elapsed
     const check = !leaving && Date.now() - checked >= 300000
     if (check) {
       payload.known = cache.versions
@@ -430,7 +298,7 @@ export function connectSite(offline) {
       } catch {}
     }
     post('stay', payload)
-      .then(check ? update : updateLink)
+      .then(check ? update : undefined)
       .catch(() => {
         if (page.id !== payload.id || !page.active || leaving) return
         if (
@@ -473,7 +341,12 @@ export function connectSite(offline) {
   else if (Object.keys(cache.data).length) render(cache.data)
   if (!offline) begin()
   setInterval(() => {
-    if (!document.hidden && page?.active && (page.activity.length || message().elapsed-(page.lastSent||0)>=24000)) checkpoint()
+    if (
+      !document.hidden &&
+      page?.active &&
+      (page.activity.length || message().elapsed - (page.lastSent || 0) >= 24000)
+    )
+      checkpoint()
   }, 30000)
   document.addEventListener('visibilitychange', () => {
     track(document.hidden ? 'H' : 'B')

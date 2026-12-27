@@ -66,3 +66,12 @@ export function refreshFooter(data, words, safe) {
     id('friends-label').hidden = !friends.childElementCount
   }
 }
+
+export function safeLink(value, mail = false) {
+  try {
+    const u = new URL(value)
+    return ['https:', 'http:'].includes(u.protocol) || (mail && u.protocol === 'mailto:') ? u.href : null
+  } catch {
+    return null
+  }
+}

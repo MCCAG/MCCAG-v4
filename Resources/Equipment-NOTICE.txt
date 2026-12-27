@@ -1,0 +1,9 @@
+MCCAG equipment for the static avatar editor
+The official equipment layers and copper inventory icons are based on the development samples from Mojang AB (1.26.70.3).
+https://github.com/Mojang/bedrock-samples/tree/main/resource_pack/textures/models/armor
+https://github.com/Mojang/bedrock-samples/tree/main/resource_pack/textures/items
+(c) Mojang AB. All rights reserved. The Minecraft EULA applies to Mojang content.
+https://www.minecraft.net/en-us/eula
+Other inventory icons use the editor's existing Items.png. The festive clothes and 3D hat designs are additions made for MCCAG.
+Minecraft and its assets are not included in the license for the project code.
+MCCAG is not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

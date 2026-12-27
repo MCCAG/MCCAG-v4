@@ -49,6 +49,8 @@ MCCAG 让你直接在浏览器里用 Minecraft 皮肤制作头像。第四代保
 
 3D 手持物可分别调整左右手的 X、Y、Z 角度。切换握法保留微调，重置仅影响当前手的角度。操作提示移到了顶栏下方。
 
+3D 盔甲与服饰改用图标选择器，支持七种盔甲、八套主题服装和单独的头饰。移动端切换模型时，加载方块和预览底图分开显示。主站提供中、英、日、韩、法、德六种语言的制作指南。
+
 ## V4.5 · 2026.12.27
 
 Q版 GIF 可选择文字上置或下置，设置 0–50 px 图文间距。文字输入使用系统字体，输出保留像素字体，人物按可用空间缩放。
@@ -104,7 +106,7 @@ Q版 GIF 可选择文字上置或下置，设置 0–50 px 图文间距。文字
 - **人物阴影**　两款侧身模型的「阴影渲染」控制人物明暗，「阴影深浅」控制脚下投影。把后者调到 0% 即可去掉投影。
 - **立体外层**　3D 自定义默认开启「外层立体」，衣服和帽子的外层像素会向内延伸，与内层连接。
 - **关节与姿势**　默认平滑连接肘部和膝盖。选择「整体」可调整图片缩放（30%–250%），选择头部、躯干或任一四肢可单独调整比例（25%–200%），仅头像模式也可调节头部大小。第三行是迷你挥手、趴姿和坐姿。切换预设会重设各部位角度和比例，保留盔甲、物品与光照。
-- **身上盔甲**　用「整套」统一穿戴或卸下，也可以分别设置头盔、胸甲、护腿和靴子。海龟壳仅适用于头盔。仅显示头像时只提供头盔选项。
+- **盔甲与服饰**　用「整套」统一穿戴或卸下，也可以分别设置头盔、胸甲、护腿和靴子。海龟壳和独立头饰只出现在头盔栏。圣诞帽、财神帽等可以单穿，也可以选择配套服装。仅显示头像时只提供头盔选项。
 - **光照与场景**　环境光控制整体色调，阳光照亮朝向光源的部分。两者的强度和颜色可分别设置。
 - **手持道具**　左右手可以分别挑选内置物品、调整握法和大小，或导入自定义 PNG。
 - **参数化调节**　在 3D 面板底部导出或导入姿势 JSON。这里也能导入 3D 分享码，只替换参数，保留当前皮肤。
@@ -142,6 +144,24 @@ python -m http.server 8765 --bind 127.0.0.1
 
 打开 [本地预览](http://127.0.0.1:8765/)，用示例皮肤或上传 PNG 开始制作。若系统使用 `python3` 命令，请把最后一行的 `python` 改为 `python3`。
 
+### 更新多语言页面
+
+[首页模板](tools/templates/home.html) 提供编辑器结构，[discovery.mjs](tools/discovery.mjs) 维护各语言的页面介绍与制作指南。编辑器的操作文案来自 [语言目录](Resources/Data/Languages)。改动后用 Node.js 22 或更高版本执行以下命令，再进行可选的生产构建。
+
+```sh
+node tools/pages.mjs
+node tools/check-pages.mjs
+node tools/check.mjs
+```
+
+根路径会自动选择语言。`/zh/`、`/en/`、`/ja/`、`/ko/`、`/fr/`、`/de/` 提供固定语言入口。中文指南在 `/guide/`，其他语言在对应目录的 `guide/` 下。检查脚本直接读取 HTML，核验规范地址、语言互链、结构化数据和站点地图。部署到其他域名时同步修改生成器、模板、检查脚本和服务端的域名。
+
+[Nginx 示例](tools/nginx-site.inc) 适用于 MCCAG 主站。在 `server` 中优先设置 `index index.html Index.html;`，再把示例包含在通用资源规则前。预压缩文件需要 `gzip_static` 模块。先检查现有站点的 `location /` 和域名跳转，避免重复定义。部署时同时替换压缩文件和对应原文件。
+
+### 更新示例图和装备
+
+仓库自带生成好的图片。改动默认皮肤或模型后，可在本机安装 Playwright 和 Chromium，再运行 `node tools/example-art.mjs` 重绘指南示例。装备图集由 `node tools/equipment.mjs <本地资源目录>/resource_pack/textures` 生成，需要 `@napi-rs/canvas` 与 `sharp`。请保留[素材来源说明](Resources/Equipment-NOTICE.txt)。在 [rig-options.js](studio/rig-options.js) 中扩展已有选择列表时，请从末尾追加，保留旧分享码的编号。
+
 ### 从第三代迁移
 
 | 项目 | 第四代做法 |
@@ -153,7 +173,7 @@ python -m http.server 8765 --bind 127.0.0.1
 | 访问统计 | 官网保留 Google Analytics。自部署前请检查 [index.html](index.html) 中的 `analytics` 区块，换成自己的配置 |
 | 剪贴板 | 正式环境建议使用 HTTPS。拒绝剪贴板权限后仍可手动粘贴 |
 
-站点服务提供皮肤代理、公告、广告排期、友链状态和语言目录和访问统计。从 V4.0 升级时需要同步更新站点服务，广告素材统一放在其 Ads/ 子目录。独立渲染 API 供外部应用调用，网页编辑器本身不依赖它。自部署时请按自己的服务配置和数据处理方式更新隐私说明。
+站点服务提供皮肤代理、公告、广告排期、友链状态、语言目录和访问统计。从 V4.0 升级时需要同步更新站点服务，广告素材统一放在其 Ads/ 子目录。独立渲染 API 供外部应用调用，网页编辑器本身不依赖它。自部署时请按自己的服务配置和数据处理方式更新隐私说明。
 
 <details>
 <summary><b>🧩 技术架构与源码导航</b></summary>
@@ -164,6 +184,8 @@ python -m http.server 8765 --bind 127.0.0.1
 | 皮肤来源、像素与纹理 | [source.js](studio/source.js) · [skin.js](studio/skin.js) |
 | 模型合成与背景 | [render.js](studio/render.js) · [patterns.js](studio/patterns.js) |
 | 六款渲染器 | [前三款](studio/legacy.js) · [Q版侧身](studio/sprite.js) · [Q版动图](studio/chibi.js) · [3D](studio/rig.js) |
+| 语言、模型卡片、手势与提示 | [locale.js](studio/locale.js) · [model-cards.js](studio/model-cards.js) · [gestures.js](studio/gestures.js) · [notices.js](studio/notices.js) |
+| 换装和按需加载 | [equipment-picker.js](studio/equipment-picker.js) · [rig-assets.js](studio/rig-assets.js) · [armor.js](studio/armor.js) · [headwear.js](studio/headwear.js) |
 | 物品与姿势 | [items.js](studio/items.js) · [rig-params.js](studio/rig-params.js) |
 | 导出与分享 | [export.js](studio/export.js) · [formats.js](studio/formats.js) · [share.js](studio/share.js) · [share-panel.js](studio/share-panel.js) |
 | 站点内容与本地化 | [site.js](studio/site.js) · [备用内容](Resources/Data/SiteFallback.json) · [六种语言](Resources/Data/Languages) |

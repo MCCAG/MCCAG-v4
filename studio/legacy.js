@@ -1,504 +1,423 @@
-// Original MCCAG canvas renderers extracted from the supplied Bundle.6CIVKAZ3.js.
-function L(n, t, r, o, e, a = null, i = null, s = !1, c = !1) {
-  const u = document.createElement("canvas"),
-    d = u.getContext("2d");
-  return (
-    a || (a = o),
-    i || (i = e),
-    (u.width = a),
-    (u.height = i),
-    (d.imageSmoothingEnabled = c),
-    s && (d.translate(a, 0), d.scale(-1, 1)),
-    d.drawImage(n, t, r, o, e, 0, 0, a, i),
-    u
-  );
-}
-function _(n) {
-  const t = [n.width, n.height],
-    r = t[0] === 2 * t[1] ? [128, 64] : [128, 128];
-  return L(n, 0, 0, ...t, ...r);
-}
-function Et(n) {
-  if (!n) return [];
-  const t = L(n, 0, 0, n.width, n.height),
-    o = t.getContext("2d").getImageData(0, 0, t.width, t.height).data;
-  let e = 0,
-    a = 0,
-    i = 0,
-    s = 0;
-  for (let h = 0; h < o.length; h += 4) o[h + 3] > 128 && ((a += o[h]), (i += o[h + 1]), (s += o[h + 2]), e++);
-  if (e === 0) return [];
-  const c = Math.floor(a / e),
-    u = Math.floor(i / e),
-    d = Math.floor(s / e),
-    g = [];
-  for (let h = -2; h <= 7; h++) {
-    const m = h * 30;
-    g.push(`rgb(${Math.max(0, c - m)}, ${Math.max(0, u - m)}, ${Math.max(0, d - m)})`);
+// The three classic models use a 128 px UV grid and a 1000 px composition.
+// Keep these coordinates stable: old MC1 codes refer to the same framing and pivots.
+import { canvas, pixelContext } from './skin.js'
+
+const size = 1000
+function crop(image, x, y, width, height, outWidth = width, outHeight = height, mirror = false) {
+  const tile = canvas(outWidth, outHeight)
+  const ctx = pixelContext(tile)
+  if (mirror) {
+    ctx.translate(outWidth, 0)
+    ctx.scale(-1, 1)
   }
-  return g;
+  ctx.drawImage(image, x, y, width, height, 0, 0, outWidth, outHeight)
+  return tile
 }
-const l = Object.freeze({
-    old: {
-      rightLeg: { cropBox: [8, 40, 8, 24], mirror: !1 },
-      leftLeg: { cropBox: [8, 40, 8, 24], mirror: !0 },
-      rightArm: { cropBox: [86, 40, 6, 24], mirror: !1 },
-      leftArm: { cropBox: [86, 40, 6, 24], mirror: !0 },
-      torso: { cropBox: [40, 40, 16, 24], mirror: !1 },
-      head: { cropBox: [16, 16, 16, 16], mirror: !1 },
-      headOuter: { cropBox: [80, 16, 16, 16], mirror: !1 },
-    },
-    new: {
-      rightLeg: { cropBox: [8, 40, 8, 24], mirror: !1 },
-      rightLegOuter: { cropBox: [8, 72, 8, 24], mirror: !1 },
-      leftLeg: { cropBox: [40, 104, 8, 24], mirror: !1 },
-      leftLegOuter: { cropBox: [8, 104, 8, 24], mirror: !1 },
-      rightArm: { cropBox: [86, 40, 6, 24], mirror: !1 },
-      rightArmOuter: { cropBox: [88, 72, 6, 24], mirror: !1 },
-      leftArm: { cropBox: [74, 104, 6, 24], mirror: !1 },
-      leftArmOuter: { cropBox: [104, 104, 6, 24], mirror: !1 },
-      torso: { cropBox: [40, 40, 16, 24], mirror: !1 },
-      torsoOuter: { cropBox: [40, 72, 16, 24], mirror: !1 },
-      head: { cropBox: [16, 16, 16, 16], mirror: !1 },
-      headOuter: { cropBox: [80, 16, 16, 16], mirror: !1 },
-    },
-  }),
-  N = Object.freeze({
-    head: [
-      [l.new.head.cropBox, l.new.head.mirror, 37.5, [200, 200]],
-      [l.new.headOuter.cropBox, l.new.headOuter.mirror, 41, [175, 175]],
+function scaled(image, w, h = w) {
+  return crop(image, 0, 0, image.width, image.height, w, h)
+}
+function workingSkin(image) {
+  return scaled(image, 128, image.width === 2 * image.height ? 64 : 128)
+}
+export function palette(image) {
+  if (!image) return []
+  const copy = scaled(image, image.width, image.height)
+  const data = copy.getContext('2d').getImageData(0, 0, copy.width, copy.height).data
+  const sum = [0, 0, 0]
+  let count = 0
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] <= 128) continue
+    count++
+    for (let channel = 0; channel < 3; channel++) sum[channel] += data[i + channel]
+  }
+  if (!count) return []
+  const avg = sum.map((channel) => Math.floor(channel / count))
+  return Array.from(
+    { length: 10 },
+    (_, n) => 'rgb(' + avg.map((value) => Math.max(0, value - (n - 2) * 30)).join(', ') + ')',
+  )
+}
+
+const skinRects = Object.freeze({
+  old: {
+    rightLeg: { cropBox: [8, 40, 8, 24], mirror: false },
+    leftLeg: { cropBox: [8, 40, 8, 24], mirror: true },
+    rightArm: { cropBox: [86, 40, 6, 24], mirror: false },
+    leftArm: { cropBox: [86, 40, 6, 24], mirror: true },
+    torso: { cropBox: [40, 40, 16, 24], mirror: false },
+    head: { cropBox: [16, 16, 16, 16], mirror: false },
+    headOuter: { cropBox: [80, 16, 16, 16], mirror: false },
+  },
+  new: {
+    rightLeg: { cropBox: [8, 40, 8, 24], mirror: false },
+    rightLegOuter: { cropBox: [8, 72, 8, 24], mirror: false },
+    leftLeg: { cropBox: [40, 104, 8, 24], mirror: false },
+    leftLegOuter: { cropBox: [8, 104, 8, 24], mirror: false },
+    rightArm: { cropBox: [86, 40, 6, 24], mirror: false },
+    rightArmOuter: { cropBox: [88, 72, 6, 24], mirror: false },
+    leftArm: { cropBox: [74, 104, 6, 24], mirror: false },
+    leftArmOuter: { cropBox: [104, 104, 6, 24], mirror: false },
+    torso: { cropBox: [40, 40, 16, 24], mirror: false },
+    torsoOuter: { cropBox: [40, 72, 16, 24], mirror: false },
+    head: { cropBox: [16, 16, 16, 16], mirror: false },
+    headOuter: { cropBox: [80, 16, 16, 16], mirror: false },
+  },
+})
+const totemLayout = Object.freeze({
+  head: [
+    [skinRects.new.head.cropBox, skinRects.new.head.mirror, 37.5, [200, 200]],
+    [skinRects.new.headOuter.cropBox, skinRects.new.headOuter.mirror, 41, [175, 175]],
+  ],
+  full: {
+    old: [
+      [skinRects.old.torso.cropBox, skinRects.old.torso.mirror, 8.0625, [437, 561]],
+      [skinRects.old.rightLeg.cropBox, skinRects.old.rightLeg.mirror, 8.375, [434, 751]],
+      [skinRects.old.leftLeg.cropBox, skinRects.old.leftLeg.mirror, 8.375, [505, 751]],
+      [skinRects.old.rightArm.cropBox, skinRects.old.rightArm.mirror, 8.167, [388, 561]],
+      [skinRects.old.leftArm.cropBox, skinRects.old.leftArm.mirror, 8.167, [566, 561]],
+      [skinRects.old.head.cropBox, skinRects.old.head.mirror, 26.875, [287, 131]],
+      [skinRects.old.headOuter.cropBox, skinRects.old.headOuter.mirror, 30.8125, [254, 107]],
     ],
-    full: {
-      old: [
-        [l.old.torso.cropBox, l.old.torso.mirror, 8.0625, [437, 561]],
-        [l.old.rightLeg.cropBox, l.old.rightLeg.mirror, 8.375, [434, 751]],
-        [l.old.leftLeg.cropBox, l.old.leftLeg.mirror, 8.375, [505, 751]],
-        [l.old.rightArm.cropBox, l.old.rightArm.mirror, 8.167, [388, 561]],
-        [l.old.leftArm.cropBox, l.old.leftArm.mirror, 8.167, [566, 561]],
-        [l.old.head.cropBox, l.old.head.mirror, 26.875, [287, 131]],
-        [l.old.headOuter.cropBox, l.old.headOuter.mirror, 30.8125, [254, 107]],
-      ],
-      new: [
-        [l.new.torso.cropBox, l.new.torso.mirror, 8.0625, [437, 561]],
-        [l.new.torsoOuter.cropBox, l.new.torsoOuter.mirror, 8.6575, [432, 555]],
-        [l.new.rightLeg.cropBox, l.new.rightLeg.mirror, 8.375, [434, 751]],
-        [l.new.rightLegOuter.cropBox, l.new.rightLegOuter.mirror, 9.375, [428, 737]],
-        [l.new.leftLeg.cropBox, l.new.leftLeg.mirror, 8.375, [505, 751]],
-        [l.new.leftLegOuter.cropBox, l.new.leftLegOuter.mirror, 9.375, [503, 737]],
-        [l.new.rightArm.cropBox, l.new.rightArm.mirror, 8.167, [388, 561]],
-        [l.new.rightArmOuter.cropBox, l.new.rightArmOuter.mirror, 9.5, [382, 538]],
-        [l.new.leftArm.cropBox, l.new.leftArm.mirror, 8.167, [566, 561]],
-        [l.new.leftArmOuter.cropBox, l.new.leftArmOuter.mirror, 9.5, [564, 538]],
-        [l.new.head.cropBox, l.new.head.mirror, 26.875, [287, 131]],
-        [l.new.headOuter.cropBox, l.new.headOuter.mirror, 30.8125, [254, 107]],
-      ],
-    },
-  });
-function Lt(n, t, r = 0.8) {
-  let o = 1 / 0,
-    e = 1 / 0,
-    a = -1 / 0,
-    i = -1 / 0;
-  for (const [g, h, m, p] of t)
-    ((o = Math.min(o, g)), (e = Math.min(e, h)), (a = Math.max(a, g + m)), (i = Math.max(i, h + p)));
-  const s = a - o,
-    c = i - e,
-    u = n.getImageData(o, e, s, c),
-    d = u.data;
-  for (const [g, h, m, p] of t)
-    for (let w = 0; w < p; w++)
-      for (let A = 0; A < m; A++) {
-        const f = ((h - e + w) * s + (g - o + A)) * 4;
-        ((d[f] *= r), (d[f + 1] *= r), (d[f + 2] *= r));
+    new: [
+      [skinRects.new.torso.cropBox, skinRects.new.torso.mirror, 8.0625, [437, 561]],
+      [skinRects.new.torsoOuter.cropBox, skinRects.new.torsoOuter.mirror, 8.6575, [432, 555]],
+      [skinRects.new.rightLeg.cropBox, skinRects.new.rightLeg.mirror, 8.375, [434, 751]],
+      [skinRects.new.rightLegOuter.cropBox, skinRects.new.rightLegOuter.mirror, 9.375, [428, 737]],
+      [skinRects.new.leftLeg.cropBox, skinRects.new.leftLeg.mirror, 8.375, [505, 751]],
+      [skinRects.new.leftLegOuter.cropBox, skinRects.new.leftLegOuter.mirror, 9.375, [503, 737]],
+      [skinRects.new.rightArm.cropBox, skinRects.new.rightArm.mirror, 8.167, [388, 561]],
+      [skinRects.new.rightArmOuter.cropBox, skinRects.new.rightArmOuter.mirror, 9.5, [382, 538]],
+      [skinRects.new.leftArm.cropBox, skinRects.new.leftArm.mirror, 8.167, [566, 561]],
+      [skinRects.new.leftArmOuter.cropBox, skinRects.new.leftArmOuter.mirror, 9.5, [564, 538]],
+      [skinRects.new.head.cropBox, skinRects.new.head.mirror, 26.875, [287, 131]],
+      [skinRects.new.headOuter.cropBox, skinRects.new.headOuter.mirror, 30.8125, [254, 107]],
+    ],
+  },
+})
+
+function shadeStrips(ctx, strips, strength = 0.8) {
+  const x = Math.min(...strips.map((row) => row[0]))
+  const y = Math.min(...strips.map((row) => row[1]))
+  const width = Math.max(...strips.map(([sx, , w]) => sx + w)) - x
+  const height = Math.max(...strips.map(([, sy, , h]) => sy + h)) - y
+  const pixels = ctx.getImageData(x, y, width, height)
+  for (const [sx, sy, w, h] of strips) {
+    for (let row = sy - y; row < sy - y + h; row++) {
+      for (let col = sx - x; col < sx - x + w; col++) {
+        const index = (row * width + col) * 4
+        for (let channel = 0; channel < 3; channel++) pixels.data[index + channel] *= strength
       }
-  n.putImageData(u, o, e);
+    }
+  }
+  ctx.putImageData(pixels, x, y)
 }
 // The original side model used hand-picked strips from the 128-pixel working skin.
 // Keep the historical crops (including the mirrored arm on 64x32) independent of modern UVs.
 function originalSide(draw, image, headOnly, left) {
-  const skin = _(image);
-  const old = skin.height === 64;
+  const skin = workingSkin(image)
+  const old = skin.height === 64
   function strip(x, y, width, height, dx, dy, mirror = false) {
-    const piece = L(skin, x, y, width, height, width * 20, height * 20, mirror);
-    draw(piece, dx, dy);
+    const piece = crop(skin, x, y, width, height, width * 20, height * 20, mirror)
+    draw(piece, dx, dy)
   }
-  strip(left ? 34 : 8, 18, 6, 14, 300, 360);
-  strip(left ? 18 : 16, 18, 14, 14, 420, 360);
-  if (old) strip(left ? 82 : 88, 18, 6, 14, 420, 320);
-  else strip(80, 16, 16, 16, 420, 320);
-  if (headOnly) return;
-  strip(old ? 86 : left ? 88 : 98, 40, 6, 24, 580, 720, old && left);
-  strip(40, 40, 16, 24, 340, 640);
-  if (old) strip(86, 40, 4, 24, 300, 720, !left);
-  else if (left) strip(80, 104, 4, 24, 300, 720);
-  else strip(92, 40, 4, 24, 300, 720);
+  strip(left ? 34 : 8, 18, 6, 14, 300, 360)
+  strip(left ? 18 : 16, 18, 14, 14, 420, 360)
+  if (old) strip(left ? 82 : 88, 18, 6, 14, 420, 320)
+  else strip(80, 16, 16, 16, 420, 320)
+  if (headOnly) return
+  strip(old ? 86 : left ? 88 : 98, 40, 6, 24, 580, 720, old && left)
+  strip(40, 40, 16, 24, 340, 640)
+  if (old) strip(86, 40, 4, 24, 300, 720, !left)
+  else if (left) strip(80, 104, 4, 24, 300, 720)
+  else strip(92, 40, 4, 24, 300, 720)
 }
 
 function layeredSide(draw, parts, headOnly, left) {
-  const side = left ? "left" : "right";
+  const side = left ? 'left' : 'right'
   if (!headOnly) {
-    const near = left ? parts.la : parts.ra;
-    const far = left ? parts.ra : parts.la;
-    draw(far.front.flat, 580, 720, 120, 480);
-    draw(parts.body.front.flat, 340, 640, 320, 480);
-    draw(near[side].flat, 300, 720, 40, 480);
-    draw(near.front.flat, 340, 720, 40, 480);
+    const near = left ? parts.la : parts.ra
+    const far = left ? parts.ra : parts.la
+    draw(far.front.flat, 580, 720, 120, 480)
+    draw(parts.body.front.flat, 340, 640, 320, 480)
+    draw(near[side].flat, 300, 720, 40, 480)
+    draw(near.front.flat, 340, 720, 40, 480)
   }
-  const profile = parts.head[side], front = parts.head.front;
+  const profile = parts.head[side],
+    front = parts.head.front
   if (profile.alignTop) {
-    draw(profile.flat, 300, 320, 120, 320);
-    draw(front.base, 420, 320, 280, 320);
-    draw(front.outer, 420, 320, 320, 320);
-    return;
+    draw(profile.flat, 300, 320, 120, 320)
+    draw(front.base, 420, 320, 280, 320)
+    draw(front.outer, 420, 320, 320, 320)
+    return
   }
-  draw(profile.base, 300, 360, 120, 280);
+  draw(profile.base, 300, 360, 120, 280)
   if (front.outer) {
-    const unit = front.base.width / 8;
-    draw(front.base, left ? unit : 0, unit, 7 * unit, 7 * unit, 420, 360, 280, 280);
-    draw(profile.outer, 300, 320, 120, 320);
-    draw(front.outer, 420, 320, 320, 320);
-  } else draw(front.base, 420, 360, 280, 280);
+    const unit = front.base.width / 8
+    draw(front.base, left ? unit : 0, unit, 7 * unit, 7 * unit, 420, 360, 280, 280)
+    draw(profile.outer, 300, 320, 120, 320)
+    draw(front.outer, 420, 320, 320, 320)
+  } else draw(front.base, 420, 360, 280, 280)
 }
 
-function Bt(image, parts, options) {
-  const r = document.createElement("canvas");
-  r.width = r.height = 1000;
-  const o = r.getContext("2d");
-  o.imageSmoothingEnabled = false;
-  const headOnly = options.type === "head";
-  // Reflect the layout around its crop centre, not the painted skin. The
-  // historical mirror flag remains separate so existing MC1 codes replay unchanged.
-  const left = options.facing === "left" && !options.mirror;
-  const projectX = (x, width) => left ? (headOnly ? 1040 : 1000) - x - width : x;
-  const draw = (texture, ...args) => {
-    const dest = args.length === 8 ? 4 : 0;
-    args[dest] = projectX(args[dest], args[dest + 2] ?? texture.width);
-    o.drawImage(texture, ...args);
-  };
-  if (options.originalModel) originalSide(draw, image, headOnly, left);
-  else layeredSide(draw, parts, headOnly, left);
-  o.clearRect(340, 640, 40, 40);
-  o.clearRect(620, 640, 40, 40);
-  if (options.texture) Lt(o, [
-    options.originalModel ? [300, 360, 120, 280] : [300, 320, 120, 320],
-    [340, 640, 320, 80],
-    [300, 720, 40, 280],
-    [340, 720, 40, 40],
-    [380, 720, 40, 280],
-    [580, 760, 40, 240],
-    [620, 720, 80, 40],
-  ].map(([x, y, width, height]) => [projectX(x, width), y, width, height]));
-  const i = document.createElement("canvas"),
-    s = i.getContext("2d");
-  return (
-    (i.width = 1e3),
-    (i.height = 1e3),
-    // The common scale pass applies the adjustable silhouette shadow once.
-    options.mirror && (s.translate(1000, 0), s.scale(-1, 1)),
-    options.type === "head"
-      ? (s.imageSmoothingEnabled = false, s.drawImage(r, 300, 320, 440, 320, 104, 212, 792, 576))
-      : s.drawImage(L(r, 0, 0, 1e3, 1e3, 1200, 1200), 100, 200, 1e3, 1e3, 0, 0, 1e3, 1e3),
-    i
-  );
-}
-function Ot(n, t) {
-  if (!N) return [];
-  if (n === "head") return N.head;
-  n === "big-head" && (n = "full");
-  const r = t[0] === 2 * t[1] ? "old" : "new";
-  return N[n][r];
-}
-function drawTotemPart(ctx, skin, base, outer, mode) {
-  const [rect, mirror, scale, [x, y]] = base;
-  const piece = L(skin, ...rect, rect[2] * scale, rect[3] * scale, mirror);
-  // A flat overlay shares the base silhouette and casts just one shadow.
-  if (outer && mode === "flat") {
-    const overlay = L(skin, ...outer[0], piece.width, piece.height, outer[1]);
-    piece.getContext("2d").drawImage(overlay, 0, 0);
+function sideAvatar(image, parts, options) {
+  const frame = canvas(size)
+  const ctx = pixelContext(frame)
+  const headOnly = options.type === 'head'
+  // Reflect placement only. Explicit mirroring is reserved for older share codes.
+  const left = options.facing === 'left' && !options.mirror
+  const projectX = (x, width) => (left ? (headOnly ? 1040 : 1000) - x - width : x)
+  function draw(texture, ...args) {
+    const dest = args.length === 8 ? 4 : 0
+    args[dest] = projectX(args[dest], args[dest + 2] ?? texture.width)
+    ctx.drawImage(texture, ...args)
   }
-  ctx.drawImage(piece, x, y);
-  if (outer && mode === "raised") {
-    const [uv, flip, size, position] = outer;
-    const overlay = L(skin, ...uv, uv[2] * size, uv[3] * size, flip);
-    ctx.drawImage(overlay, ...position);
+  if (options.originalModel) originalSide(draw, image, headOnly, left)
+  else layeredSide(draw, parts, headOnly, left)
+  ctx.clearRect(340, 640, 40, 40)
+  ctx.clearRect(620, 640, 40, 40)
+  if (options.texture)
+    shadeStrips(
+      ctx,
+      [
+        options.originalModel ? [300, 360, 120, 280] : [300, 320, 120, 320],
+        [340, 640, 320, 80],
+        [300, 720, 40, 280],
+        [340, 720, 40, 40],
+        [380, 720, 40, 280],
+        [580, 760, 40, 240],
+        [620, 720, 80, 40],
+      ].map(([x, y, w, h]) => [projectX(x, w), y, w, h]),
+    )
+  const out = canvas(size)
+  const target = out.getContext('2d')
+  if (options.mirror) {
+    target.translate(size, 0)
+    target.scale(-1, 1)
+  }
+  if (headOnly) {
+    target.imageSmoothingEnabled = false
+    target.drawImage(frame, 300, 320, 440, 320, 104, 212, 792, 576)
+  } else target.drawImage(scaled(frame, 1200), 100, 200, size, size, 0, 0, size, size)
+  return out
+}
+
+function drawTotemPart(ctx, skin, base, outer, mode) {
+  const [rect, mirror, scale, [x, y]] = base
+  const piece = crop(skin, ...rect, rect[2] * scale, rect[3] * scale, mirror)
+  // A flat overlay shares the base silhouette and casts just one shadow.
+  if (outer && mode === 'flat') {
+    const overlay = crop(skin, ...outer[0], piece.width, piece.height, outer[1])
+    piece.getContext('2d').drawImage(overlay, 0, 0)
+  }
+  ctx.drawImage(piece, x, y)
+  if (outer && mode === 'raised') {
+    const [uv, flip, size, position] = outer
+    const overlay = crop(skin, ...uv, uv[2] * size, uv[3] * size, flip)
+    ctx.drawImage(overlay, ...position)
   }
 }
 function rotateAt(ctx, degrees, x, y) {
-  ctx.translate(x, y);
-  ctx.rotate(degrees * Math.PI / 180);
-  ctx.translate(-x, -y);
-}
-function Ct(n, t, options) {
-  let r = document.createElement("canvas");
-  ((r.width = 1e3), (r.height = 1e3));
-  const o = r.getContext("2d");
-  ((o.shadowColor = "rgba(0, 0, 0, 0.2)"),
-    (o.shadowOffsetX = 0),
-    (o.shadowOffsetY = 0),
-    (o.shadowBlur = 15),
-    o.clearRect(0, 0, 1e3, 1e3));
-  const e = [n.width, n.height];
-  n = _(n);
-  const a = Ot(t, e);
-  const anchors = [
-    [0, 0, 0], [options.turnRL, 467.5, 767], [options.turnLL, 538.5, 767],
-    [options.turnRA, 412.5, 580], [options.turnLA, 590.5, 580],
-    t === "head" ? [options.turnHead, 500, 800] : [options.turnHead, 502, 561],
-  ];
-  // Torso, two legs, two arms and head. The old 64x32 skin only has a hat.
-  let index = 0;
-  for (let id = t === "head" ? 5 : 0; id < anchors.length; id++) {
-    const base = a[index++];
-    const outer = id === 5 || n.height === 128 ? a[index++] : null;
-    const mode = id === 5 ? options.layer : options.coatLayer;
-    o.save();
-    if (anchors[id][0] && (t !== 'big-head' || id > 2)) rotateAt(o, ...anchors[id]);
-    drawTotemPart(o, n, base, outer, mode ?? "raised");
-    o.restore();
-  }
-  if (t === "big-head") {
-    const i = document.createElement("canvas"),
-      s = i.getContext("2d");
-    ((i.width = 1400), (i.height = 1400), (s.imageSmoothingEnabled = !1), s.drawImage(r, 0, 0, 1400, 1400));
-    const c = document.createElement("canvas"),
-      u = c.getContext("2d");
-    return ((c.width = 1e3), (c.height = 1e3), u.drawImage(i, 200, 0, 1e3, 1e3, 0, 0, 1e3, 1e3), c);
-  }
-  return r;
-}
-function D(n, t, r) {
-  return L(n, 0, 0, n.width, n.height, t, r, !1, !1);
-}
-function M(n, t) {
-  const r = document.createElement("canvas");
-  ((r.width = Math.max(n.width, t.width)), (r.height = Math.max(n.height, t.height)));
-  const o = r.getContext("2d");
-  return ((o.imageSmoothingEnabled = !1), o.drawImage(n, 0, 0), o.drawImage(t, 0, 0), r);
-}
-function H(n, t = 0, r = 0, o = null, e = null) {
-  const a = n.getContext("2d", { willReadFrequently: !0 });
-  ((o = o ?? n.width), (e = e ?? n.height));
-  const s = a.getImageData(t, r, o, e).data,
-    c = new Map();
-  let u = 0,
-    d = 0,
-    g = 0,
-    h = 0;
-  for (let m = 0; m < s.length; m += 4) {
-    if (s[m + 3] <= 128) continue;
-    const w = s[m],
-      A = s[m + 1],
-      f = s[m + 2],
-      v = (w << 16) | (A << 8) | f,
-      y = (c.get(v) ?? 0) + 1;
-    (c.set(v, y), y > u && ((u = y), (d = w), (g = A), (h = f)));
-  }
-  return { r: d, g, b: h };
-}
-function j(n, t, r = 0, o = 0, e = null, a = null) {
-  const i = n.getContext("2d");
-  ((e = e || n.width), (a = a || n.height));
-  const s = i.getImageData(r, o, e, a),
-    c = s.data;
-  for (let u = 0; u < c.length; u += 4) c[u + 3] > 128 && ((c[u] = t.r), (c[u + 1] = t.g), (c[u + 2] = t.b));
-  i.putImageData(s, r, o);
-}
-function Rt(n) {
-  n.getContext("2d");
-  const t = 3,
-    r = 2,
-    o = Math.floor(n.width / r),
-    e = Math.floor(n.height / t);
-  for (let a = 0; a < t; a++)
-    for (let i = 0; i < r; i++) {
-      const s = i * o,
-        c = a * e,
-        u = i === r - 1 ? n.width - o : o,
-        d = a === t - 1 ? n.height - 2 * e : e,
-        g = H(n, s, c, u, d);
-      j(n, g, s, c, u, d);
-    }
-  return n;
-}
-function it(n) {
-  n.getContext("2d");
-  const t = n.height,
-    r = Math.floor(t * 0.75),
-    o = t - r,
-    e = Math.floor(t * 0.5),
-    a = H(n, 0, 0, n.width, r),
-    i = H(n, 0, r, n.width, o);
-  return (j(n, a, 0, 0, n.width, e), j(n, i, 0, e, n.width, t - e), n);
-}
-function st(n) {
-  const t = H(n);
-  return (j(n, t), n);
-}
-function X(n, t, r, o, e, a, i = "black") {
-  a <= 0 ||
-    ((n.fillStyle = i),
-    n.fillRect(t - a, r - a, o + 2 * a, a),
-    n.fillRect(t - a, r + e, o + 2 * a, a),
-    n.fillRect(t - a, r - a, a, e + 2 * a),
-    n.fillRect(t + o, r - a, a, e + 2 * a));
-}
-function Dt(n, t, r, o, e, a, i = 0) {
-  if (o <= 0) return;
-  const s = t / 2,
-    c = r / 2,
-    u = Math.sqrt(s * s + c * c),
-    d = (2 * Math.PI) / o,
-    g = d / 2,
-    h = (i * Math.PI) / 180;
-  for (let m = 0; m < o; m++) {
-    const p = m * d + g + h,
-      w = (m + 1) * d + g + h;
-    ((n.fillStyle = m % 2 === 0 ? e : a),
-      n.beginPath(),
-      n.moveTo(s, c),
-      n.arc(s, c, u, p, w),
-      n.closePath(),
-      n.fill());
-  }
-}
-function Mt(n, t, r, o) {
-  if (o <= 0) return;
-  const e = t / 2,
-    a = r / 2,
-    i = Math.sqrt(e * e + a * a),
-    s = n.createRadialGradient(e, a, 0, e, a, i),
-    c = o / 100;
-  (s.addColorStop(0, "rgba(0, 0, 0, 0)"),
-    s.addColorStop(0.6, `rgba(0, 0, 0, ${c * 0.3})`),
-    s.addColorStop(1, `rgba(0, 0, 0, ${c})`),
-    (n.fillStyle = s),
-    n.fillRect(0, 0, t, r));
-}
-function $t(n, t) {
-  n = _(n);
-  const r = n.height === 128 ? "new" : "old",
-    o = l[r],
-    e = {};
-  for (const ot in o) {
-    const { cropBox: gt, mirror: mt } = o[ot];
-    e[ot] = L(n, ...gt, null, null, mt);
-  }
-  const a = o.headOuter ? M(e.head, e.headOuter) : e.head,
-    i = D(a, 16, 16),
-    s = o.torsoOuter ? M(e.torso, e.torsoOuter) : e.torso;
-  Rt(s);
-  const c = D(s, 4, 6),
-    u = o.leftArmOuter && e.leftArmOuter ? M(e.leftArm, e.leftArmOuter) : e.leftArm;
-  it(u);
-  const d = D(u, 2, 4),
-    g = o.rightArmOuter && e.rightArmOuter ? M(e.rightArm, e.rightArmOuter) : e.rightArm;
-  it(g);
-  const h = D(g, 2, 4),
-    m = o.leftLegOuter && e.leftLegOuter ? M(e.leftLeg, e.leftLegOuter) : e.leftLeg;
-  st(m);
-  const p = D(m, 2, 2),
-    w = o.rightLegOuter && e.rightLegOuter ? M(e.rightLeg, e.rightLegOuter) : e.rightLeg;
-  st(w);
-  const A = D(w, 2, 2),
-    f = document.createElement("canvas");
-  ((f.width = 4), (f.height = 2));
-  const v = f.getContext("2d");
-  ((v.imageSmoothingEnabled = !1), v.drawImage(p, 0, 0), v.drawImage(A, 2, 0));
-  const y = i.width,
-    k = i.height,
-    b = c.width,
-    Y = c.height,
-    W = Math.max(d.height, h.height),
-    z = f.width,
-    F = f.height,
-    P = Math.max(y + 2 * t.border, d.width + b + h.width + 4 * t.border, z + 2 * t.border),
-    K = k + Math.max(Y, W) + F + 4 * t.border,
-    T = document.createElement("canvas");
-  ((T.width = P), (T.height = K));
-  const S = T.getContext("2d");
-  S.imageSmoothingEnabled = !1;
-  let B = t.border;
-  const Z = (P - y) / 2;
-  (X(S, Z, B, y, k, t.border, t.color), S.drawImage(i, Z, B), (B += k + t.border));
-  const C = B,
-    dt = d.width + b + h.width + 2 * t.border,
-    G = (P - dt) / 2;
-  (X(S, G, C, d.width, d.height, t.border, t.color), S.drawImage(d, G, C));
-  const U = G + d.width + t.border;
-  (X(S, U, C, b, Y, t.border, t.color), S.drawImage(c, U, C));
-  const J = U + b + t.border;
-  (X(S, J, C, h.width, h.height, t.border, t.color), S.drawImage(h, J, C), (B += Math.max(Y, W) + t.border));
-  const Q = (P - z) / 2;
-  (X(S, Q, B, z, F, t.border, t.color), S.drawImage(f, Q, B));
-  const R = document.createElement("canvas"),
-    tt = R.getContext("2d");
-  ((R.width = 1e3), (R.height = 1e3), (tt.imageSmoothingEnabled = !1));
-  if (t.type === "head" || t.turnHead || t.turnLA || t.turnRA) {
-    const headOnly = t.type === "head";
-    const unit = headOnly ? 660 / (16 + 2 * t.border) : 20;
-    tt.translate(500, 500);
-    tt.scale(unit, unit);
-    tt.translate(-P / 2, headOnly ? -t.border - 8 : -K / 2);
-    function part(image, x, y, angle = 0, axis = image.height / 2) {
-      tt.save();
-      if (angle) rotateAt(tt, angle, x + image.width / 2, y + axis);
-      X(tt, x, y, image.width, image.height, t.border, t.color);
-      tt.drawImage(image, x, y);
-      tt.restore();
-    }
-    if (!headOnly) {
-      part(f, Q, B);
-      part(c, U, C);
-      part(d, G, C, t.turnLA, 1);
-      part(h, J, C, t.turnRA, 1);
-    }
-    part(i, Z, t.border, t.turnHead, i.height + t.border / 2);
-    return R;
-  }
-  const et = P * 20,
-    rt = K * 20,
-    ut = (R.width - et) / 2,
-    ht = (R.height - rt) / 2;
-  return (tt.drawImage(T, ut, ht, et, rt), R);
-}
-function Pt(n) {
-  const { angle: t, colors: r, count: o, vignette: e } = n,
-    a = document.createElement("canvas"),
-    i = a.getContext("2d");
-  return (
-    (a.width = 1e3),
-    (a.height = 1e3),
-    (i.imageSmoothingEnabled = !1),
-    Dt(i, 1e3, 1e3, o, r[0], r[1], t),
-    e > 0 && Mt(i, 1e3, 1e3, e),
-    a
-  );
-}
-function Xt(n, t, r, parts) {
-  if (t === "minimal") return Ct(n, r.type, r);
-  if (t === "vintage") return $t(n, r);
-  if (t === "side") return Bt(n, parts, r);
-  throw new Error(`不支持的类型：${t}`);
-}
-function ct(n, t) {
-  const { shadow: r, scale: o } = t,
-    e = 10 * o,
-    a = 10 * o,
-    i = document.createElement("canvas");
-  ((i.width = e), (i.height = a));
-  const s = i.getContext("2d");
-  if (
-    ((s.shadowColor = `rgba(0, 0, 0, ${r / 100})`),
-    (s.shadowOffsetX = 0),
-    (s.shadowOffsetY = 0),
-    (s.shadowBlur = 40 * (o / 100)),
-    s.drawImage(n, 0, 0, 1e3, 1e3, 0, 0, e, a),
-    e > 1e3 && a > 1e3)
-  )
-    return L(i, (e - 1e3) / 2, (a - 1e3) / 2, 1e3, 1e3, 1e3, 1e3);
-  const c = document.createElement("canvas"),
-    u = c.getContext("2d");
-  return ((c.width = 1e3), (c.height = 1e3), u.drawImage(i, 0, 0, e, a, (1e3 - e) / 2, (1e3 - a) / 2, e, a), c);
+  ctx.translate(x, y)
+  ctx.rotate((degrees * Math.PI) / 180)
+  ctx.translate(-x, -y)
 }
 
-export { Xt as legacyAvatar, ct as legacyScale, Pt as rays, Et as palette };
+function totem(image, options) {
+  const { type } = options
+  const frame = canvas(size)
+  const ctx = frame.getContext('2d')
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.2)'
+  ctx.shadowBlur = 15
+  const skin = workingSkin(image)
+  const layout = type === 'head' ? totemLayout.head : totemLayout.full[skin.height === 64 ? 'old' : 'new']
+  const anchors = [
+    [0, 0, 0],
+    [options.turnRL, 467.5, 767],
+    [options.turnLL, 538.5, 767],
+    [options.turnRA, 412.5, 580],
+    [options.turnLA, 590.5, 580],
+    type === 'head' ? [options.turnHead, 500, 800] : [options.turnHead, 502, 561],
+  ]
+  // Read the torso, legs, arms and head in order. Only the head has an outer layer on old skins.
+  let index = 0
+  for (let id = type === 'head' ? 5 : 0; id < anchors.length; id++) {
+    const base = layout[index++]
+    const outer = id === 5 || skin.height === 128 ? layout[index++] : null
+    const mode = id === 5 ? options.layer : options.coatLayer
+    ctx.save()
+    if (anchors[id][0] && (type !== 'big-head' || id > 2)) rotateAt(ctx, ...anchors[id])
+    drawTotemPart(ctx, skin, base, outer, mode ?? 'raised')
+    ctx.restore()
+  }
+  if (type !== 'big-head') return frame
+  return crop(scaled(frame, 1400), 200, 0, size, size)
+}
+
+// Vintage shading uses the most frequent opaque colour in each block.
+// Equal counts retain the colour that reached the winning count first.
+function dominant(data) {
+  const counts = new Map()
+  let best = 0,
+    winner = 0
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] <= 128) continue
+    const rgb = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2]
+    const n = (counts.get(rgb) ?? 0) + 1
+    counts.set(rgb, n)
+    if (n > best) {
+      best = n
+      winner = rgb
+    }
+  }
+  return [winner >> 16, (winner >> 8) & 255, winner & 255]
+}
+function recolor(ctx, x, y, w, h, color) {
+  const pixels = ctx.getImageData(x, y, w, h)
+  const rgb = color ?? dominant(pixels.data)
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    if (pixels.data[i + 3] > 128) pixels.data.set(rgb, i)
+  }
+  ctx.putImageData(pixels, x, y)
+}
+function simplifyPart(image, kind) {
+  const ctx = image.getContext('2d', { willReadFrequently: true })
+  const { width, height } = image
+  if (kind === 'torso') {
+    const w = width / 2,
+      h = height / 3
+    for (let y = 0; y < height; y += h) for (let x = 0; x < width; x += w) recolor(ctx, x, y, w, h)
+  } else if (kind.endsWith('Arm')) {
+    // The sleeve occupies 3/4 of the skin texture and 1/2 of the final arm.
+    const split = Math.floor(height * 0.75)
+    const sleeve = dominant(ctx.getImageData(0, 0, width, split).data)
+    const hand = dominant(ctx.getImageData(0, split, width, height - split).data)
+    recolor(ctx, 0, 0, width, height / 2, sleeve)
+    recolor(ctx, 0, height / 2, width, height / 2, hand)
+  } else if (kind.endsWith('Leg')) recolor(ctx, 0, 0, width, height)
+}
+
+function outline(ctx, x, y, w, h, border, color = 'black') {
+  if (border <= 0) return
+  ctx.fillStyle = color
+  ctx.fillRect(x - border, y - border, w + 2 * border, border)
+  ctx.fillRect(x - border, y + h, w + 2 * border, border)
+  ctx.fillRect(x - border, y - border, border, h + 2 * border)
+  ctx.fillRect(x + w, y - border, border, h + 2 * border)
+}
+function vintage(image, options) {
+  const skin = workingSkin(image)
+  const rects = skinRects[skin.height === 128 ? 'new' : 'old']
+  function piece(key, w, h) {
+    const r = rects[key],
+      outer = rects[key + 'Outer']
+    const part = crop(skin, ...r.cropBox, undefined, undefined, r.mirror)
+    if (outer)
+      pixelContext(part).drawImage(crop(skin, ...outer.cropBox, undefined, undefined, outer.mirror), 0, 0)
+    simplifyPart(part, key)
+    return scaled(part, w, h)
+  }
+  const head = piece('head', 16, 16)
+  const torso = piece('torso', 4, 6)
+  const left = piece('leftArm', 2, 4),
+    right = piece('rightArm', 2, 4)
+  const feet = canvas(4, 2)
+  const legs = pixelContext(feet)
+  legs.drawImage(piece('leftLeg', 2, 2), 0, 0)
+  legs.drawImage(piece('rightLeg', 2, 2), 2, 0)
+  const { border, turnHead, turnLA, turnRA, color } = options
+  const headOnly = options.type === 'head'
+  const armSpan = left.width + torso.width + right.width + 2 * border
+  const width = Math.max(head.width, armSpan, feet.width) + 2 * border
+  const height = head.height + torso.height + feet.height + 4 * border
+  const armY = head.height + 2 * border
+  const footY = armY + torso.height + border
+  const leftX = (width - armSpan) / 2
+  const middleX = leftX + left.width + border
+  const rightX = middleX + torso.width + border
+  const headX = (width - head.width) / 2
+  const footX = (width - feet.width) / 2
+  const out = canvas(size),
+    ctx = pixelContext(out)
+  function draw(target, part, x, y, angle = 0, pivotY = 1) {
+    target.save()
+    if (angle) rotateAt(target, angle, x + part.width / 2, y + pivotY)
+    outline(target, x, y, part.width, part.height, border, color)
+    target.drawImage(part, x, y)
+    target.restore()
+  }
+  if (headOnly || turnHead || turnLA || turnRA) {
+    const unit = headOnly ? 660 / (16 + 2 * border) : 20
+    ctx.translate(500, 500)
+    ctx.scale(unit, unit)
+    ctx.translate(-width / 2, headOnly ? -border - 8 : -height / 2)
+    if (!headOnly) {
+      draw(ctx, feet, footX, footY)
+      draw(ctx, torso, middleX, armY)
+      draw(ctx, left, leftX, armY, turnLA)
+      draw(ctx, right, rightX, armY, turnRA)
+    }
+    draw(ctx, head, headX, border, turnHead, head.height + border / 2)
+  } else {
+    // Historical straight poses use a small pixel grid before the final 20x upscale.
+    const grid = canvas(width, height),
+      g = pixelContext(grid)
+    draw(g, head, headX, border)
+    draw(g, left, leftX, armY)
+    draw(g, torso, middleX, armY)
+    draw(g, right, rightX, armY)
+    draw(g, feet, footX, footY)
+    ctx.drawImage(grid, (size - width * 20) / 2, (size - height * 20) / 2, width * 20, height * 20)
+  }
+  return out
+}
+export function rays({ angle, colors, count, vignette }) {
+  const out = canvas(size),
+    ctx = pixelContext(out)
+  const mid = size / 2,
+    radius = Math.sqrt(mid * mid * 2)
+  const step = (2 * Math.PI) / count,
+    rotation = (angle * Math.PI) / 180
+  for (let n = 0; n < count; n++) {
+    ctx.fillStyle = colors[n % 2]
+    ctx.beginPath()
+    ctx.moveTo(mid, mid)
+    ctx.arc(mid, mid, radius, n * step + step / 2 + rotation, (n + 1) * step + step / 2 + rotation)
+    ctx.closePath()
+    ctx.fill()
+  }
+  if (vignette > 0) {
+    const fade = ctx.createRadialGradient(mid, mid, 0, mid, mid, radius)
+    const opacity = vignette / 100
+    fade.addColorStop(0, 'rgba(0, 0, 0, 0)')
+    fade.addColorStop(0.6, 'rgba(0, 0, 0, ' + opacity * 0.3 + ')')
+    fade.addColorStop(1, 'rgba(0, 0, 0, ' + opacity + ')')
+    ctx.fillStyle = fade
+    ctx.fillRect(0, 0, size, size)
+  }
+  return out
+}
+export function legacyAvatar(image, model, options, parts) {
+  switch (model) {
+    case 'minimal':
+      return totem(image, options)
+    case 'vintage':
+      return vintage(image, options)
+    case 'side':
+      return sideAvatar(image, parts, options)
+    default:
+      throw Error('不支持的类型：' + model)
+  }
+}
+export function legacyScale(image, { shadow, scale }) {
+  const length = 10 * scale
+  const layer = canvas(length)
+  const ctx = layer.getContext('2d')
+  ctx.shadowColor = 'rgba(0, 0, 0, ' + shadow / 100 + ')'
+  ctx.shadowBlur = 40 * (scale / 100)
+  ctx.drawImage(image, 0, 0, size, size, 0, 0, length, length)
+  if (length > size) return crop(layer, (length - size) / 2, (length - size) / 2, size, size)
+  const out = canvas(size)
+  const offset = (size - length) / 2
+  out.getContext('2d').drawImage(layer, 0, 0, length, length, offset, offset, length, length)
+  return out
+}

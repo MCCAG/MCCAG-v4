@@ -1,3 +1,4 @@
+import { headwear } from './headwear.js'
 import { armorLayers } from './armor.js'
 import { partScales } from './rig-options.js'
 import { canvas } from './skin.js'
@@ -168,9 +169,9 @@ function voxelEdges(texture, uv) {
 }
 // Bend one continuous skin around the elbow/knee. The neutral axis keeps its length.
 // A radius larger than the thickest boot prevents the inner edge from folding over.
-function curve(degrees, center) {
+function curve(degrees, center, equipped) {
   const angle = degrees * rad,
-    radius = 2.86
+    radius = equipped ? 3.12 : 2.86
   const length = Math.abs(angle) * radius,
     half = length / 2
   const count = Math.max(2, 2 * Math.ceil(Math.abs(degrees) / 30))
@@ -200,6 +201,14 @@ function curve(degrees, center) {
     return [x, (a - s * z) * (1 - f) + (u - p * z) * f, (b + c * z) * (1 - f) + (v + q * z) * f]
   }
   return { cuts, point, half }
+}
+function cuboid(surface) {
+  surface('front', [-1, -1, 1], [1, -1, 1], [-1, 1, 1])
+  surface('right', [-1, -1, -1], [-1, -1, 1], [-1, 1, -1])
+  surface('left', [1, -1, 1], [1, -1, -1], [1, 1, 1])
+  surface('back', [1, -1, -1], [-1, -1, -1], [1, 1, -1])
+  surface('top', [-1, -1, -1], [1, -1, -1], [-1, -1, 1])
+  surface('bottom', [-1, 1, 1], [1, 1, 1], [-1, 1, -1])
 }
 function geometry(parts, o) {
   const surfaces = []
@@ -236,7 +245,7 @@ function geometry(parts, o) {
         voxel,
       })
     }
-    layers.push(...armorLayers(skin, o, size[0]).filter(Boolean))
+    layers.push(...armorLayers(skin, o).filter(Boolean))
     for (const { faces, inflate, voxel } of layers) {
       const outer = inflate > 0
       const [a, b, d] = size.map((v) => v / 2 + inflate)
@@ -289,12 +298,7 @@ function geometry(parts, o) {
           }
         }
       }
-      surface('front', [-1, -1, 1], [1, -1, 1], [-1, 1, 1])
-      surface('right', [-1, -1, -1], [-1, -1, 1], [-1, 1, -1])
-      surface('left', [1, -1, 1], [1, -1, -1], [1, 1, 1])
-      surface('back', [1, -1, -1], [-1, -1, -1], [1, 1, -1])
-      surface('top', [-1, -1, -1], [1, -1, -1], [-1, -1, 1])
-      surface('bottom', [-1, 1, 1], [1, 1, 1], [-1, 1, -1])
+      cuboid(surface)
     }
   }
   const [pitch, yaw, roll] = o.model
@@ -305,7 +309,13 @@ function geometry(parts, o) {
   const body = ratio('body')
   const torso = pivot(root, [0, 4, 0], o.body)
   const head = pivot(torso, [0, -12 * body, 0], o.head)
-  box(scaled(head, ratio('head')), [0, -4, 0], [8, 8, 8], 'head')
+  const helmet = scaled(head, ratio('head'))
+  box(helmet, [0, -4, 0], [8, 8, 8], 'head')
+  for (const { texture, offset, angles, size } of headwear(o.helmet)) {
+    const local = pivot(helmet, offset, angles)
+    const point = (xyz) => local(xyz.map((value, i) => (value * size[i]) / 2))
+    cuboid((_, start, right, down) => plane(point(start), point(right), point(down), texture))
+  }
   if (o.onlyHead) return surfaces
   box(scaled(torso, body), [0, -6, 0], [8, 12, 4], 'body')
   for (const id of ['ra', 'la', 'rl', 'll']) {
@@ -318,7 +328,8 @@ function geometry(parts, o) {
     const upper = scaled(pivot(arm ? torso : root, origin, joint), scale)
     const hinge = arm ? 4 : 6
     const angle = joint[3] * (arm ? 1 : -1)
-    const bend = angle && o.connectedJoints ? curve(angle, hinge) : null
+    const equipped = arm ? o.chestplate !== 'none' : o.leggings !== 'none' || o.boots !== 'none'
+    const bend = angle && o.connectedJoints ? curve(angle, hinge, equipped) : null
     const lower = bend
       ? pivot(pivot(upper, bend.point([0, hinge + bend.half, 0]), [angle, 0, 0]), [0, -bend.half, 0])
       : pivot(upper, [0, hinge, 0], [angle, 0, 0])

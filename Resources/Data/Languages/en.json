@@ -322,7 +322,7 @@
   "connectedJoints": "Smooth joints",
   "partScale": "Part scale",
   "ambientColor": "Ambient color",
-  "armor": "Armor",
+  "armor": "Armor & outfits",
   "armorSet": "Full set",
   "armorMix": "Mixed",
   "helmet": "Helmet",
@@ -338,11 +338,37 @@
     "Gold",
     "Diamond",
     "Netherite",
-    "Turtle shell"
+    "Turtle shell",
+    "Santa hat",
+    "Fortune hat",
+    "Wizard hat",
+    "Crown",
+    "Panda hood",
+    "Sailor cap",
+    "Space helmet",
+    "Bunny hood",
+    "Straw hat",
+    "Pumpkin",
+    "Cat headphones",
+    "Grad cap",
+    "Antlers",
+    "Top hat"
   ],
   "itemRotation": "Item rotation",
   "shortBusy": "Creating code…",
   "shareFallback": "Using the full code while short codes are unavailable.",
   "codeMissing": "Code not found. Check it and try again.",
-  "resolveError": "Could not load this code. Try again later."
+  "resolveError": "Could not load this code. Try again later.",
+  "armorClassic": "Classic gear",
+  "armorCostume": "Costumes",
+  "outfitNames": [
+    "Santa",
+    "Fortune",
+    "Wizard",
+    "Royal",
+    "Panda",
+    "Sailor",
+    "Astronaut",
+    "Bunny"
+  ]
 }

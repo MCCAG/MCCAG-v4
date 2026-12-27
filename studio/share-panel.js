@@ -28,7 +28,9 @@ export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
     timer,
     serial = 0
   function report(key, error = false) {
-    status.textContent = [key && t(key), activeShare?.fallback && t('shareFallback')].filter(Boolean).join(' ')
+    status.textContent = [key && t(key), activeShare?.fallback && t('shareFallback')]
+      .filter(Boolean)
+      .join(' ')
     status.classList.toggle('issue', error)
   }
   function copyResult(result, token) {
@@ -137,7 +139,7 @@ export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
       try {
         if (navigator.clipboard?.write && window.ClipboardItem) {
           const text = ready.then((v) => new Blob([v.instructions], { type: 'text/plain' }))
-          await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text })])
+          await navigator.clipboard.write([new window.ClipboardItem({ 'text/plain': text })])
           return true
         }
       } catch {}

@@ -1,3 +1,4 @@
+import { rigAssets } from './rig-assets.js'
 // A preview runs only inside the management console. No editor, trackers, storage or URL parameters.
 import { serviceRoot } from './environment.js'
 const admin = new URL(serviceRoot).origin
@@ -14,16 +15,23 @@ async function show(event) {
   document.body.classList.toggle('dark', !!event.data.dark)
   status.textContent = '正在解析分享码…'
   try {
-    const [{ resolveShare }, { render }, { readSkin }, { loadImage, lookup }, { setItems }] = await Promise.all([
-      import('./short.js'),
-      import('./render.js'),
-      import('./skin.js'),
-      import('./source.js'),
-      import('./items.js'),
-    ])
+    const [{ resolveShare }, { render }, { readSkin }, { loadImage, lookup }, { setItems }, { setArmor }] =
+      await Promise.all([
+        import('./short.js'),
+        import('./render.js'),
+        import('./skin.js'),
+        import('./source.js'),
+        import('./items.js'),
+        import('./armor.js'),
+      ])
     const { model, options, identity, format, size, phase } = await resolveShare(event.data.code)
     status.textContent = '正在加载皮肤…'
-    const items = model === 'rig' ? loadImage('Resources/Items.png').catch(() => null) : null
+    const assets = rigAssets(
+      () => ({ loadImage, setItems, setArmor }),
+      null,
+      () => {},
+    )
+    const ready = model === 'rig' ? assets.prepare(options) : true
     let skin,
       label = '示例皮肤 · 分享码不含本地图片'
     if (identity) {
@@ -44,11 +52,11 @@ async function show(event) {
       }
     }
     if (!skin) skin = readSkin(await loadImage('Resources/Default.png'))
-    const atlas = await items
-    if (atlas) setItems(atlas)
+    if (!(await ready)) throw Error('resource')
     const moving = model === 'chibi' && options.animate && (format === 'GIF' || format === 'APNG')
     const frames = moving ? (await import('./chibi.js')).framePlan(options) : null
-    const draw = phase => render(skin, model, options, 256, { phase, outputSize: size, transparent: options.shape === 'clear' })
+    const draw = (phase) =>
+      render(skin, model, options, 256, { phase, outputSize: size, transparent: options.shape === 'clear' })
     const canvas = draw(frames ? frames[0].phase : phase)
     canvas.setAttribute('aria-label', moving ? '分享码动画预览' : '分享码图片预览')
     const stage = document.createElement('div')
@@ -58,7 +66,8 @@ async function show(event) {
     if (frames && frames.length > 1) {
       const ctx = canvas.getContext('2d')
       ctx.globalCompositeOperation = 'copy'
-      let index = 0, timer
+      let index = 0,
+        timer
       function schedule() {
         clearTimeout(timer)
         if (!document.hidden) timer = setTimeout(next, Math.max(20, frames[index].delay))

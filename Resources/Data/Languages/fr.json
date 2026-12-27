@@ -322,7 +322,7 @@
   "connectedJoints": "Articulations souples",
   "partScale": "Taille",
   "ambientColor": "Lumière ambiante",
-  "armor": "Armure",
+  "armor": "Armures et tenues",
   "armorSet": "Ensemble",
   "armorMix": "Mixte",
   "helmet": "Casque",
@@ -338,11 +338,37 @@
     "Or",
     "Diamant",
     "Netherite",
-    "Carapace"
+    "Carapace",
+    "Bonnet de Noël",
+    "Coiffe de Caishen",
+    "Chapeau de mage",
+    "Couronne",
+    "Capuche panda",
+    "Béret de marin",
+    "Casque spatial",
+    "Capuche lapin",
+    "Chapeau de paille",
+    "Citrouille",
+    "Casque chat",
+    "Toque de diplômé",
+    "Bois de renne",
+    "Haut-de-forme"
   ],
   "itemRotation": "Rotation de l’objet",
   "shortBusy": "Création du code…",
   "shareFallback": "Code court indisponible. Utilisez le code complet.",
   "codeMissing": "Code introuvable. Vérifiez la saisie.",
-  "resolveError": "Chargement impossible. Réessayez plus tard."
+  "resolveError": "Chargement impossible. Réessayez plus tard.",
+  "armorClassic": "Équipement classique",
+  "armorCostume": "Costumes",
+  "outfitNames": [
+    "Noël",
+    "Caishen",
+    "Mage",
+    "Royauté",
+    "Panda",
+    "Marin",
+    "Astronaute",
+    "Lapin"
+  ]
 }

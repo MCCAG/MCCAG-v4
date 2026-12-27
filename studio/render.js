@@ -140,8 +140,12 @@ export function defaults(model) {
         light: 46,
         lightColor: '#ffffff',
         floorColor: '#171f43',
-        laItemX: 0, laItemY: 0, laItemZ: 0,
-        raItemX: 0, raItemY: 0, raItemZ: 0,
+        laItemX: 0,
+        laItemY: 0,
+        laItemZ: 0,
+        raItemX: 0,
+        raItemY: 0,
+        raItemZ: 0,
         raGrip: false,
         laGrip: false,
         laItemScale: 100,
@@ -232,15 +236,22 @@ function occupiedRows(parts, o, avatar) {
   const cached = motionBounds.get(parts)
   if (cached?.key === key) return cached
   const h = avatar.height
-  let first = h, last = 0
+  let first = h,
+    last = 0
   function include(frame) {
     const w = frame.width
     const pixels = frame.getContext('2d').getImageData(0, 0, w, h).data
     for (let i = 3; i < first * w * 4; i += 4) {
-      if (pixels[i] > 8) { first = Math.floor(i / (w * 4)); break }
+      if (pixels[i] > 8) {
+        first = Math.floor(i / (w * 4))
+        break
+      }
     }
     for (let i = pixels.length - 1; i >= last * w * 4; i -= 4) {
-      if (pixels[i] > 8) { last = Math.floor(i / (w * 4)) + 1; break }
+      if (pixels[i] > 8) {
+        last = Math.floor(i / (w * 4)) + 1
+        break
+      }
     }
   }
   if (o.animate) {
@@ -256,12 +267,12 @@ function occupiedRows(parts, o, avatar) {
 
 function captionLayout(o, n, outputSize, g, str, parts, avatar) {
   const circle = o.shape === 'circle'
-  const side = circle ? n * backgroundScale(o) / 100 : n
+  const side = circle ? (n * backgroundScale(o)) / 100 : n
   const edge = (n - side) / 2
   const inset = side * (circle ? 0.16 : 0.045)
   const band = side * 0.13
   const available = side - inset - band - side * 0.025
-  const gap = Math.min((o.captionGap ?? 0) * n / outputSize, available - side * 0.32)
+  const gap = Math.min(((o.captionGap ?? 0) * n) / outputSize, available - side * 0.32)
   const height = available - gap
   const size = Math.max(1, Math.floor(height * Math.min(1, o.scale / 100)))
   const bounds = occupiedRows(parts, o, avatar)
@@ -279,12 +290,45 @@ function captionLayout(o, n, outputSize, g, str, parts, avatar) {
   return { size, y, textY: o.captionTop ? anchor + shift : n - anchor - shift }
 }
 
+// Cache one foreground per live skin, only for the editor. Background and shape
+// changes do not need to crop the skin and rasterize its shadows again.
+// Files, card art, and server rendering always render from their own input.
+const lastLayer = new WeakMap()
+function classicLayer(skin, model, options, parts, interactive) {
+  const paintLayer = () => legacyScale(legacyAvatar(skin.image, model, options, parts), options)
+  if (!interactive) return paintLayer()
+  const key = JSON.stringify([
+    model,
+    options.scale,
+    options.shadow,
+    options.type,
+    options.layer,
+    options.coatLayer,
+    options.turnHead,
+    options.turnRA,
+    options.turnLA,
+    options.turnRL,
+    options.turnLL,
+    options.facing,
+    options.originalModel,
+    options.texture,
+    options.mirror,
+    options.color,
+    options.border,
+  ])
+  const previous = lastLayer.get(skin)
+  if (previous?.key === key && previous.parts === parts) return previous.image
+  const image = paintLayer()
+  lastLayer.set(skin, { parts, key, image })
+  return image
+}
+
 export function render(
   skin,
   model,
   o,
   n,
-  { transparent = false, phase = 0, quick = false, thumb = false, outputSize = n } = {},
+  { transparent = false, phase = 0, quick = false, thumb = false, interactive = false, outputSize = n } = {},
 ) {
   const out = canvas(n),
     g = out.getContext('2d')
@@ -321,14 +365,15 @@ export function render(
     } else if (oldLayout && o.caption) d = Math.round(d * 0.83)
     else if (extra) d = Math.round(d / (1 + extra))
   } else {
-    avatar = legacyScale(legacyAvatar(skin.image, model, o, parts), o)
+    avatar = classicLayer(skin, model, o, parts, interactive)
   }
   g.imageSmoothingEnabled = !pixel
   g.imageSmoothingQuality = 'high'
   const x = Math.round((n - d) / 2),
-    y = oldLayout && o.caption
-      ? x + (o.captionTop ? 1 : -1) * Math.round(n * 0.074)
-      : x + Math.round((position > 1 ? 1 : -1) * (n - frame) * circle / 2)
+    y =
+      oldLayout && o.caption
+        ? x + (o.captionTop ? 1 : -1) * Math.round(n * 0.074)
+        : x + Math.round(((position > 1 ? 1 : -1) * (n - frame) * circle) / 2)
   g.drawImage(avatar, x, layout ? layout.y : y, d, d)
   if (model === 'chibi') {
     if (str) {
@@ -351,7 +396,7 @@ export function render(
         const m = g.measureText(str)
         const padding = g.lineWidth / 2 + 0.5
         // Keep the full line inside the chord of a circular mask.
-        const radius = n * circle / 2
+        const radius = (n * circle) / 2
         const half = Math.min(n * span, m.width) / 2 + padding
         const extent = o.shape === 'circle' ? Math.sqrt(Math.max(0, radius ** 2 - half ** 2)) : radius
         const top = n / 2 - extent + padding + m.actualBoundingBoxAscent

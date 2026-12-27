@@ -1,24 +1,54 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-locale="auto">
 <head>
     <meta charset="UTF-8">
-    <meta name="robots" content="index, follow">
+    <base href="/">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="application-name" content="MCCAG">
     <meta name="application-version" content="V4.6">
     <meta name="theme-color" content="#ffffff">
-    <meta name="description" content="MCCAG 在线制作我的世界 Minecraft 皮肤头像。输入正版玩家 ID、使用皮肤站或上传 PNG，选择不死图腾、复古像素、2D 侧身、Q版 GIF 和 3D 模型，实时预览并保存头像。">
-    <meta name="keywords" content="MCCAG,我的世界头像生成器,Minecraft皮肤转头像,MC头像,在线制作像素头像,Minecraft Avatar Generator,3D Skin,不死图腾,GIF头像">
+    <link rel="preconnect" href="https://proxy.mccag.cn" crossorigin>
+    <link rel="preload" href="Resources/Font.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="stylesheet" href="studio/studio.css">
+    <link rel="preload" as="image" href="Resources/Default.png">
+    <link rel="modulepreload" href="studio/app.js">
+    <link rel="modulepreload" href="studio/engine.js">
     <title i18n="title">MCCAG 我的世界头像生成器 | Minecraft 皮肤头像、Q版 GIF 与 3D 头像</title>
+    <meta name="description" content="MCCAG 是全新一代免费公益的我的世界头像生成器。输入 Minecraft 玩家 ID、连接皮肤站或上传 PNG，用六种模型在线制作像素头像、不死图腾、Q 版 GIF 和 3D 形象，支持换装、透明背景与分享参数。">
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
     <link rel="canonical" href="https://mccag.cn/">
-    <meta property="og:title" content="MCCAG · 我的世界头像生成器">
-    <meta property="og:description" content="从 Minecraft 皮肤制作像素头像、动态 GIF 和 3D 形象，在线预览并分享参数。">
+    <link rel="alternate" hreflang="zh" href="https://mccag.cn/zh/">
+    <link rel="alternate" hreflang="en" href="https://mccag.cn/en/">
+    <link rel="alternate" hreflang="ja" href="https://mccag.cn/ja/">
+    <link rel="alternate" hreflang="ko" href="https://mccag.cn/ko/">
+    <link rel="alternate" hreflang="fr" href="https://mccag.cn/fr/">
+    <link rel="alternate" hreflang="de" href="https://mccag.cn/de/">
+    <link rel="alternate" hreflang="x-default" href="https://mccag.cn/">
+    <link rel="icon" type="image/png" sizes="112x112" href="/Resources/Logo.png">
+    <link rel="apple-touch-icon" href="/Resources/Logo.png">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="MCCAG">
     <meta property="og:url" content="https://mccag.cn/">
-    <meta property="og:image" content="https://mccag.cn/Resources/Logo.png">
-    <meta name="twitter:card" content="summary">
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"MCCAG","alternateName":"Minecraft Cute Avatar Generator","url":"https://mccag.cn/","image":"https://mccag.cn/Resources/Logo.png","applicationCategory":"DesignApplication","operatingSystem":"Web","inLanguage":["zh","en","ja","ko","fr","de"],"description":"通过正版 ID、皮肤站或上传 PNG 制作我的世界头像，可预览和导出 PNG、GIF、APNG。"}</script>
+    <meta property="og:title" content="MCCAG 我的世界头像生成器 | Minecraft 皮肤头像、Q版 GIF 与 3D 头像">
+    <meta property="og:description" content="MCCAG 是全新一代免费公益的我的世界头像生成器。输入 Minecraft 玩家 ID、连接皮肤站或上传 PNG，用六种模型在线制作像素头像、不死图腾、Q 版 GIF 和 3D 形象，支持换装、透明背景与分享参数。">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:image" content="https://mccag.cn/Resources/AvatarMaker.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="MCCAG · 同一张皮肤的六种效果">
+    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:locale:alternate" content="ja_JP">
+    <meta property="og:locale:alternate" content="ko_KR">
+    <meta property="og:locale:alternate" content="fr_FR">
+    <meta property="og:locale:alternate" content="de_DE">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="MCCAG 我的世界头像生成器 | Minecraft 皮肤头像、Q版 GIF 与 3D 头像">
+    <meta name="twitter:description" content="MCCAG 是全新一代免费公益的我的世界头像生成器。输入 Minecraft 玩家 ID、连接皮肤站或上传 PNG，用六种模型在线制作像素头像、不死图腾、Q 版 GIF 和 3D 形象，支持换装、透明背景与分享参数。">
+    <meta name="twitter:image" content="https://mccag.cn/Resources/AvatarMaker.png">
+    <meta name="twitter:image:alt" content="MCCAG · 同一张皮肤的六种效果">
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://mccag.cn/#website","url":"https://mccag.cn/","name":"MCCAG","alternateName":"Minecraft Cute Avatar Generator","inLanguage":["zh-CN","en","ja","ko","fr","de"]},{"@type":"WebPage","@id":"https://mccag.cn/#page","url":"https://mccag.cn/","name":"MCCAG 我的世界头像生成器 | Minecraft 皮肤头像、Q版 GIF 与 3D 头像","inLanguage":"zh-CN","description":"MCCAG 是全新一代免费公益的我的世界头像生成器。输入 Minecraft 玩家 ID、连接皮肤站或上传 PNG，用六种模型在线制作像素头像、不死图腾、Q 版 GIF 和 3D 形象，支持换装、透明背景与分享参数。","isPartOf":{"@id":"https://mccag.cn/#website"},"primaryImageOfPage":{"@type":"ImageObject","url":"https://mccag.cn/Resources/AvatarMaker.png","width":1200,"height":630,"caption":"MCCAG · 同一张皮肤的六种效果"},"mainEntity":{"@id":"https://mccag.cn/#editor"}},{"@type":"WebApplication","@id":"https://mccag.cn/#editor","name":"MCCAG","alternateName":["Minecraft Cute Avatar Generator","我的世界头像生成器"],"url":"https://mccag.cn/","description":"MCCAG 是全新一代免费公益的我的世界头像生成器。输入 Minecraft 玩家 ID、连接皮肤站或上传 PNG，用六种模型在线制作像素头像、不死图腾、Q 版 GIF 和 3D 形象，支持换装、透明背景与分享参数。","image":"https://mccag.cn/Resources/AvatarMaker.png","applicationCategory":"DesignApplication","operatingSystem":"Browser","inLanguage":["zh-CN","en","ja","ko","fr","de"],"softwareVersion":"4.6","isAccessibleForFree":true,"offers":{"@type":"Offer","price":0,"priceCurrency":"CNY"},"featureList":["不死图腾","复古风","2D 侧身","Q版 侧身","Q版 GIF","3D 自定义"],"browserRequirements":"JavaScript, HTML Canvas"}]}</script>
+    <script id="locales" type="application/json">{"zh":{"name":"我的世界头像生成器","url":"/zh/","description":"MCCAG 是全新一代免费公益的我的世界头像生成器。输入 Minecraft 玩家 ID、连接皮肤站或上传 PNG，用六种模型在线制作像素头像、不死图腾、Q 版 GIF 和 3D 形象，支持换装、透明背景与分享参数。"},"en":{"name":"Minecraft Avatar Generator","url":"/en/","description":"MCCAG is a free, next-generation Minecraft avatar maker for the community. Use a player name or skin PNG to create pixel portraits, chibi GIFs and 3D avatars."},"jp":{"name":"マイクラのアバター作成","url":"/ja/","description":"MCCAG はマイクラ好きのための無料の次世代アイコンメーカーです。Minecraft のプレイヤー名やスキン PNG から、ドット絵の顔アイコン、動くちびキャラの GIF、装備を着せた 3D アバターを作れます。"},"ko":{"name":"마인크래프트 아바타 만들기","url":"/ko/","description":"MCCAG는 마인크래프트 커뮤니티를 위한 무료 차세대 프로필 사진 만들기 도구입니다. 플레이어 이름이나 스킨 PNG로 픽셀 아바타, 움직이는 GIF, 장비를 입힌 3D 캐릭터를 만들어 보세요."},"fr":{"name":"Générateur d’avatars Minecraft","url":"/fr/","description":"MCCAG, le créateur d’avatars Minecraft gratuit et communautaire de nouvelle génération. Transformez votre skin en portrait pixelisé, en GIF animé ou en avatar 3D."},"de":{"name":"Minecraft-Avatar-Generator","url":"/de/","description":"MCCAG ist ein kostenloser Minecraft-Avatar-Generator der nächsten Generation für die Community. Erstelle aus deinem Skin ein Pixelbild, ein GIF oder einen 3D-Avatar."}}</script>
     <script>
       if (location.protocol==='http:' && /^(www\.)?mccag\.cn$/i.test(location.hostname)) location.replace('https://'+location.host+location.pathname+location.search+location.hash)
       window.addEventListener('error', function loadError(e) {
@@ -30,40 +60,40 @@
         navigator.sendBeacon('https://proxy.mccag.cn/?api=stay',JSON.stringify({id,elapsed:0,opened:Date.now(),activity:['0.X0.startup']}))
       },true)
     </script>
-    <link rel="icon" type="image/png" href="Resources/Logo.png">
-
-<!-- analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-W8TBN24W92"></script>
     <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'G-W8TBN24W92');
+      window.dataLayer = window.dataLayer || []
+      function gtag(){dataLayer.push(arguments)}
+      gtag('js', new Date())
+      gtag('config', 'G-W8TBN24W92')
+      // Load analytics once, after the first preview. Blocked hosts must not delay the editor.
+      ;(() => {
+        let sent = false
+        function load() {
+          if (sent) return
+          sent = true
+          const script = document.createElement('script')
+          script.async = true
+          script.fetchPriority = 'low'
+          script.src = 'https://www.googletagmanager.com/gtag/js?id=G-W8TBN24W92'
+          document.head.append(script)
+        }
+        document.addEventListener('mccag:ready', () => requestAnimationFrame(() => setTimeout(load, 0)), {once: true})
+        setTimeout(load, 3000)
+      })()
     </script>
-
-<!-- /analytics -->
     <script>
       // Set the initial palette before CSS loads, including in the offline build.
       const hour = new Date().getHours()
       document.documentElement.dataset.theme = hour >= 7 && hour < 20 ? 'day' : 'night'
     </script>
-    <link rel="modulepreload" href="studio/menus.js">
-    <link rel="modulepreload" href="studio/site.js">
-    <link rel="modulepreload" href="studio/environment.js">
-    <link rel="modulepreload" href="studio/quick.js">
-    <link rel="modulepreload" href="studio/editor.js">
-    <link rel="preload" as="image" href="Resources/Default.png">
-    <link rel="modulepreload" href="studio/engine.js">
-    <link rel="stylesheet" href="studio/studio.css">
     <script type="module" src="studio/app.js"></script>
 </head>
 <body class="static-mode">
-  <p id="start-failure" hidden role="alert">页面资源未能加载，请检查网络。<a href="./">重新加载 · Reload</a></p>
-  <p class="sr-description">MCCAG 我的世界头像生成器 · Minecraft Skin Avatar Generator。支持正版 ID、皮肤站和 PNG 皮肤，制作不死图腾、复古风、2D 侧身、Q 版侧身、动态 GIF 与自定义 3D 头像。</p>
+  <p id="start-failure" hidden role="alert"><a href="/">页面加载失败，检查网络后重试</a></p>
   <header class="header-bar">
     <div class="brand">
       <img width="60" height="60" alt="" src="Resources/Logo.png">
-      <h1>MCCAG</h1>
+      <h1 aria-label="MCCAG · 我的世界头像生成器">MCCAG</h1>
     </div>
     <nav>
       <button id="announce" class="icon-button" type="button" aria-haspopup="dialog" aria-controls="alert-dialog" aria-label="公告">
@@ -84,23 +114,70 @@
       </button>
       <div class="language-selector">
         <button id="language-switch" class="language-selector-label" type="button" aria-label="选择语言">
-          <img class="language-selector-icon" alt="" src="Resources/Icons/Language.svg">
+          <img class="language-selector-icon" alt="" src="Resources/Icons/Language.svg" width="26" height="26">
         </button>
-        <select id="language" aria-label="Language">
-          <option value="zh">汉语</option><option value="en">English</option><option value="jp">日本語</option>
+        <select id="language" aria-label="选择语言">
+          <option value="zh" selected>汉语</option><option value="en">English</option><option value="jp">日本語</option>
           <option value="ko">한국어</option><option value="fr">Français</option><option value="de">Deutsch</option>
         </select>
       </div>
     </nav>
   </header>
+  <noscript>
+    <style>.model[aria-busy=true] .thumb{visibility:visible}.model[aria-busy=true]::before,.generate,.settings,.donate-section,.header-bar nav,.mobile-credit,.footer-text:not(:first-child),.footer-text:first-child,#announce{display:none}.workspace{display:block;max-width:500px;margin:auto}.models{min-height:400px}</style>
+    <p class="noscript">在线预览需要启用 JavaScript。下方可查看六种模型的示例。</p>
+  </noscript>
   <main class="workspace">
     <section class="panel models">
       <h2 class="title" i18n="model-section-title">选择模型</h2>
-      <div id="models"></div>
+      <div id="models">
+        <div class="model-card">
+          <button class="model" type="button" data-model="minimal" aria-busy="true" aria-pressed="true">
+            <picture class="thumb" aria-hidden="true"><source media="(max-width:980px)" srcset="Resources/Previews/mobile/minimal-card.webp"><img width="750" height="321" decoding="async" src="Resources/Previews/pc/minimal-card.webp" alt=""></picture>
+            <b>不死图腾</b>
+          </button>
+          <a class="inspiration"><span>灵感来源：噪音回放</span></a>
+        </div>
+        <div class="model-card">
+          <button class="model" type="button" data-model="vintage" aria-busy="true" aria-pressed="false">
+            <picture class="thumb" aria-hidden="true"><source media="(max-width:980px)" srcset="Resources/Previews/mobile/vintage-card.webp"><img width="750" height="321" decoding="async" src="Resources/Previews/pc/vintage-card.webp" alt=""></picture>
+            <b>复古风</b>
+          </button>
+          <span class="inspiration"><span>灵感来源：Minecraft Skin Avatar</span></span>
+        </div>
+        <div class="model-card">
+          <button class="model" type="button" data-model="side" aria-busy="true" aria-pressed="false">
+            <picture class="thumb" aria-hidden="true"><source media="(max-width:980px)" srcset="Resources/Previews/mobile/side-card.webp"><img width="750" height="321" decoding="async" src="Resources/Previews/pc/side-card.webp" alt=""></picture>
+            <b>2D 侧身</b>
+          </button>
+          <a class="inspiration"><span>灵感来源：Henry Packs</span></a>
+        </div>
+        <div class="model-card">
+          <button class="model" type="button" data-model="sprite" aria-busy="true" aria-pressed="false">
+            <picture class="thumb" aria-hidden="true"><source media="(max-width:980px)" srcset="Resources/Previews/mobile/sprite-card.webp"><img width="750" height="321" decoding="async" src="Resources/Previews/pc/sprite-card.webp" alt=""></picture>
+            <b>Q版 侧身</b>
+          </button>
+          <a class="inspiration"><span>灵感来源：SkinSprite Studio</span></a>
+        </div>
+        <div class="model-card">
+          <button class="model" type="button" data-model="chibi" aria-busy="true" aria-pressed="false">
+            <picture class="thumb" aria-hidden="true"><source media="(max-width:980px)" srcset="Resources/Previews/mobile/chibi-card.webp"><img width="750" height="321" decoding="async" src="Resources/Previews/pc/chibi-card.webp" alt=""></picture>
+            <b>Q版 GIF</b>
+          </button>
+          <a class="inspiration"><span>灵感来源：Dot Chibiko</span></a>
+        </div>
+        <div class="model-card">
+          <button class="model" type="button" data-model="rig" aria-busy="true" aria-pressed="false">
+            <picture class="thumb" aria-hidden="true"><source media="(max-width:980px)" srcset="Resources/Previews/mobile/rig-card.webp"><img width="750" height="321" decoding="async" src="Resources/Previews/pc/rig-card.webp" alt=""></picture>
+            <b>3D 自定义</b>
+          </button>
+          <a class="inspiration"><span>灵感来源：MCSkins</span></a>
+        </div>
+      </div>
       <div class="mobile-credit">
         <a target="_blank" rel="noopener" id="credit"><span></span><i data-icon="link"></i></a>
       </div>
-      <a hidden class="button button-secondary community" href="https://qm.qq.com/q/apvmPE1Wes" rel="noopener" target="_blank" i18n="qq-group">MCCAG 交流群：597688340</a>
+      <a hidden class="button button-secondary community" href="https://qm.qq.com/q/apvmPE1Wes" rel="noopener" target="_blank" i18n="qq-group">MCCAG 交流群</a>
     </section>
     <section class="panel generate">
       <div class="switch tab-switcher" id="sources">
@@ -112,14 +189,14 @@
       <div class="generator-content page-track">
         <div id="active-content" class="tab-panel tab-panel-mojang active" data-page="mojang">
           <form id="lookup" class="source-form">
-            <input type="text" id="player" class="text-input" autocomplete="off" spellcheck="false" maxlength="48" i18n-placeholder="placeholder-id">
+            <input type="text" id="player" class="text-input" autocomplete="off" spellcheck="false" maxlength="48" i18n-placeholder="placeholder-id" placeholder="请输入正版 ID" aria-label="请输入正版 ID">
           </form>
         </div>
         <div class="tab-panel tab-panel-website" data-page="website" aria-hidden="true" inert>
           <form id="websiteLookup" class="source-form form-section">
             <div class="form-fields">
-              <input type="text" id="webPlayer" class="text-input" autocomplete="off" spellcheck="false" maxlength="48" i18n-placeholder="placeholder-id">
-              <input type="text" id="host" class="text-input" value="littleskin.cn" autocomplete="off" spellcheck="false" i18n-placeholder="placeholder-website">
+              <input type="text" id="webPlayer" class="text-input" autocomplete="off" spellcheck="false" maxlength="48" i18n-placeholder="placeholder-id" placeholder="请输入正版 ID" aria-label="请输入正版 ID">
+              <input type="text" id="host" class="text-input" value="littleskin.cn" autocomplete="off" spellcheck="false" i18n-placeholder="placeholder-website" placeholder="请输入皮肤站网址" aria-label="请输入皮肤站网址">
             </div>
           </form>
         </div>
@@ -146,8 +223,8 @@
             <button type="button" class="expand floating"><i data-icon="expand"></i></button>
           </div>
           <p class="rig-guide">
-            <span class="rig-desktop" i18n="rigHint"></span>
-            <span class="rig-touch" i18n="rigTouch"></span>
+            <span class="rig-desktop" i18n="rigHint">拖动旋转，滚轮缩放，按住 Shift 拖动平移。</span>
+            <span class="rig-touch" i18n="rigTouch">单指长按拖动旋转，双指捏合缩放，双指拖动平移。</span>
           </p>
         </div>
         <div class="action-list downloads">
@@ -165,7 +242,7 @@
           <span class="tab-switcher-glider"></span>
         </div>
         <div class="heading">
-          <button id="mini" hidden><canvas width="220" height="220" aria-hidden="true"></canvas></button>
+          <button id="mini" class="loading" aria-busy="true" hidden><canvas width="220" height="220" aria-hidden="true"></canvas></button>
           <h2 id="activeName">不死图腾</h2>
           <button id="reset" class="textOnly"><i data-icon="reset"></i><span i18n="reset">重置</span></button>
         </div>
@@ -176,7 +253,7 @@
       </div>
     </section>
     <section class="donate-section">
-      <a id="sponsor" rel="noopener" target="_blank" href="https://qm.qq.com/q/3Q4agiCu2A">
+      <a id="sponsor" rel="sponsored noopener" target="_blank" href="https://qm.qq.com/q/3Q4agiCu2A">
         <div class="container">
           <picture class="advertisement-image">
             <source media="(min-width: 1580px) and (min-height: 801px)">
@@ -269,7 +346,7 @@
           </section>
           <section id="share-receive">
             <label for="share-input" i18n="loadFriend">加载好友的参数</label>
-            <textarea id="share-input" class="code-input" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="4096" i18n-placeholder="shareHint"></textarea>
+            <textarea id="share-input" class="code-input" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="4096" i18n-placeholder="shareHint" placeholder="输入分享码，或粘贴完整的分享步骤，识别后自动加载" aria-label="输入分享码，或粘贴完整的分享步骤，识别后自动加载"></textarea>
             <div class="param-buttons">
               <button type="button" class="button button-secondary" id="share-paste">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M14 5h3a2 2 0 0 1 2 2v2M8 3h6v4H8zM21 13H9m4-4-4 4 4 4"/></svg>
@@ -292,7 +369,7 @@
               </button>
             </div>
           </div>
-          <p class="share-note" i18n="shareNote"></p>
+          <p class="share-note" i18n="shareNote">分享或保存时，服务器会保存参数。持码人可读取其中的玩家 ID、皮肤站、文字与设置。上传的图片不会随码分享。</p>
         </div>
       </div>
     </dialog>

@@ -322,7 +322,7 @@
   "connectedJoints": "Weiche Gelenke",
   "partScale": "Größe",
   "ambientColor": "Umgebungsfarbe",
-  "armor": "Rüstung",
+  "armor": "Rüstung & Kleidung",
   "armorSet": "Set",
   "armorMix": "Gemischt",
   "helmet": "Helm",
@@ -338,11 +338,37 @@
     "Gold",
     "Diamant",
     "Netherit",
-    "Schildkröte"
+    "Schildkröte",
+    "Weihnachtsmütze",
+    "Glückshut",
+    "Zauberhut",
+    "Krone",
+    "Pandakapuze",
+    "Matrosenmütze",
+    "Raumhelm",
+    "Hasenkapuze",
+    "Strohhut",
+    "Kürbishut",
+    "Katzenkopfhörer",
+    "Doktorhut",
+    "Rentiergeweih",
+    "Zylinder"
   ],
   "itemRotation": "Gegenstand drehen",
   "shortBusy": "Code wird erstellt…",
   "shareFallback": "Kurzcode nicht verfügbar. Der vollständige Code funktioniert weiterhin.",
   "codeMissing": "Code nicht gefunden. Bitte Eingabe prüfen.",
-  "resolveError": "Code kann nicht geladen werden. Bitte später erneut versuchen."
+  "resolveError": "Code kann nicht geladen werden. Bitte später erneut versuchen.",
+  "armorClassic": "Klassische Ausrüstung",
+  "armorCostume": "Kostüme",
+  "outfitNames": [
+    "Weihnachten",
+    "Glücksgott",
+    "Zauberer",
+    "Königlich",
+    "Panda",
+    "Matrose",
+    "Astronaut",
+    "Hase"
+  ]
 }
