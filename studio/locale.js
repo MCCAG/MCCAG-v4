@@ -1,3 +1,4 @@
+import { equipment, outfits, lastView, viewGroups, expressions, faceGroups } from './rig-options.js'
 import { defaults as languageDefaults } from './catalog.js'
 import { serviceRoot } from './environment.js'
 import { $, storage } from './dom.js'
@@ -76,12 +77,19 @@ export function languageController({ site, offline, apply, clearTransient }) {
         else throw e
       }
     }
-    // A returning tab may still have the six-view dictionary before the first site sync.
+    // A cached catalog or a manually added locale may predate the new controls.
+    const groups = {
+      armorNames: equipment.length,
+      outfitNames: outfits.length,
+      viewNames: lastView + 1,
+      viewGroups: viewGroups.length,
+      faceGroups: faceGroups.length,
+      expressionNames: expressions.length,
+    }
     if (
       !data.armorClassic ||
-      !data.outfitNames ||
-      data.armorNames?.length < 23 ||
-      data.viewNames?.length !== 9
+      !data.expression ||
+      Object.entries(groups).some(([k, n]) => data[k]?.length !== n)
     ) {
       const builtIn = languageDefaults[lang] ? lang : 'en'
       const url = 'Resources/Data/Languages/' + builtIn + '.json?v=' + languageDefaults[builtIn]
@@ -92,9 +100,9 @@ export function languageController({ site, offline, apply, clearTransient }) {
         if (lang !== 'en') return language('en')
         throw Error('language')
       }
-      const views = fresh.viewNames.map((v, i) => data.viewNames?.[i] || v)
-      const armorNames = fresh.armorNames.map((v, i) => data.armorNames?.[i] || v)
-      data = { ...fresh, ...data, viewNames: views, armorNames }
+      const merged = { ...fresh, ...data }
+      for (const key of Object.keys(groups)) merged[key] = fresh[key].map((v, i) => data[key]?.[i] || v)
+      data = merged
     }
     if (seq !== languageSerial) return
     if (selectedLang && selectedLang !== lang) {

@@ -1,4 +1,12 @@
-import { partScales, armorSlots, itemAngles } from './rig-options.js'
+import {
+  partScales,
+  armorSlots,
+  itemAngles,
+  expressions,
+  faceFields,
+  faceRanges,
+  lastView,
+} from './rig-options.js'
 import { defaults, backgroundScale } from './render.js'
 import { firstItem, lastItem } from './items.js'
 import { patterns } from './patterns.js'
@@ -88,6 +96,7 @@ export function writePose(options) {
       ...itemAngles,
       'ambientColor',
       ...Object.keys(armorSlots),
+      ...faceFields,
       'laVisible',
       'raVisible',
       'raItemScale',
@@ -196,6 +205,7 @@ export function readPose(input) {
   const extra = p.mccag || {}
   for (const [k, values] of Object.entries({
     ...armorSlots,
+    expression: expressions,
     arms: ['auto', 'slim', 'wide'],
     layer: ['raised', 'flat', 'off'],
     pattern: patterns,
@@ -207,14 +217,25 @@ export function readPose(input) {
       o[k] = extra[k]
     }
   }
+  if ('faceColor' in extra) o.faceColor = color(extra.faceColor)
   if ('ambientColor' in extra) o.ambientColor = color(extra.ambientColor)
   // MCCAG files created before joined limbs had two rigid pieces.
   if (p.mccag && !('connectedJoints' in extra)) o.connectedJoints = false
-  for (const k of ['connectedJoints', 'coat', 'shadows', 'raVisible', 'laVisible', 'voxelLayer'])
+  for (const k of [
+    'faceCover',
+    'faceManual',
+    'connectedJoints',
+    'coat',
+    'shadows',
+    'raVisible',
+    'laVisible',
+    'voxelLayer',
+  ])
     if (k in extra) o[k] = flag(extra[k])
   for (const [k, min, max] of [
     ['quality', 0, 2],
-    ['view', 0, 8],
+    ['view', 0, lastView],
+    ...Object.entries(faceRanges).map(([key, limits]) => [key, ...limits]),
     ...itemAngles.map((key) => [key, -180, 180]),
     ...partScales.map((key) => [key, 25, 200]),
     ['sun', -180, 180],

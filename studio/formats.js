@@ -73,6 +73,32 @@ export async function apng(skin, o, n, transparent, progress, encode) {
 }
 const le16 = (...x) => ints(x, 2, true),
   le32 = (...x) => ints(x, 4, true)
+const poseNames = [
+  'front',
+  'angled',
+  'iso',
+  'front',
+  'angled',
+  'seated',
+  'mini-wave',
+  'mini-prone',
+  'mini-seated',
+  'wave',
+  'sprint',
+  'cheer',
+  'salute',
+  'glide',
+  'kneel',
+  'mini-hands-up',
+  'mini-hop',
+  'mini-cheeks',
+  'mini-sit-wave',
+  'mini-bow',
+  'mini-hug',
+  'tilt',
+  'look-up',
+  'high-angle',
+]
 // Each PNG is already compressed. Store the preset views without a second compression pass.
 export async function viewsZip(skin, o, n, progress, encode) {
   const files = [],
@@ -84,17 +110,8 @@ export async function viewsZip(skin, o, n, progress, encode) {
   for (let index = 0; index < presets.length; index++) {
     const settings = setView({ ...o }, index)
     const data = await bytesOf(render(skin, 'rig', settings, n), encode)
-    const name = ascii(
-      'MCCAG-' +
-        (index + 1) +
-        '-' +
-        (index < 3 ? 'head' : 'body') +
-        '-' +
-        (index < 5
-          ? ['front', 'angled', 'iso'][index % 3]
-          : ['seated', 'mini-wave', 'mini-prone', 'mini-seated'][index - 5]) +
-        '.png',
-    )
+    const kind = settings.onlyHead ? 'head' : 'body'
+    const name = ascii('MCCAG-' + (index + 1) + '-' + kind + '-' + poseNames[index] + '.png')
     const info = concat(
       le16(20, 0, 0, time, date),
       le32(crc32(data), data.length, data.length),

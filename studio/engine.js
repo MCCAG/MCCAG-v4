@@ -1,4 +1,5 @@
 export { patternTile } from './patterns.js'
+export { facePicker } from './face-picker.js'
 export { setArmor } from './armor.js'
 export { setItems, itemTile } from './items.js'
 export { celebrate } from './celebrate.js'

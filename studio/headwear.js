@@ -1,5 +1,6 @@
 // Festive accessories use head-local coordinates in skin pixels. Height is measured
 // up from the neck. Non-cubic accents rotate about their own centres.
+import { accessory } from './wardrobe-hats.js'
 import { canvas } from './skin.js'
 
 const blocks = new Map(),
@@ -209,6 +210,8 @@ function build(name) {
       band(ink, 12.99, 9.35, 0.53)
       add(gold, -2.42, 8.68, 4.65, 1.19, 1.15, 0.45, 45)
       break
+    default:
+      accessory(name, add, band, both)
   }
   return shape
 }

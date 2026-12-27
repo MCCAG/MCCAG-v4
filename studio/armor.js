@@ -1,5 +1,6 @@
 import { canvas, pixelContext } from './skin.js'
-import { armorRows, equipment, materials } from './rig-options.js'
+import { garmentFace } from './wardrobe.js'
+import { armorRows, equipment, materials, tailored } from './rig-options.js'
 
 // Each row holds a Java equipment texture: humanoid (64×32), then humanoid_leggings.
 // The body part selects a cuboid in the texture, not the inventory icon.
@@ -21,7 +22,8 @@ export function setArmor(image) {
 
 function piece(kind, material, mirrored = false) {
   const row = equipment.indexOf(material)
-  if (row <= 0 || !atlas) return
+  const custom = tailored.includes(material)
+  if (row <= 0 || (custom ? kind === 'belt' : !atlas)) return
   if (kind === 'helmet' && !materials.includes(material) && material !== 'turtle') return
   const key = [kind, material, mirrored].join(':')
   if (cache.has(key)) return cache.get(key)
@@ -43,7 +45,8 @@ function piece(kind, material, mirrored = false) {
       ctx.translate(width, 0)
       ctx.scale(-1, 1)
     }
-    ctx.drawImage(atlas, u + x, row * 32 + v + y, width, height, 0, 0, width, height)
+    if (custom) garmentFace(ctx, material, kind, id, width, height)
+    else ctx.drawImage(atlas, u + x, row * 32 + v + y, width, height, 0, 0, width, height)
     faces[face] = tex
   }
   // Leggings have a second inner mesh. Keep it just clear of raised skin layers.

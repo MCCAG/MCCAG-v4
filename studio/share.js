@@ -2,7 +2,15 @@ import { models, defaults, backgroundScale } from './render.js'
 import { patterns } from './patterns.js'
 import { spritePoses } from './sprite.js'
 import { moves, stills } from './chibi.js'
-import { partScales, armorSlots, itemAngles } from './rig-options.js'
+import {
+  partScales,
+  armorSlots,
+  itemAngles,
+  expressions,
+  faceFields,
+  faceRanges,
+  lastView,
+} from './rig-options.js'
 import { joints } from './rig.js'
 import { firstItem, lastItem } from './items.js'
 
@@ -22,7 +30,7 @@ const initialChoices = {
   motion: moves,
   still: stills,
 }
-const choices = { ...initialChoices, coatLayer: initialChoices.layer, ...armorSlots }
+const choices = { ...initialChoices, coatLayer: initialChoices.layer, ...armorSlots, expression: expressions }
 const initialRanges = {
   scale: [30, 250],
   shadow: [0, 100],
@@ -42,7 +50,7 @@ const initialRanges = {
   light: [0, 130],
   ambient: [0, 130],
   quality: [0, 2],
-  view: [0, 8],
+  view: [0, lastView],
   dx: [-70, 70, 100],
   dy: [-70, 70, 100],
 }
@@ -50,6 +58,7 @@ const itemScaleRanges = { raItemScale: [25, 200], laItemScale: [25, 200] }
 const ranges = {
   ...initialRanges,
   ...itemScaleRanges,
+  ...faceRanges,
   ...Object.fromEntries(itemAngles.map((key) => [key, [-180, 180]])),
   captionY: [-50, 150],
   captionGap: [0, 50],
@@ -92,6 +101,7 @@ const fields = [
   'ambientColor',
   ...Object.keys(armorSlots),
   ...itemAngles,
+  ...faceFields,
 ]
 // MC1 encoded 2D Side's shadow as an offset from zero. Keep old links readable.
 function codeDefaults(model, seated) {
@@ -203,7 +213,7 @@ export function makeCode({ model, identity, format, size, options, phase = 0 }) 
     bytes.push(index)
     if (choices[k]) bytes.push(choices[k].indexOf(v))
     else if (ranges[k]) signed(Math.round((v - d) * (ranges[k][2] || 1)))
-    else if (colors.includes(k) || k === 'ambientColor') rgb(v)
+    else if (colors.includes(k) || k === 'ambientColor' || k === 'faceColor') rgb(v)
     else if (items.includes(k)) num(v - firstItem)
     else if (joints.includes(k)) {
       const mask = v.reduce((m, n, i) => (n === d[i] ? m : m | (1 << i)), 0)
@@ -224,7 +234,9 @@ export function makeCode({ model, identity, format, size, options, phase = 0 }) 
 export function shortToken(text) {
   const message = String(text).trim()
   if (/MC1[0-9a-zA-Z]{4,860}/.test(message)) return ''
-  const match = message.match(/(?:^|[:：])[\t ]*([2-9A-HJ-NP-Z]{4}[- ]?[2-9A-HJ-NP-Z]{4})[\t ]*(?=$|[\r\n。.!，,]|2\. )/im)
+  const match = message.match(
+    /(?:^|[:：])[\t ]*([2-9A-HJ-NP-Z]{4}[- ]?[2-9A-HJ-NP-Z]{4})[\t ]*(?=$|[\r\n。.!，,]|2\. )/im,
+  )
   return match ? match[1].replace(/[- ]/, '').toUpperCase() : ''
 }
 export function readCode(text) {
@@ -289,7 +301,7 @@ export function readCode(text) {
       o[k] += signed() / f
       check(o[k] >= lo && o[k] <= hi)
     } else if (typeof o[k] === 'boolean') o[k] = !o[k]
-    else if (colors.includes(k) || k === 'ambientColor') o[k] = rgb()
+    else if (colors.includes(k) || k === 'ambientColor' || k === 'faceColor') o[k] = rgb()
     else if (items.includes(k)) {
       o[k] = firstItem + num()
       check(o[k] <= lastItem)

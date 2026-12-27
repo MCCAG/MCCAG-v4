@@ -9,7 +9,7 @@ import { recommendation, todayAt, windowAt } from '../studio/season.js'
 import { patterns } from '../studio/patterns.js'
 import { spritePoses } from '../studio/sprite.js'
 import { readPose, writePose } from '../studio/rig-params.js'
-import { armorSlots, outfits, partScales, itemAngles } from '../studio/rig-options.js'
+import { armorSlots, outfits, partScales, itemAngles, expressions, faceFields, viewGroups, lastView, faceGroups } from '../studio/rig-options.js'
 import { makeCode, readCode, shortToken, sizes } from '../studio/share.js'
 import { firstItem, lastItem, pageSize } from '../studio/items.js'
 
@@ -28,8 +28,15 @@ const constants = {
 for (const [name, value] of Object.entries(constants)) assert.deepEqual(ui[name], value, name)
 for (const name of ['models', 'backgroundColors']) assert.deepEqual(ui[name], draw[name], name)
 presets.forEach((_, i) => assert.deepEqual(ui.setView({}, i), setView({}, i)))
-assert.equal(presets.length, 9)
+assert.deepEqual(faceGroups.flat().sort(), [...expressions].sort())
+assert.equal(presets.length, 24)
+assert.equal(presets.length, lastView + 1)
+assert.deepEqual(viewGroups.flatMap(([a,b])=>Array.from({length:b-a},(_,i)=>a+i)), [...presets.keys()])
 assert.equal(readCode('MC1WsKTbm').options.connectedJoints, false)
+const previousSanta = readCode('MC1m9DPKkDHVOwVwPQYFw').options
+assert.equal(previousSanta.helmet, 'santa')
+assert.equal(previousSanta.expression, 'none')
+assert.equal(previousSanta.view, 5)
 assert.equal(draw.defaults('rig').connectedJoints, true)
 for (const i of presets.keys()) {
   const options = setView(draw.defaults('rig'), i)
@@ -40,6 +47,8 @@ for (const i of presets.keys()) {
     ambientColor: '#9270ea',
     lightColor: '#ffd179',
     connectedJoints: i % 2 === 0,
+    expression: expressions[i % expressions.length], faceX: -100 + i, faceY: 100 - i,
+    faceScale: i%2 === 0 ? 55 : 125, faceManual:true, faceColor:'#d4a69c', faceCover: !!(i%2),
     helmet: 'turtle',
     chestplate: 'copper',
     leggings: 'chainmail',
@@ -52,6 +61,7 @@ for (const i of presets.keys()) {
       'connectedJoints',
       'ambientColor',
       'lightColor',
+      ...faceFields,
       ...partScales,
       ...itemAngles,
       ...joints,
@@ -78,6 +88,9 @@ for (const lang of ['zh', 'jp', 'ko', 'de', 'fr', 'en']) {
   assert.ok(words.shareSteps.includes(words.pasteParams))
   assert.ok(words.tryModel && words.seasonApplied)
   assert.equal(words.viewNames.length, presets.length)
+  assert.equal(words.expressionNames.length, expressions.length)
+  assert.equal(words.faceGroups.length,faceGroups.length)
+  assert.equal(words.viewGroups.length, viewGroups.length)
   assert.equal(words.outfitNames.length, outfits.length)
   assert.equal(words.armorNames.length, armorSlots.helmet.length)
 }
@@ -110,7 +123,7 @@ for (const key of ui.models) {
   assert.deepEqual(ui.defaults(key), draw.defaults(key))
   for (const device of ['pc', 'mobile']) images.push(device + '/' + key + '-card')
 }
-for (const name of ['moves', 'stills', 'patterns', 'sprite', 'rig']) images.push('editor/' + name)
+for (const name of ['moves', 'stills', 'patterns', 'sprite', 'rig', 'wardrobe']) images.push('editor/' + name)
 for (const key of images) {
   const image = await readFile(new URL('../Resources/Previews/' + key + '.webp', import.meta.url))
   assert.equal(image.toString('ascii', 8, 12), 'WEBP', key)

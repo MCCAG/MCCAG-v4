@@ -16,6 +16,8 @@ import {
   pageSize,
 } from './quick.js'
 
+import { viewGroups } from './rig-options.js'
+import { poseTiles } from './pose-tiles.js'
 import { equipmentPicker } from './equipment-picker.js'
 
 // Static and live modes use the same controls and parameter state.
@@ -64,10 +66,19 @@ export function editor(root, state, t, refresh, notify, keep = false) {
   const oldGrid = root.querySelector('.sampleGrid.scroll')
   const offset = keep && oldGrid?.dataset.mode === String(o.animate) ? oldGrid.scrollTop : 0
   scroller.querySelector('.model-tip-space')?.remove()
+  state.poseTiles?.close()
+  delete state.poseTiles
+  if (state.rigTiles?.skin !== skin) delete state.rigTiles
   root.replaceChildren()
   let parent = root
   const redraw = () => {
-    refresh()
+    if (model === 'rig' && skin && !o.onlyHead) {
+      // A head-only share can carry a hidden outfit. Load it before showing the body.
+      const ready = state.prepareRig(o)
+      ready.then(() => {
+        if (state.model === model && state.all[model] === o) refresh()
+      })
+    } else refresh()
     editor(root, state, t, refresh, notify, true)
   }
   function field(title) {
@@ -93,7 +104,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       }
     }
     // Avoid constructing 40 item tiles and binding their listeners for a closed panel.
-    if (!['tools', 'armor'].includes(id) || details.open) build()
+    if (!['tools', 'armor', 'expression'].includes(id) || details.open) build()
     else {
       const onOpen = () => {
         if (!details.open) return
@@ -175,7 +186,10 @@ export function editor(root, state, t, refresh, notify, keep = false) {
           if (peer !== input) syncRange(peer, input.value)
       refresh(true)
     }
-    input.onchange = () => refresh()
+    input.onchange = () => {
+      refresh()
+      if (model === 'rig') state.poseTiles?.draw()
+    }
   }
   function toggle(name, label = t(name), rebuild = false) {
     const outer = element('label', 'toggle', label),
@@ -186,7 +200,11 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     input.onchange = () => {
       o[name] = input.checked
       if (name === 'onlyHead' && o.view < 6) o.view = (o.view % 3) + (o.onlyHead ? 0 : 3)
-      rebuild ? redraw() : refresh()
+      if (rebuild) redraw()
+      else {
+        refresh()
+        if (model === 'rig') state.poseTiles?.draw()
+      }
     }
     outer.append(input)
     parent.append(outer)
@@ -251,56 +269,36 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     const current = names[ids.indexOf(selected)]
     if (current) head.append(element('output', '', current))
     const grid = element('div', 'sampleGrid' + (isList ? ' scroll' : ''))
-    // Part selection and applying a pose do not change the preset thumbnails.
-    // Keep one set for the active skin and release it on the next skin change.
-    let thumbnails
-    if (model === 'rig' && skin && !state.usingSample) {
-      const key = [
-        o.arms,
-        o.coat,
-        o.layer,
-        o.voxelLayer,
-        o.connectedJoints,
-        o.ambient,
-        o.ambientColor,
-        o.light,
-        o.lightColor,
-        o.sun,
-        o.elevation,
-        o.shadows,
-        o.floor,
-        o.floorColor,
-        o.helmet,
-        o.chestplate,
-        o.leggings,
-        o.boots,
-      ].join('/')
-      if (state.rigTiles?.skin !== skin || state.rigTiles.key !== key)
-        state.rigTiles = { skin, key, tiles: [] }
-      thumbnails = state.rigTiles.tiles
-    } else if (state.rigTiles?.skin !== skin) delete state.rigTiles
     grid.dataset.mode = String(o.animate)
-    parent.append(head, grid)
+    if (title) parent.append(head)
+    parent.append(grid)
     for (const [i, id] of ids.entries()) {
+      const tile = model === 'rig' ? id : i
       const b = button(
         '',
         () => {
           mutate(o, id)
           state.phase = 0
           for (const btn of grid.children) btn.setAttribute('aria-pressed', btn === b)
-          head.querySelector('output').textContent = names[i]
+          if (title) head.querySelector('output').textContent = names[i]
           if (model === 'rig') redraw()
           else refresh()
         },
         id === selected,
       )
       let c
-      if (!skin || state.usingSample)
-        c = strip(model === 'chibi' ? (o.animate ? 'moves' : 'stills') : model, i, ids.length)
-      else if (thumbnails?.[i]) c = thumbnails[i]
+      if (model === 'rig' && skin && !state.poseTiles.basic()) {
+        c = element('i', 'pose-loading')
+        c.setAttribute('aria-hidden', 'true')
+      } else if (model === 'rig' || !skin || state.usingSample)
+        c = strip(
+          model === 'chibi' ? (o.animate ? 'moves' : 'stills') : model,
+          tile,
+          model === 'rig' ? presets.length : ids.length,
+        )
       else {
         c = element('canvas')
-        c.width = c.height = model === 'rig' ? 144 : 128
+        c.width = c.height = 128
         const preview = { ...o, caption: '', scale: 100, dx: 0, dy: 0, raItem: 'none', laItem: 'none' }
         mutate(preview, id)
         paint(
@@ -312,7 +310,6 @@ export function editor(root, state, t, refresh, notify, keep = false) {
             thumb: true,
           }),
         )
-        if (thumbnails) thumbnails[i] = c
       }
       b.className = 'sample'
       b.title = names[i]
@@ -750,17 +747,48 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     toggle('floor')
     layers()
   } else {
-    samples(
-      t('view'),
-      presets.map((_, i) => i),
-      t('viewNames'),
-      o.view,
-      (cfg, v) => setView(cfg, v),
-    )
+    // Switching tabs is a browsing action. Only a pose tile changes the camera.
+    const header = element('div', 'rowHead', t('view'))
+    const names = t('viewNames')
+    header.append(element('output', '', names[o.view]))
+    const tabs = element('div', 'options pose-tabs')
+    const pages = element('div', 'pose-pages')
+    tabs.setAttribute('role', 'group')
+    tabs.setAttribute('aria-label', t('view'))
+    tabs.style.setProperty('--cols', viewGroups.length)
+    parent.append(header, tabs, pages)
+    state.poseTiles = poseTiles(pages, state, o, (id) => strip('rig', id, presets.length))
+    const updateLook = (quick) => {
+      refresh(quick)
+      if (!quick) state.poseTiles?.draw()
+    }
+    const show = (index) => {
+      const [lo, hi] = viewGroups[index]
+      for (const b of tabs.children) b.setAttribute('aria-pressed', +b.dataset.bank === index)
+      pages.replaceChildren()
+      const prev = parent
+      parent = pages
+      try {
+        const ids = Array.from({ length: hi - lo }, (_, i) => i + lo)
+        samples('', ids, names.slice(lo, hi), o.view, (cfg, v) => setView(cfg, v))
+        state.poseTiles.draw()
+      } finally {
+        parent = prev
+      }
+    }
+    for (const [i, label] of t('viewGroups').entries()) {
+      const tab = button(label, () => show(i))
+      tab.dataset.bank = i
+      tabs.append(tab)
+    }
+    show(Math.max(0, viewGroups.findIndex(([lo, hi]) => o.view >= lo && o.view < hi)))
     scale()
     layers()
-    toggle('voxelLayer')
+    toggle('voxelLayer', t('voxelLayer'), true)
     toggle('connectedJoints')
+    group('expression', () => {
+      if (state.skin && state.engine) state.engine.facePicker(parent, state, t, updateLook)
+    })
     group('joint', () => {
       toggle('onlyHead', t('avatar-head'), true)
       const ids = o.onlyHead ? joints.slice(0, 2) : joints
@@ -774,7 +802,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       slider('dx', '↔ X', -70, 70)
       slider('dy', '↕ Y', -70, 70)
     })
-    group('armor', () => equipmentPicker(parent, state, t, refresh))
+    group('armor', () => equipmentPicker(parent, state, t, updateLook))
     group('scene', () => {
       pick(
         t('quality'),

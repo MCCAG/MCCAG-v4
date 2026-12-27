@@ -43,7 +43,7 @@
     "sections": [
       {
         "heading": "V4.7 · 2026.12.28",
-        "text": "- 保存作品时会洒落像素彩带，打开分享面板时会飘出爱心。\n- 节日期间，在「选择模型」旁一键试穿节日造型，保留自己的皮肤。\n- 修复暗色模式下模型来源提示过亮、文字不易辨认的问题。"
+        "text": "- 3D 自定义新增 12 套特色服饰，支持整套试穿和分件混搭。\n- 新增 23 种像素表情，可直接拖动、缩放或恢复原表情。\n- 视角预设扩充至 24 个，分为经典、动作、迷你和特写，保留原来的 9 个视角。\n- 保存作品时会洒落像素彩带，打开分享面板时会飘出爱心。\n- 节日期间，在「选择模型」旁一键试穿节日造型，保留自己的皮肤。\n- 修复暗色模式下模型来源提示过亮、文字不易辨认的问题。"
       },
       {
         "heading": "V4.6 · 2026.12.27",
@@ -374,14 +374,14 @@
         "enabled": true,
         "color": "#c33d52",
         "labels": {
-          "zh": "试穿圣诞套装",
-          "en": "Try Santa",
-          "jp": "サンタを試着",
-          "ko": "산타 입어보기",
-          "fr": "Tenue de Noël",
-          "de": "Weihnachtslook"
+          "zh": "圣诞 · 雪夜红衣",
+          "en": "Snowy Christmas",
+          "jp": "雪夜のサンタ",
+          "ko": "눈 내리는 성탄절",
+          "fr": "Noël enneigé",
+          "de": "Weihnachtsnacht"
         },
-        "code": "MC1m9DPKkDHVOwVwPQYFw"
+        "code": "MC19aH8ELYs970O5mQgtzZMJW3uO1fQC9riuEnTAobxmeZV0rAKq6Zqaeg6ysVY8SRuaoAdRS6zWcgr33CFUQXQ8bXoXq3HDdtVJm78uKT"
       }
     ],
     "calendar": {
