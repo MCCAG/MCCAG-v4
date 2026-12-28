@@ -12,7 +12,7 @@ _Minecraft Cute Avatar Generator_<br>
 [![Canvas](https://img.shields.io/badge/Canvas-2D-36aea6?logo=html5&logoColor=white)](studio/render.js)
 [![License GPL v3](https://img.shields.io/badge/License-GPLv3-8871d7)](LICENSE)
 
-**[✨ 在线制作](https://mccag.cn/)**　·　[六种模型](#gallery)　·　[分享参数](#sharing)　·　[本地开发](#development)　·　[HTTP API](https://github.com/MCCAG/MCCAG-v4-Api)
+**[✨ 在线制作](https://mccag.cn/)**　·　[六种模型](#gallery)　·　[3D 造型](#looks)　·　[分享参数](#sharing)　·　[本地开发](#development)　·　[HTTP API](https://github.com/MCCAG/MCCAG-v4-Api)
 
 </div>
 
@@ -41,11 +41,25 @@ MCCAG 让你直接在浏览器里用 Minecraft 皮肤制作头像。第四代保
 | **2D 侧身** | 选择半身或头像、向左或向右，分别调整人物光影和脚下投影 | `MC1wE4ob0y` |
 | **Q版 侧身** | 从 6 种姿势中选一个，改朝向、外层和描边 | `MC15riMN0x7VTFYj` |
 | **Q版 GIF** | 选 39 种动画或 18 种静态姿势，让文字出现在上方或下方 | `MC1QmRy6ZTk6o` |
-| **3D 自定义** | 从 9 个预设开始，调关节、比例、盔甲、手持物和两种光色 | `MC1WrC51M` |
+| **3D 自定义** | 从 24 个视角预设开始，换表情和服饰，再调关节、手持物与灯光 | `MC1WrC51M` |
+
+<a name="looks"></a>
 
 ## V4.7 · 2026.12.28
 
-暗色模式下，模型来源提示改用深蓝底色和浅色文字。
+在「3D 自定义」里试试「迷你 → 捧脸」，配上「眨眼」和「草莓奶油」。点下表中的链接，可以先用同一张示例皮肤对比效果。
+
+| 造型图鉴 | 怎么用 |
+| --- | --- |
+| [24 个视角预设](docs/views.png) | 「经典」保留原来的 9 个视角，另有 6 个动作、6 个迷你姿势和 3 个半身特写。切换后仍可微调关节。 |
+| [23 种像素表情](docs/expressions.png) | 在「面部表情」中拖动五官、调整大小。原皮肤的眼睛露出来时，开启「遮盖原五官」并调整遮盖色。选「原表情」即可还原。 |
+| [12 套新增服饰](docs/outfits.png) | 「盔甲与服饰」现有 20 套主题服装和 7 种盔甲。可穿整套，也可单独搭配头盔、胸甲、护腿和靴子。 |
+| [12 套节日限定预设](docs/holidays.png) | 活动期间，点击「选择模型」旁的「圣诞限定预设」「元旦限定预设」等按钮，即可套用造型，保留自己的皮肤和导出尺寸。 |
+
+节日按钮随日夜主题变色，暗色模式下的模型来源提示也更清晰。保存时会洒下像素彩带，打开分享面板会飘出爱心。开启系统的「减少动态效果」后会跳过这两种动画，导出的图片始终不带这些装饰。
+
+<details>
+<summary><b>查看 V4.6 及更早版本的更新记录</b></summary>
 
 ## V4.6 · 2026.12.27
 
@@ -69,7 +83,6 @@ Q版 GIF 可选择文字上置或下置，设置 0–50 px 图文间距。文字
 - **查询提示**　区分找不到玩家、皮肤站网址有误、离线、上游异常和超时。支持从皮肤站分享码还原预览。
 - **语言**　首次打开按网络所在国家或地区选择可用语言，没有匹配时使用英语。手动选择优先。关于我们、更新记录、隐私政策和服务条款统一显示中文。
 - **缓存**　优先读本地配置，打开页面和每五分钟可见期间随停留上报检查版本。仅获取已变更的配置和所选语言。广告按排期切换。
-- **维护**　更换示例皮肤或默认参数后，安装 Playwright 与 Chromium，再运行 `node tools/previews.mjs` 重新构建 12 张模型卡片、5 张编辑素材和参数快照。运行 `node tools/check.mjs` 校验。
 
 ## V4.2 · 2026.12.23
 
@@ -86,6 +99,8 @@ Q版 GIF 可选择文字上置或下置，设置 0–50 px 图文间距。文字
 - **皮肤与动作**　不死图腾与复古风可以绕颈部转头。2D 侧身增加帽子、外套和袖子控制。Q版 GIF 关掉「像素化」后以另一套比例和逐帧节奏播放。
 - **触屏编辑**　3D 自定义默认启用外层立体。单指长按拖动旋转，双指捏合缩放，双指拖动平移。
 - **输入与分享**　修复下划线显示。玩家或皮肤查找失败会显示错误并恢复示例皮肤。复制分享码时附带使用步骤，继续兼容 V4.0 的分享码。
+
+</details>
 
 ## 🚀 快速开始
 
@@ -109,7 +124,7 @@ Q版 GIF 可选择文字上置或下置，设置 0–50 px 图文间距。文字
 - **透明表情**　选择透明背景后保存。做动画时可选 APNG 保留半透明边缘，或选 GIF 方便转发。
 - **人物阴影**　两款侧身模型的「阴影渲染」控制人物明暗，「阴影深浅」控制脚下投影。把后者调到 0% 即可去掉投影。
 - **立体外层**　3D 自定义默认开启「外层立体」，衣服和帽子的外层像素会向内延伸，与内层连接。
-- **关节与姿势**　默认平滑连接肘部和膝盖。选择「整体」可调整图片缩放（30%–250%），选择头部、躯干或任一四肢可单独调整比例（25%–200%），仅头像模式也可调节头部大小。第三行是迷你挥手、趴姿和坐姿。切换预设会重设各部位角度和比例，保留盔甲、物品与光照。
+- **关节与姿势**　默认平滑连接肘部和膝盖。选择「整体」可调整图片缩放（30%–250%），头部、躯干和四肢可单独缩放（25%–200%）。原来的迷你挥手、趴姿和坐姿在「经典」里。切换预设会重设角度、位置和比例，保留表情、穿搭、物品与光照。
 - **盔甲与服饰**　用「整套」统一穿戴或卸下，也可以分别设置头盔、胸甲、护腿和靴子。海龟壳和独立头饰只出现在头盔栏。圣诞帽、财神帽等可以单穿，也可以选择配套服装。仅显示头像时只提供头盔选项。
 - **光照与场景**　环境光控制整体色调，阳光照亮朝向光源的部分。两者的强度和颜色可分别设置。
 - **手持道具**　左右手可以分别挑选内置物品、调整握法和大小，或导入自定义 PNG。
@@ -125,12 +140,12 @@ Q版 GIF 可选择文字上置或下置，设置 0–50 px 图文间距。文字
 
 | 随码保存 | 需要重新提供 |
 | --- | --- |
-| 模型、姿势、光照、内置物品、背景参数、导出选项，以及使用的玩家 ID 和皮肤站域名（如有） | 本地上传的皮肤、背景和自定义物品图片。缺少上传素材时使用默认皮肤与背景，省略自定义物品 |
+| 模型、姿势、表情、穿搭、光照、内置物品、背景参数、导出选项，以及使用的玩家 ID 和皮肤站域名（如有） | 本地上传的皮肤、背景和自定义物品图片。缺少上传素材时使用默认皮肤与背景，省略自定义物品 |
 
 分享码可解码。发送前请确认愿意分享其中的玩家信息。官网在保存时会记录模型和分享码，详情见页脚「关于我们 → 隐私政策」。
 
 > [!TIP]
-> 机器人、服务器插件和其他应用可以把同一个分享码交给 [MCCAG HTTP API](https://github.com/MCCAG/MCCAG-v4-Api#quick-start)，直接获取图片。
+> 机器人和插件可用 [MCCAG HTTP API](https://github.com/MCCAG/MCCAG-v4-Api#compatibility) 生成图片。API V4.6 支持原有 9 个视角和 8 套主题服装。含 V4.7 新视角、新服饰或像素表情的分享码，请在[网页编辑器](https://mccag.cn/)中打开。
 
 <a name="development"></a>
 
@@ -164,7 +179,18 @@ node tools/check.mjs
 
 ### 更新示例图和装备
 
-仓库自带生成好的图片。改动默认皮肤或模型后，可在本机安装 Playwright 和 Chromium，再运行 `node tools/example-art.mjs` 重绘指南示例。装备图集由 `node tools/equipment.mjs <本地资源目录>/resource_pack/textures` 生成，需要 `@napi-rs/canvas` 与 `sharp`。请保留[素材来源说明](Resources/Equipment-NOTICE.txt)。在 [rig-options.js](studio/rig-options.js) 中扩展已有选择列表时，请从末尾追加，保留旧分享码的编号。
+仓库已包含所需图片。改动示例皮肤或默认参数后，在本机安装 Playwright 和 Chromium，按需运行以下命令。
+
+| 命令 | 更新内容 |
+| --- | --- |
+| `node tools/previews.mjs` | 电脑与手机各 6 张模型卡片、6 张编辑素材，以及 `studio/quick.js` 参数快照 |
+| `node tools/previews.mjs --rig` | 只更新 3D 视角、服饰图集和参数快照 |
+| `node tools/example-art.mjs` | 重绘制作指南中的示例图 |
+| `node tools/check.mjs` | 检查模型默认值、视角预设与预览资源 |
+
+装备图集由 `node tools/equipment.mjs <本地资源目录>/resource_pack/textures` 生成，需要 `@napi-rs/canvas` 与 `sharp`。请保留[素材来源说明](Resources/Equipment-NOTICE.txt)。在 [rig-options.js](studio/rig-options.js) 中追加表情和服饰时，保留已有编号，避免影响旧分享码。
+
+节日按钮读取站点服务的 `siteinfo.recommendations` 和 `siteinfo.calendar`。按北京时间匹配日期，同一天有多条有效推荐时，列表中靠后的优先。更新[备用内容](Resources/Data/SiteFallback.json)时同步这两个字段，以便首次访问且服务暂时不可用时也能显示相应预设。
 
 ### 从第三代迁移
 
@@ -173,7 +199,7 @@ node tools/check.mjs
 | 启动和构建 | 无需 npm 构建步骤。直接发布 `index.html`、`studio/` 和 `Resources/`，保留大小写与相对路径 |
 | 页面入口 | Linux 上检查默认首页顺序。如果旧的 `Index.html` 仍优先加载，请指向新入口并刷新首页缓存 |
 | 站点服务 | [environment.js](studio/environment.js) 的 `serviceRoot` 指向站点服务根地址，末尾保留 `/`。自建服务需允许对应网页来源 |
-| 内容与广告 | 页面打开时检查配置版本，复用未变化的内容。广告图片统一由站点服务提供 |
+| 内容与广告 | 页面打开时检查配置版本，复用未变化的内容。广告图片由站点服务提供。配套使用管理后台时，保留 [share-preview.html](share-preview.html) 供预览使用 |
 | 访问统计 | 官网保留 Google Analytics。自部署前请检查 [index.html](index.html) 中的 `analytics` 区块，换成自己的配置 |
 | 剪贴板 | 正式环境建议使用 HTTPS。拒绝剪贴板权限后仍可手动粘贴 |
 
@@ -190,6 +216,8 @@ node tools/check.mjs
 | 六款渲染器 | [前三款](studio/legacy.js) · [Q版侧身](studio/sprite.js) · [Q版动图](studio/chibi.js) · [3D](studio/rig.js) |
 | 语言、模型卡片、手势与提示 | [locale.js](studio/locale.js) · [model-cards.js](studio/model-cards.js) · [gestures.js](studio/gestures.js) · [notices.js](studio/notices.js) |
 | 换装和按需加载 | [equipment-picker.js](studio/equipment-picker.js) · [rig-assets.js](studio/rig-assets.js) · [armor.js](studio/armor.js) · [headwear.js](studio/headwear.js) |
+| 视角、表情与特色服饰 | [pose-tiles.js](studio/pose-tiles.js) · [face-picker.js](studio/face-picker.js) · [expressions.js](studio/expressions.js) · [wardrobe.js](studio/wardrobe.js) · [wardrobe-hats.js](studio/wardrobe-hats.js) |
+| 节日限定预设与动效 | [日期和配色](studio/season.js) · [试穿入口](studio/spotlight.js) · [彩带与爱心](studio/celebrate.js) |
 | 物品与姿势 | [items.js](studio/items.js) · [rig-params.js](studio/rig-params.js) |
 | 导出与分享 | [export.js](studio/export.js) · [formats.js](studio/formats.js) · [share.js](studio/share.js) · [share-panel.js](studio/share-panel.js) |
 | 站点内容与本地化 | [site.js](studio/site.js) · [备用内容](Resources/Data/SiteFallback.json) · [六种语言](Resources/Data/Languages) |
