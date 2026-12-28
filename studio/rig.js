@@ -29,9 +29,9 @@ export const presets = [
   [false, 26, -16],
   [false, -24, -3],
   [false, 16, -6],
-  [true, -25, -11],
-  [true, 18, 12],
-  [true, -41, -24],
+  [false, -24, -8],
+  [false, 24, 8],
+  [false, -22, -37],
 ]
 export const joints = ['model', 'head', 'body', 'la', 'ra', 'll', 'rl']
 export function setView(options, index) {
@@ -39,6 +39,7 @@ export function setView(options, index) {
   Object.assign(options, {
     view: index,
     onlyHead: head,
+    portrait: false,
     scale: 100,
     dx: 0,
     dy: 0,
@@ -73,6 +74,7 @@ export function setView(options, index) {
       })
     if (index === 7)
       Object.assign(options, {
+        scale: 96,
         headScale: 131,
         bodyScale: 64,
         laScale: 75,
@@ -232,9 +234,30 @@ const extra = [
     rl: [13, -8, 9, 11],
     model: [-6, 16, -2],
   },
-  { head: [2, 5, -15] },
-  { head: [5, -6, 7] },
-  { head: [-5, 8, -4] },
+  {
+    portrait: true,
+    headScale: 113,
+    head: [3, 13, -14],
+    body: [1, 4, 1],
+    la: [62, 32, -19, 86],
+    ra: [-7, 5, 8, 16],
+  },
+  {
+    portrait: true,
+    headScale: 112,
+    head: [9, -13, 7],
+    body: [3, 0, -2],
+    la: [-3, 8, -10, 15],
+    ra: [28, -6, 15, 92],
+  },
+  {
+    portrait: true,
+    headScale: 107,
+    head: [10, 13, 6],
+    body: [-4, 0, -4],
+    la: [59, 16, 4, 38],
+    ra: [55, 32, 12, 90],
+  },
 ]
 const rad = Math.PI / 180
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
@@ -458,7 +481,10 @@ function geometry(parts, o) {
     const point = (xyz) => local(xyz.map((value, i) => (value * size[i]) / 2))
     cuboid((_, start, right, down) => plane(point(start), point(right), point(down), texture))
   }
-  if (o.onlyHead) return surfaces
+  if (o.onlyHead) return { surfaces }
+  // Frame the headwear and torso before adding limbs. Changing a held item should
+  // not move a face around in a portrait or cause the camera to follow the feet.
+  const portrait = o.portrait && portraitFrame(bounds(surfaces), torso([0, -3 * body, 0]), body)
   box(scaled(torso, body), [0, -6, 0], [8, 12, 4], 'body')
   for (const id of ['ra', 'la', 'rl', 'll']) {
     const arm = id[1] === 'a',
@@ -502,8 +528,23 @@ function geometry(parts, o) {
     const at = (p) => handle(mul(p, unit))
     for (const [p, u, v, tex] of itemMesh(img)) plane(at(p), at(u), at(v), img, tex)
   }
-  return surfaces
+  return { surfaces, portrait }
 }
+
+function portraitFrame([left, top, right, bottom], [chestX, chestY], body) {
+  const mid = (left + right) / 2
+  const x = mid * 0.57 + chestX * 0.43
+  // Leave space above tall hats and either side of wide ones. Always include
+  // some shoulder and chest, even in a steep overhead shot.
+  const span = Math.max(
+    (chestY - top) / 0.94,
+    (right - left + 2 * Math.abs(x - mid)) / 0.91,
+    bottom - top + 6 * body,
+    18.75 * body,
+  )
+  return { x, y: top + 0.435 * span, span }
+}
+
 function bounds(surfaces) {
   let x1 = Infinity,
     y1 = Infinity,
@@ -597,15 +638,17 @@ function raster(surfaces, size, camera, light, shadow, soft) {
   return buffer || depth
 }
 export function renderRig(parts, o, size, quick = false) {
-  const surfaces = geometry(parts, o)
+  const { surfaces, portrait } = geometry(parts, o)
   const [l, t, r, b] = bounds(surfaces)
   // When the head is the whole scene, fitting the bounds would cancel its own scale.
   const fit = o.onlyHead ? 0.8 * ((o.headScale ?? 100) / 100) : 0.885
-  const scale = (size * fit * o.scale) / 100 / Math.max(r - l, b - t)
+  const scale = portrait
+    ? (size * o.scale) / 100 / portrait.span
+    : (size * fit * o.scale) / 100 / Math.max(r - l, b - t)
   const camera = {
     scale,
-    x0: size * (0.5 + o.dx / 100) - (scale * (l + r)) / 2,
-    y0: size * (0.5 + o.dy / 100) - (scale * (b + t)) / 2,
+    x0: size * (0.5 + o.dx / 100) - scale * (portrait ? portrait.x : (l + r) / 2),
+    y0: size * (0.5 + o.dy / 100) - scale * (portrait ? portrait.y : (b + t) / 2),
   }
   const az = o.sun * rad,
     el = o.elevation * rad

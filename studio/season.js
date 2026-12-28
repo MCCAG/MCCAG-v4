@@ -42,15 +42,44 @@ export function buttonText(row, lang) {
   const labels = row.labels
   return labels[lang] || labels[lang.split('-')[0]] || labels.en || labels.zh
 }
-export function tint(button, color) {
-  if (!/^#[0-9a-f]{6}$/i.test(color)) color='#c33d52'
-  const linear = [1,3,5].map(i => {
-    const n=parseInt(color.slice(i,i+2),16)/255
-    return n<=.04045?n/12.92:((n+.055)/1.055)**2.4
+// The configured colour is a seed. CSS chooses between the two palettes, so
+// a manual theme change and the automatic day/night switch need no extra work.
+const mix = (a, b, weight) => a.map((n, i) => Math.round(n + (b[i] - n) * weight))
+const hex = rgb => '#' + rgb.map(n => n.toString(16).padStart(2, '0')).join('')
+function luminance(rgb) {
+  const [r, g, b] = rgb.map(v => {
+    const n = v / 255
+    return n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4
   })
-  const lum=linear[0]*.2126+linear[1]*.7152+linear[2]*.0722
-  button.style.backgroundColor=color
-  button.style.color=lum > .179 ? '#0a101a' : '#fff'
+  return r * .2126 + g * .7152 + b * .0722
+}
+export function holidayPalette(color) {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) color = '#c33d52'
+  const input = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16))
+  const low = Math.min(...input)
+  const range = Math.max(...input) - low
+  // Bring out the hue of dark colours without oversaturating near-neutral greys.
+  const pure = input.map(v => 128 + (v - low - range / 2) * 254 / Math.max(range, 92))
+  const hue = mix(pure, input, .25)
+  const white = [255, 255, 255]
+  const ink = [19, 31, 54]
+  const day = mix(white, hue, .145)
+  const night = mix(ink, hue, .24)
+  let text = mix(ink, hue, .77)
+  // Yellow, cyan and user-picked pastels need darker lettering on a light chip.
+  const target = (luminance(day) + .05) / 4.8 - .05
+  while (luminance(text) > target) text = mix(text, ink, .09)
+  return {
+    day: [hex(mix(white, hue, .04)), hex(day), hex(mix(white, hue, .34)), hex(text)],
+    night: [hex(night), hex(mix(ink, hue, .16)), hex(mix(mix(ink, hue, .52), white, .17)), hex(mix(white, hue, .29))],
+  }
+}
+export function tint(button, color) {
+  for (const [mode, [top, bottom, edge, ink]] of Object.entries(holidayPalette(color))) {
+    button.style.setProperty('--gift-' + mode, 'linear-gradient(160deg, ' + top + ', ' + bottom + ')')
+    button.style.setProperty('--gift-' + mode + '-edge', edge)
+    button.style.setProperty('--gift-' + mode + '-text', ink)
+  }
 }
 // Calendar keys are stable configuration values. The public UI uses the configured copy.
 export const holidays = {

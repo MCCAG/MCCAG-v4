@@ -89,6 +89,7 @@ export function writePose(options) {
       'coat',
       'quality',
       'view',
+      'portrait',
       'shadows',
       'voxelLayer',
       'connectedJoints',
@@ -224,6 +225,7 @@ export function readPose(input) {
   for (const k of [
     'faceCover',
     'faceManual',
+    'portrait',
     'connectedJoints',
     'coat',
     'shadows',

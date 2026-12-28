@@ -3673,14 +3673,14 @@ button, select, textarea, input:not([type='color'],[type='range'],[type='radio']
   min-height: 31px;
   padding: 3px 11px;
   border-radius: 10px;
-  border: 1px solid #fff;
-  color: #b6384c;
-  background: #fff6f4;
-  box-shadow: 0 2px 5px #2c5a9914;
+  border: 1px solid var(--gift-day-edge, #ffb6bd);
+  color: var(--gift-day-text, #bc234c);
+  background: var(--gift-day, #fff2f4);
+  box-shadow: inset 0 1px #ffffff94, 0 2px 5px #34538414;
   font: inherit;
   font-size: 14px;
   line-height: 1.15;
-  transition: box-shadow .16s, background .16s;
+  transition: box-shadow .16s, transform .16s;
 }
 #spotlight span {
   display: -webkit-box;
@@ -3690,10 +3690,21 @@ button, select, textarea, input:not([type='color'],[type='range'],[type='radio']
   overflow-wrap: anywhere;
 }
 #spotlight svg { width: 17px; height: 17px; flex: none; filter: drop-shadow(0 1px 1px #64243944) }
-#spotlight:hover { box-shadow: 0 2px 9px #3765a638 }
+[data-theme='night'] #spotlight {
+  border-color: var(--gift-night-edge, #944058);
+  color: var(--gift-night-text, #ffbfce);
+  background: var(--gift-night, #4b2639);
+  box-shadow: inset 0 1px #ffffff12, 0 2px 5px #0f1e3733;
+}
+@media (hover: hover) {
+  #spotlight:hover { box-shadow: inset 0 0 0 1px var(--gift-day-edge), 0 3px 8px #294c791f }
+  [data-theme='night'] #spotlight:hover { box-shadow: inset 0 0 0 1px var(--gift-night-edge), 0 3px 8px #0f1e374d }
+}
 #spotlight:active { transform: translateY(1px) }
 #spotlight[aria-busy] { opacity: .7; cursor: progress }
-[data-theme='night'] #spotlight { border-color: #ffffff45 }
+@media (forced-colors: active) {
+  #spotlight, [data-theme='night'] #spotlight { background: ButtonFace; color: ButtonText; border-color: ButtonText }
+}
 @media (max-width: 1140px) {
   .model-head.featured { padding: 0 8px 0 12px }
   .model-head.featured .title:not(:lang(zh)) { font-size: 14px }

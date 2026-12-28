@@ -25,7 +25,7 @@ function strip(group, index = 0, count = 1) {
   const node = element('i', 'still-tile')
   node.setAttribute('aria-hidden', 'true')
   const url = new URL('Resources/Previews/editor/' + group + '.webp', document.baseURI)
-  if (group === 'rig') url.searchParams.set('views', count)
+  if (group === 'rig') url.searchParams.set('views', count + '-portrait')
   if (group === 'sprite') url.searchParams.set('poses', '45-grid')
   node.style.backgroundImage = 'url("' + url.href + '")'
   node.style.backgroundSize = count * 100 + '% 100%'

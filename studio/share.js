@@ -102,6 +102,7 @@ const fields = [
   ...Object.keys(armorSlots),
   ...itemAngles,
   ...faceFields,
+  'portrait',
 ]
 // MC1 encoded 2D Side's shadow as an offset from zero. Keep old links readable.
 function codeDefaults(model, seated) {

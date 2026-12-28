@@ -5,7 +5,7 @@ import * as ui from '../studio/quick.js'
 import * as draw from '../studio/render.js'
 import { presets, setView, joints } from '../studio/rig.js'
 import { moves, stills } from '../studio/chibi.js'
-import { recommendation, todayAt, windowAt } from '../studio/season.js'
+import { holidayPalette, recommendation, todayAt, windowAt } from '../studio/season.js'
 import { patterns } from '../studio/patterns.js'
 import { spritePoses } from '../studio/sprite.js'
 import { readPose, writePose } from '../studio/rig-params.js'
@@ -30,6 +30,15 @@ for (const name of ['models', 'backgroundColors']) assert.deepEqual(ui[name], dr
 presets.forEach((_, i) => assert.deepEqual(ui.setView({}, i), setView({}, i)))
 assert.deepEqual(faceGroups.flat().sort(), [...expressions].sort())
 assert.equal(presets.length, 24)
+assert.equal(setView({}, 7).scale, 96)
+assert.equal(setView({}, 18).scale, 100)
+for (const i of [21, 22, 23]) {
+  const close = setView(draw.defaults('rig'), i)
+  assert.equal(close.onlyHead, false)
+  assert.equal(close.portrait, true)
+  assert.equal(setView(close, 5).portrait, false)
+}
+assert.deepEqual(presets.flatMap(([head], i) => head ? [i] : []), [0, 1, 2])
 assert.equal(presets.length, lastView + 1)
 assert.deepEqual(viewGroups.flatMap(([a,b])=>Array.from({length:b-a},(_,i)=>a+i)), [...presets.keys()])
 assert.equal(readCode('MC1WsKTbm').options.connectedJoints, false)
@@ -58,6 +67,9 @@ for (const i of presets.keys()) {
   for (const copy of [readCode(code).options, readPose(writePose(options))]) {
     for (const k of [
       'view',
+      'onlyHead',
+      'portrait',
+      'scale',
       'connectedJoints',
       'ambientColor',
       'lightColor',
@@ -94,9 +106,30 @@ for (const lang of ['zh', 'jp', 'ko', 'de', 'fr', 'en']) {
   assert.equal(words.outfitNames.length, outfits.length)
   assert.equal(words.armorNames.length, armorSlots.helmet.length)
 }
+// Test both stops of the button gradients, including extremes of the custom colour picker.
+function luminance(color) {
+  const [r, g, b] = color.slice(1).match(/../g).map(hex => {
+    const n = parseInt(hex, 16) / 255
+    return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+function checkPalette(color) {
+  const { day, night } = holidayPalette(color)
+  assert.notDeepEqual(day, night)
+  for (const [top, bottom, edge, text] of [day, night]) {
+    for (const hex of [top, bottom, edge, text]) assert.match(hex, /^#[0-9a-f]{6}$/)
+    for (const bg of [top, bottom]) {
+      const a = luminance(bg), b = luminance(text)
+      assert.ok((Math.max(a, b) + .05) / (Math.min(a, b) + .05) >= 4.5, color)
+    }
+  }
+}
+for (const color of ['#000000', '#ffffff', '#eeeeff', '#00ff00', '#ffff00', '#00ffff', '#ff00ff', '#0000ff', '#ff0000', '#808080', '']) checkPalette(color)
 // Check adjacent years, UTC+8 midnight, explicit priority and portable outfits.
 const {siteinfo} = JSON.parse(await readFile(new URL('../Resources/Data/SiteFallback.json',import.meta.url)))
 for (const row of siteinfo.recommendations) {
+  checkPalette(row.color)
   const decoded = readCode(row.code)
   assert.equal(decoded.identity, null)
   assert.ok(ui.models.includes(decoded.model))
