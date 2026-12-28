@@ -198,14 +198,14 @@
         "enabled": true,
         "color": "#3466cf",
         "labels": {
-          "zh": "元旦 · 星旅奇遇",
-          "en": "New Year in orbit",
-          "jp": "新年の宇宙服",
-          "ko": "새해 우주복",
-          "fr": "Nouvel An spatial",
-          "de": "Neujahr im All"
+          "zh": "元旦限定预设",
+          "en": "New Year Preset",
+          "jp": "元日限定プリセット",
+          "ko": "새해 한정 프리셋",
+          "fr": "Spécial Nouvel An",
+          "de": "Neujahrs-Special"
         },
-        "code": "MC13mBnq8NO83bVEehOZOIPDyGR45tpveOXWwNg0Uc8IHyhAJxvcD2v2XMCRAKWHbDdeEFnwh4PGha7iq6CADTzbglRzjXnECKpbMhoPuhslxh4d0ERK8NPrtTxIhqFyKIIq0LjbLi4n0gt5KVIkFJaBJfgwm9lpgbeJ"
+        "code": "MC13mBnq8NO83bVEehOZOIPDyGR45tpveOXWwNg0Uc8IHyhAJxvcD2v2XMCRAKWHbDdeEFnwh4PGha7iq6CADTzbglRzjXnECKpbMhoPuhslxh4d0ERK8NPrtTxIhqFyKEo9anBY1IrYFNGoDe080Pd9AlCpEN5lgr0v"
       },
       {
         "holiday": "valentine",
@@ -214,12 +214,12 @@
         "enabled": true,
         "color": "#cb416d",
         "labels": {
-          "zh": "情人节 · 甜心兔",
-          "en": "Sweetheart bunny",
-          "jp": "ハートのうさぎ",
-          "ko": "하트 토끼",
-          "fr": "Lapin de cœur",
-          "de": "Herzhase"
+          "zh": "情人节限定预设",
+          "en": "Valentine’s Preset",
+          "jp": "バレンタイン限定プリセット",
+          "ko": "밸런타인 한정 프리셋",
+          "fr": "Spécial Saint-Valentin",
+          "de": "Valentinstags-Special"
         },
         "code": "MC1QTJvIvoSbpuT1NhJ3tp1e5t71GblczmEcLne72oJMRKzoyAPvwQlQ6knUXyS6wX7CJIUMh9STpxwDDha24LNADF3rCZsLmOmdmv6oeR2dR5N8lvpAdEzImfO3RRUYW4l3hWpFEB"
       },
@@ -230,12 +230,12 @@
         "enabled": true,
         "color": "#c83436",
         "labels": {
-          "zh": "春节 · 财神拜年",
-          "en": "New Year blessings",
-          "jp": "春節の福の神",
-          "ko": "설날 복주머니",
-          "fr": "Vœux du Nouvel An",
-          "de": "Frühlingsfest"
+          "zh": "春节限定预设",
+          "en": "Lunar New Year Preset",
+          "jp": "春節限定プリセット",
+          "ko": "춘절 한정 프리셋",
+          "fr": "Spécial Nouvel An lunaire",
+          "de": "Mondneujahrs-Special"
         },
         "code": "MC1C65KakKhbsggMcWQUHGKxyn3am2gxzE9gogjr04yrvecEWsjnKwRgn17siiUspILcWyReenGkZCv8PHRHm6p2nwXZik2gswhnQ24gl29vH7Y8BQoVFpgM4bwJiN2FyDY3zGDkVXL5wYZDXmHU8DJS59sFM"
       },
@@ -246,12 +246,12 @@
         "enabled": true,
         "color": "#c3451e",
         "labels": {
-          "zh": "元宵 · 花灯礼服",
-          "en": "Lantern night",
-          "jp": "灯りのドレス",
-          "ko": "등불 축제",
-          "fr": "Fête des lanternes",
-          "de": "Laternenfest"
+          "zh": "元宵限定预设",
+          "en": "Lantern Festival Preset",
+          "jp": "元宵節限定プリセット",
+          "ko": "원소절 한정 프리셋",
+          "fr": "Spécial lanternes",
+          "de": "Laternenfest-Special"
         },
         "code": "MC11lJ4IA4lf0dXxUnKgIOL9vWaSuDi6EXZQ7ooJZQ8RjAjDk1TEM0CtfBYmaicUiKmnAr5roaPgmmTaVy6S1n7qsFln53qcnFsBxukVNa9hwTgGrrQDztbpcJE7e2oKyWIos8Y5hsMs"
       },
@@ -262,12 +262,12 @@
         "enabled": true,
         "color": "#197a64",
         "labels": {
-          "zh": "五一 · 草帽出游",
-          "en": "May getaway",
-          "jp": "麦わら散歩",
-          "ko": "밀짚모자 소풍",
-          "fr": "Escapade de mai",
-          "de": "Maiausflug"
+          "zh": "五一限定预设",
+          "en": "May Day Preset",
+          "jp": "メーデー限定プリセット",
+          "ko": "노동절 한정 프리셋",
+          "fr": "Spécial 1er mai",
+          "de": "Special zum 1. Mai"
         },
         "code": "MC1NJZclb8fov3T2p3VgQVLv3uIaNTA3jNxvPKY9ZCuSWfOBQmFu2t3di3bCIcNKQE1RRQ6Aflst8oRdMQzqVRx8n8MrhcKoMwfYH63DCVCZYTickpTFQPpalYKTPejLQXGwXQ"
       },
@@ -278,12 +278,12 @@
         "enabled": true,
         "color": "#1379ad",
         "labels": {
-          "zh": "六一 · 趴趴熊猫",
-          "en": "Playful panda",
-          "jp": "ごろごろパンダ",
-          "ko": "판다 놀이",
-          "fr": "Petit panda",
-          "de": "Kuschelpanda"
+          "zh": "六一限定预设",
+          "en": "Children’s Day Preset",
+          "jp": "こどもの日限定プリセット",
+          "ko": "어린이날 한정 프리셋",
+          "fr": "Spécial fête des enfants",
+          "de": "Kindertags-Special"
         },
         "code": "MC1U3Zd5Pdi5m2R2SUDpy9qxXMMx0kkP2psIdrSjKIaZzDS2xDCf531bzAeROtRQ36V9AgXJ07qHkaRNVygYBfJtBfNP6AIV6TlpkYQIQRFygBphIocWp5auAvq1IIAnDbEKKmQdI1q1l7"
       },
@@ -294,12 +294,12 @@
         "enabled": true,
         "color": "#0a796a",
         "labels": {
-          "zh": "端午 · 龙舟水手",
-          "en": "Dragon boat crew",
-          "jp": "舟の水兵",
-          "ko": "용선 선원",
-          "fr": "Équipage du dragon",
-          "de": "Drachenboot"
+          "zh": "端午限定预设",
+          "en": "Dragon Boat Preset",
+          "jp": "端午節限定プリセット",
+          "ko": "단오 한정 프리셋",
+          "fr": "Spécial bateaux-dragons",
+          "de": "Drachenboot-Special"
         },
         "code": "MC1U3ZcnoIMGhHG9Ft4RvPGzKV78kgWVzXo6reLwmm9x2SZnIP8EmnWckIA6Fv7gRU45SBs93Ve9ODr5LapredYQlW5lhTTiqPE3CqzmMwtqiKNHqWMqyq3yTMui646fYbhQL4lLxvQQ9W"
       },
@@ -310,12 +310,12 @@
         "enabled": true,
         "color": "#8453bc",
         "labels": {
-          "zh": "七夕 · 星河法师",
-          "en": "Star mage",
-          "jp": "星の魔法使い",
-          "ko": "별빛 마법사",
-          "fr": "Mage des étoiles",
-          "de": "Sternenzauber"
+          "zh": "七夕限定预设",
+          "en": "Qixi Preset",
+          "jp": "七夕限定プリセット",
+          "ko": "칠석 한정 프리셋",
+          "fr": "Spécial Qixi",
+          "de": "Qixi-Special"
         },
         "code": "MC1Y7vFCXLT06XfmbdoKPUTsIt3vd3QajqInoSCalRrPbhXvjqdqTTNACWkEOOnBZ7CkKB169e063061uhkt1tQGdOF8qht3QkSJkWor5ACyNzob15oqkEDZURJBkF5Wu7MyToV775lbTAME3h"
       },
@@ -326,12 +326,12 @@
         "enabled": true,
         "color": "#87521f",
         "labels": {
-          "zh": "中秋 · 月宫玉兔",
-          "en": "Moon rabbit",
-          "jp": "月のうさぎ",
-          "ko": "달토끼",
-          "fr": "Lapin de lune",
-          "de": "Mondhase"
+          "zh": "中秋限定预设",
+          "en": "Mid-Autumn Preset",
+          "jp": "中秋節限定プリセット",
+          "ko": "중추절 한정 프리셋",
+          "fr": "Spécial mi-automne",
+          "de": "Mondfest-Special"
         },
         "code": "MC1U3ZcndwgOF6SmkEnnHN05YE6wFac2NVPYj7q88C2yNxrBwIEP5hYJXBSctf5Drle3iS5XJzpXbdcZEqFyHM8rifhoFLIi7uK9RRIb0ltBF7EQKFfwp9Fx43JoNif69FO7SiPxkqxpi5"
       },
@@ -342,12 +342,12 @@
         "enabled": true,
         "color": "#bc3527",
         "labels": {
-          "zh": "国庆 · 金秋礼装",
-          "en": "Golden autumn",
-          "jp": "秋の礼装",
-          "ko": "가을 정장",
-          "fr": "Tenue d’automne",
-          "de": "Goldener Herbst"
+          "zh": "国庆限定预设",
+          "en": "National Day Preset",
+          "jp": "国慶節限定プリセット",
+          "ko": "국경절 한정 프리셋",
+          "fr": "Spécial fête nationale",
+          "de": "Nationalfeiertag-Special"
         },
         "code": "MC17HKjgrupuh8vwK2w5eFP3AGMC9uX9R9CX68zrmHtOSbRnPb9rB3sQ452Pa6fUVG1uy4BsNYCrU2nIVEd9l4uOTKB53C97G6MxOPW2RdPpLQGUHdVTRSdeJk9OKU31858LWaVhtnnVX"
       },
@@ -358,12 +358,12 @@
         "enabled": true,
         "color": "#a64c0c",
         "labels": {
-          "zh": "万圣节 · 南瓜巫师",
-          "en": "Pumpkin wizard",
-          "jp": "かぼちゃ魔法使い",
-          "ko": "호박 마법사",
-          "fr": "Mage citrouille",
-          "de": "Kürbiszauber"
+          "zh": "万圣限定预设",
+          "en": "Halloween Preset",
+          "jp": "ハロウィン限定プリセット",
+          "ko": "핼러윈 한정 프리셋",
+          "fr": "Spécial Halloween",
+          "de": "Halloween-Special"
         },
         "code": "MC1Y7vFCX2Q0DQh7YFNi22McbIoFn4kThjQhy1wflmcjpSTyTm2JbsZV8bEpyTPPEjvd3JkMdxmfUZMaVeN8GgjVCtuRXHM852ShBbEfsQxXPsbaG4t4de9RKROJ1F0c6jBtfwIKGrFxx2zGIn"
       },
@@ -374,12 +374,12 @@
         "enabled": true,
         "color": "#c33d52",
         "labels": {
-          "zh": "圣诞 · 雪夜红衣",
-          "en": "Snowy Christmas",
-          "jp": "雪夜のサンタ",
-          "ko": "눈 내리는 성탄절",
-          "fr": "Noël enneigé",
-          "de": "Weihnachtsnacht"
+          "zh": "圣诞限定预设",
+          "en": "Christmas Preset",
+          "jp": "クリスマス限定プリセット",
+          "ko": "크리스마스 한정 프리셋",
+          "fr": "Spécial Noël",
+          "de": "Weihnachts-Special"
         },
         "code": "MC1NJZdClHN8at53SRsHRzXGTM7CNvo3u0UG1RJanTphZ1RNnj7L3yUG1GKz13q6kRmsCvDqPf5jBwRB9nd42ouZweZZzk2SDOHIBiMB4VBNy6xvDjCpKfCQqCjMsgOI2dpK6R"
       }
