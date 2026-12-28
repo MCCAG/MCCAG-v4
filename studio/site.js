@@ -2,6 +2,8 @@ import { adDisplay } from './ads.js'
 export { activeAd } from './ads.js'
 import { localContent, refreshFooter, safeLink } from './content.js'
 import { serviceRoot } from './environment.js'
+import { entryPoint } from './activity.js'
+import { readJSON, retryable } from './requests.js'
 
 const byId = (id) => document.getElementById(id)
 const cacheKey = 'mccag:site:v44:' + serviceRoot
@@ -25,6 +27,7 @@ function contactEntry(link) {
   const row = document.createElement('a')
   row.href = url
   row.className = 'contact-row'
+  row.dataset.contact = link.type
   row.target = '_blank'
   row.rel = 'noopener noreferrer'
   const icons = {
@@ -149,15 +152,32 @@ function information() {
   }
 }
 
+// A partial cache must not suppress the next server refresh or stop editor startup.
+function usable(key, value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const rows = (items) => Array.isArray(items) && items.every((row) => row && typeof row === 'object')
+  switch (key) {
+    case 'siteinfo': return rows(value.team) && !!value.group && !!value.email &&
+      (!value.recommendations || rows(value.recommendations))
+    case 'friends': return rows(value.items) && value.items.every((f) => !f.nameEn || typeof f.nameEn === 'string')
+    case 'advertising': return !!value.default && rows(value.schedule || [])
+    case 'languages': return !!(value.zh || value.en)
+    case 'announcement': return true
+    default: return rows(value.sections)
+  }
+}
+
 function readCache() {
   try {
     const value = JSON.parse(localStorage.getItem(cacheKey))
     if (value?.data && value.versions) {
-      const versions = {}
+      const data = {}, versions = {}
       for (const key of sections) {
-        if (value.data[key] && typeof value.versions[key] === 'string') versions[key] = value.versions[key]
+        if (!usable(key, value.data[key]) || typeof value.versions[key] !== 'string') continue
+        data[key] = value.data[key]
+        versions[key] = value.versions[key]
       }
-      return { data: value.data, versions }
+      return { data, versions }
     }
   } catch {}
   return { data: {}, versions: {} }
@@ -165,15 +185,13 @@ function readCache() {
 
 async function post(action, payload, keepalive = true) {
   // A simple text/plain POST works with both fetch and sendBeacon without a CORS preflight.
-  const response = await fetch(serviceRoot + '?api=' + action, {
+  return readJSON(serviceRoot + '?api=' + action, {
     method: 'POST',
     credentials: 'omit',
     body: JSON.stringify(payload),
     cache: 'no-store',
     keepalive,
   })
-  if (!response.ok) throw Error('Site service ' + response.status)
-  return response.json()
 }
 
 export function connectSite(offline) {
@@ -202,7 +220,7 @@ export function connectSite(offline) {
     if (result.country) country = result.country
     let dirty = false
     for (const key of sections) {
-      if (!result.changed?.[key] || !result.versions?.[key]) continue
+      if (!usable(key, result.changed?.[key]) || !result.versions?.[key]) continue
       cache.data[key] = result.changed[key]
       cache.versions[key] = result.versions[key]
       dirty = true
@@ -228,10 +246,10 @@ export function connectSite(offline) {
     let base = offline?.content
     if (!base && !cache.data.about) {
       try {
-        base = await (await fetch('Resources/Data/SiteFallback.json', { cache: 'no-cache' })).json()
+        base = await readJSON('Resources/Data/SiteFallback.json', { cache: 'no-cache' })
       } catch {}
     }
-    return render({ ...base, ...cache.data })
+    return latest || render({ ...base, ...cache.data })
   }
   function message() {
     return {
@@ -250,23 +268,28 @@ export function connectSite(offline) {
       active: true,
     }
     checked = Date.now()
-    const request = { ...message(), known: cache.versions }
+    faults.clear()
+    const navigation = restored ? 'back_forward' : performance.getEntriesByType?.('navigation')?.[0]?.type
+    page.entry = entryPoint(location, document.referrer, navigation)
+    const request = { ...message(), known: cache.versions, entry: page.entry }
     // Desktop-mode iPad Safari identifies itself as a Mac. Send only a class hint, once.
     if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) request.tablet = true
     if (document.hidden) request.activity = ['0.H0']
     const pending = post('open', request)
-      .catch(async () => {
-        if (page.id !== request.id || !page.active) return null
+      .catch(async (error) => {
+        if (!retryable(error)) throw error
         await new Promise((resolve) => setTimeout(resolve, 600))
+        if (page.id !== request.id || !page.active) return null
         return post('open', request)
       })
-      .then((result) => (result && page.id === request.id ? update(result) : null))
+      .then((result) => {
+        if (!result || page.id !== request.id) return null
+        page.entry = null
+        return update(result)
+      })
     // Rendering the editor never depends on the counter. A late response can still refresh its contents.
-    pending.catch(() => fault('sync'))
-    if (latest) {
-      pending.catch(() => {})
-      return
-    }
+    pending.catch(() => { if (page.id === request.id) fault('sync') })
+    if (latest) return
     const slow = new Promise((resolve) => setTimeout(resolve, 3500, null))
     Promise.race([pending, slow])
       .then(
@@ -290,6 +313,8 @@ export function connectSite(offline) {
   function checkpoint(leaving = false) {
     if (!page?.active) return
     const payload = message()
+    // A user can leave before the opening request finishes. The server stores the entry only once.
+    if (page.entry) payload.entry = page.entry
     if (page.activity.length) {
       payload.activity = page.activity.splice(0)
       page.bytes = 0
@@ -306,9 +331,12 @@ export function connectSite(offline) {
       } catch {}
     }
     post('stay', payload)
-      .then(check ? update : undefined)
-      .catch(() => {
-        if (page.id !== payload.id || !page.active || leaving) return
+      .then((response) => {
+        if (payload.entry && page.id === payload.id) page.entry = null
+        if (check && page.id === payload.id && page.active) update(response)
+      })
+      .catch((error) => {
+        if (!retryable(error) || page.id !== payload.id || !page.active || leaving) return
         if (
           payload.activity &&
           page.activity.length + payload.activity.length <= 36 &&
@@ -324,12 +352,12 @@ export function connectSite(offline) {
     const payload = { ...message(), save: { id: randomId(), model, kind, codes } }
     // A transport retry reuses its event ID. Two deliberate saves have distinct IDs.
     post('save', payload)
-      .catch(() => post('save', payload))
+      .catch((error) => retryable(error) ? post('save', payload) : undefined)
       .catch(() => {})
   }
   const faults = new Set()
-  function fault(kind) {
-    if (!page?.active || faults.has(kind) || faults.size >= 16) return
+  function fault(kind, userAction = false) {
+    if (!page?.active || (!userAction && (faults.has(kind) || faults.size >= 16))) return
     faults.add(kind)
     track('X', '', kind)
   }

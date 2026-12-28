@@ -406,6 +406,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
         },
         o.pattern === kind,
       )
+      b.dataset.pattern = kind
       const thumb = skin ? element('canvas') : strip('patterns', patterns.indexOf(kind), patterns.length)
       if (skin) {
         thumb.width = thumb.height = 64
@@ -554,6 +555,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
           o[key] === i,
         )
         b.title = '#' + i
+        b.dataset.activity = id + 'Item' + i
         b.setAttribute('aria-label', b.title)
         const icon = tile ? element('canvas') : staticItem(i)
         if (tile) {
@@ -635,6 +637,8 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       input.focus()
       input.select()
     })
+    load.dataset.activity = 'poseImport'
+    save.dataset.activity = 'poseExport'
     load.className = 'button button-primary'
     save.className = 'button button-secondary'
     row.append(load, save)

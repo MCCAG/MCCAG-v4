@@ -52,6 +52,7 @@ export function refreshFooter(data, words, safe) {
     const c = cn ? data.siteinfo.group : data.siteinfo.email,
       button = document.querySelector('.community')
     button.href = safe(c.url, true) || '#'
+    button.dataset.contact = cn ? 'group' : 'mail'
     button.textContent = (cn ? words['qq-group'] + '：' : words.feedback + ' · ') + c.name
     button.hidden = false
   }

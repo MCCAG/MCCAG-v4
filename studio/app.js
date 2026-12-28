@@ -9,12 +9,11 @@ import { gestures } from './gestures.js'
 import { setupTheme } from './theme.js'
 import { menu, syncMenu, closeMenu } from './menus.js'
 import { connectSite } from './site.js'
+import { bindActivity, sourceTag } from './activity.js'
+import { saveSnapshot } from './downloads.js'
 import { defaults, models, sizes } from './quick.js'
 import { editor } from './editor.js'
 let sharePanel,
-  makeCode,
-  presets,
-  setView,
   banner,
   readSkin,
   render,
@@ -22,12 +21,7 @@ let sharePanel,
   loadImage,
   lookup,
   localFile,
-  png,
-  gif,
-  saveFile,
   duration,
-  apng,
-  viewsZip,
   prepareShare,
   starting
 
@@ -340,6 +334,7 @@ const narrow = matchMedia('(max-width:980px)')
 const cards = modelCards(t, icon)
 const featured = spotlight({
   state, t, notify, start: startEditor, stage: () => output('.stage'), narrow,
+  clicked: (key) => site.track('K', '', key),
   activate({model, options, format, phase, code}) {
     // Use the entire published look, never the author's identity or export resolution.
     state.all[model] = { ...options, waitText: t('wait') }
@@ -352,7 +347,7 @@ const featured = spotlight({
       state.format = options.animate ? format : 'GIF'
       state.paused = format === 'PNG' || matchMedia('(prefers-reduced-motion: reduce)').matches
     }
-    site.track('l', model, code)
+    site.track('P', model, code)
     updateModel(model, t('seasonApplied') || t('loaded'), phase)
   },
 })
@@ -457,6 +452,7 @@ function busy(value) {
 }
 async function acquire(task, identity = null, fromShare = false) {
   const id = ++requestId
+  const origin = sourceTag(identity?.method || 'upload')
   queryBusy = true
   busy(true)
   let skin
@@ -478,7 +474,8 @@ async function acquire(task, identity = null, fromShare = false) {
       fileError: 'file',
       skinSize: 'file',
     }
-    site.fault(codes[e.message] || 'proxy')
+    site.track('x', '', origin)
+    site.fault(codes[e.message] || 'proxy', true)
     const key = codes[e.message] ? e.message : 'proxyError'
     notify(t(key), true)
     return
@@ -490,7 +487,7 @@ async function acquire(task, identity = null, fromShare = false) {
   }
   if (id !== requestId) return
   useSkin(skin, identity)
-  site.track('o', state.model)
+  site.track('o', '', origin)
   notify(t(fromShare ? 'loaded' : identity ? 'generated' : 'skinUploaded'))
   return true
 }
@@ -503,9 +500,6 @@ async function enableEngine() {
       const engine = await import('./engine.js')
       ;({
         sharePanel,
-        makeCode,
-        presets,
-        setView,
         banner,
         readSkin,
         render,
@@ -513,12 +507,7 @@ async function enableEngine() {
         loadImage,
         lookup,
         localFile,
-        png,
-        gif,
-        saveFile,
         duration,
-        apng,
-        viewsZip,
       } = engine)
       const im = await loadImage(offline?.skin || 'Resources/Default.png')
       state.engine = engine
@@ -555,85 +544,19 @@ async function startEditor() {
   return true
 }
 function setupInputs() {
-  const actions = {
-    'share-copy': 'c',
-    'share-paste': 'p',
-    reset: 'r',
-    announce: 'A',
-    'about-open': 'I',
-    'theme-switch': 'T',
-    donate: 'd',
-  }
-  function click(e) {
-    const b = e.target.closest('button,a')
-    if (!b) return
-    const key =
-      actions[b.id] ||
-      (b.id === 'sponsor'
-        ? b.querySelector('source') && matchMedia(b.querySelector('source').media).matches
-          ? 'a'
-          : 'b'
-        : null) ||
-      { mojang: 'j', website: 'w', upload: 'u' }[b.dataset.source] ||
-      { style: 't', bg: 'h' }[b.dataset.edit || b.dataset.tab] ||
-      (b.hasAttribute('data-info')
-        ? 'I'
-        : b.matches('.expand')
-          ? 'z'
-          : b.matches('.restore')
-            ? 'q'
-            : b.matches('.save')
-              ? 'G'
-              : b.matches('.play')
-                ? 'n'
-                : b.matches('[i18n="donate"]')
-                  ? 'd'
-                  : b.closest('#controls')
-                    ? b.hasAttribute('data-choice')
-                      ? 'P'
-                      : state.tab === 'bg'
-                        ? 'v'
-                        : 'k'
-                    : null)
-    if (b.dataset.friend) return site.track('J', '', b.dataset.friend)
-    if (b.matches('.community,.contact-jump,#contact-section a')) return site.track('C')
-    if (b.dataset.info)
-      return site.track({ updates: 'W', terms: 'R', privacy: 'Y', about: 'N' }[b.dataset.info] || 'I')
-    if (typeof key === 'string')
-      site.track(key, state.model, b.id === 'sponsor' ? b.dataset.campaign || '' : '')
-  }
-  document.addEventListener('click', click, true)
-  document.addEventListener(
-    'auxclick',
-    (e) => {
-      if (e.button === 1 && e.target.closest('a')) click(e)
-    },
-    true,
-  )
-  document.addEventListener(
-    'change',
-    ({ target: b }) => {
-      if (b.matches('.format') && ['PNG', 'GIF', 'APNG'].includes(b.value))
-        site.track('F', state.model, b.value)
-      else if (b.matches('.resolution') && sizes.includes(Number(b.value)))
-        site.track('D', state.model, b.value)
-      else if (b.id === 'language') site.track('L')
-      else if (b.closest('#controls'))
-        site.track(b.type === 'file' ? 'U' : state.tab === 'bg' ? 'v' : 'k', state.model)
-    },
-    true,
-  )
+  bindActivity(site, state)
   for (const page of pages) {
     page.querySelector('form').onsubmit = async (e) => {
       e.preventDefault()
       const method = page.dataset.page
-      site.track('g', state.model)
       if (method === 'upload') {
+        site.track('g', state.model, sourceTag(method))
         if (!uploaded) return $('#skinFile').click()
         if (!(await enableEngine())) return
         return acquire(() => localFile(uploaded, 'skin'))
       }
       const name = page.querySelector('.text-input').value.trim()
+      site.track('g', state.model, sourceTag(name ? method : 'sample'))
       if (!name) {
         ++requestId
         queryBusy = false
@@ -660,7 +583,11 @@ function setupInputs() {
   let uploaded
   const accept = (file) => {
     if (!file) return
-    if (file.size > 10 * 1024 * 1024 || !/image\/png/i.test(file.type)) return notify(t('fileError'), true)
+    if (file.size > 10 * 1024 * 1024 || !/image\/png/i.test(file.type)) {
+      site.track('x', '', sourceTag('upload'))
+      site.fault('file', true)
+      return notify(t('fileError'), true)
+    }
     site.track('f', state.model)
     uploaded = file
     $('#uploadButton').textContent = file.name
@@ -686,94 +613,31 @@ function setupInputs() {
   }
 }
 let exporting = false
-async function download() {
-  if (exporting || !state.skin) return
-  const o = structuredSettings(current()),
-    skin = state.skin,
-    model = state.model,
-    animated = isAnimation(),
-    transparent = o.shape === 'clear',
-    format = animated ? state.format : 'PNG'
+async function download(allViews = false) {
+  if (exporting || !state.skin || (allViews && state.model !== 'rig')) return
+  const { skin, engine } = state
+  const snapshot = shareSnapshot()
+  const buttons = $$('.downloads button, [data-share]')
+  const label = t('exporting')
   exporting = true
-  $$('.downloads button, [data-share]').forEach((b) => (b.disabled = true))
+  buttons.forEach((b) => (b.disabled = true))
   try {
-    const snapshot = shareSnapshot(o)
-    if (model === 'rig' && !(await assets.prepare(o))) return
-    const showSaved = prepareShare(snapshot, true)
-    let blob
-    if (animated) {
-      const label = t('exporting')
-      const encode = format === 'APNG' ? apng : gif
-      blob = await encode(
-        skin,
-        o,
-        state.gifSize,
-        transparent,
-        (v) => notify(label + ' ' + Math.round(v * 100) + '%', false, true),
-        png,
-      )
-    } else blob = await png(render(skin, model, o, state.pngSize, { transparent, phase: state.phase }))
-    const pose =
-      model === 'chibi'
-        ? o.animate
-          ? o.motion
-          : o.still
-        : model === 'sprite'
-          ? o.pose
-          : model === 'rig'
-            ? 'view' + (o.view + 1)
-            : ''
-    const filename = ['MCCAG', model, pose, transparent ? 'transparent' : ''].filter(Boolean).join('-')
-    const downloadName = filename + '.' + format.toLowerCase()
-    saveFile(blob, downloadName)
-    showSaved(blob, downloadName)
-  } catch (e) {
-    site.fault('save')
+    await saveSnapshot({
+      engine, skin, snapshot, allViews, prepareShare, site,
+      prepareRig: assets.prepare,
+      progress: (value) => notify(label + ' ' + value, false, true),
+    })
+  } catch {
+    site.fault('save', true)
     notify(t('failed'), true)
   } finally {
     finishProgress()
     exporting = false
-    $$('.downloads button, [data-share]').forEach((b) => (b.disabled = false))
+    buttons.forEach((b) => (b.disabled = false))
   }
 }
-state.saveAll = async () => {
-  if (exporting || state.model !== 'rig') return
-  exporting = true
-  $$('.downloads button, [data-share]').forEach((b) => (b.disabled = true))
-  try {
-    const skin = state.skin,
-      o = structuredSettings(current()),
-      n = state.pngSize
-    const snapshot = shareSnapshot(o)
-    if (!(await assets.prepare({ ...o, onlyHead: false }))) return
-    const codes = presets.map((_, index) => makeCode({ ...snapshot, options: setView({ ...o }, index) }))
-    const blob = await viewsZip(
-      skin,
-      o,
-      n,
-      (v) => notify(t('exporting') + ' ' + Math.round(v * codes.length) + ' / ' + codes.length, false, true),
-      png,
-    )
-    saveFile(blob, 'MCCAG-3D-' + n + 'px.zip')
-    state.engine.celebrate('save')
-    state.engine
-      .issueCodes(codes)
-      .catch(() => codes)
-      .then((tokens) => site.save('rig', tokens, 'zip'))
-  } catch (e) {
-    site.fault('save')
-    notify(t('failed'), true)
-  } finally {
-    finishProgress()
-    exporting = false
-    $$('.downloads button, [data-share]').forEach((b) => (b.disabled = false))
-  }
-}
-function structuredSettings(options) {
-  return Object.fromEntries(
-    Object.entries(options).map(([key, v]) => [key, Array.isArray(v) ? v.slice() : v]),
-  )
-}
+state.saveAll = () => download(true)
+
 function miniPreview() {
   const node = $('#mini')
   const mobile = matchMedia('(max-width: 720px)')

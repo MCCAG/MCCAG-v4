@@ -2,7 +2,7 @@ import { buttonText, dayMs, recommendation, siteOffset, tint, todayAt } from './
 
 // The invitation is passive until clicked. Its code is a portable, identity-free
 // preset, so neither a skin lookup nor a short-code lookup is needed on page load.
-export function spotlight({ state, t, start, activate, stage, narrow, notify }) {
+export function spotlight({ state, t, start, activate, clicked, stage, narrow, notify }) {
   const button = document.getElementById('spotlight')
   const label = button.querySelector('span')
   let site, timer, active, pending, offset = 0
@@ -33,6 +33,7 @@ export function spotlight({ state, t, start, activate, stage, narrow, notify }) 
   button.onclick = async () => {
     const target = active
     if (!target || pending) return
+    clicked?.(target.holiday === 'custom' ? 'custom_' + target.date.replaceAll('-', '') : target.holiday)
     pending = true
     button.setAttribute('aria-busy','true')
     try {

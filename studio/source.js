@@ -1,4 +1,5 @@
 import { readSkin, canvas } from './skin.js'
+import { textureId } from './skin-profile.js'
 import { serviceRoot } from './environment.js'
 const proxy = serviceRoot + '?url='
 export function loadImage(src) {
@@ -131,10 +132,7 @@ export async function lookup(method, name, site, shared = false) {
     if (!/^[-\w.]{1,48}$/.test(name)) throw Error('missing')
     const root = 'https://' + host
     const profile = await resource(root + '/csl/' + encodeURIComponent(name) + '.json')
-    const skins = Object.values(profile?.skins || {})
-    const entry = skins
-      .map((v) => (typeof v === 'string' ? v : v?.hash))
-      .find((v) => typeof v === 'string' && /^[-\w.]{1,160}$/.test(v))
+    const entry = textureId(profile)
     if (!entry) throw Error('lookupFailed')
     return texture(root + '/textures/' + entry)
   }

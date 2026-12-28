@@ -142,7 +142,7 @@ Q版 GIF 可选择文字上置或下置，设置 0–50 px 图文间距。文字
 | --- | --- |
 | 模型、姿势、表情、穿搭、光照、内置物品、背景参数、导出选项，以及使用的玩家 ID 和皮肤站域名（如有） | 本地上传的皮肤、背景和自定义物品图片。缺少上传素材时使用默认皮肤与背景，省略自定义物品 |
 
-分享码可解码。发送前请确认愿意分享其中的玩家信息。官网在保存时会记录模型和分享码，详情见页脚「关于我们 → 隐私政策」。
+分享码可解码。发送前请确认愿意分享其中的玩家信息。官网在分享或保存时会记录参数码。访问统计包含来源域名和操作类型，详情见页脚「关于我们 → 隐私政策」。
 
 > [!TIP]
 > 机器人和插件可用 [MCCAG HTTP API V4.7.0](https://github.com/MCCAG/MCCAG-v4-Api#compatibility) 还原网页分享码，包括全部 24 个视角、像素表情与特色服饰。也可以给自己的皮肤套用 [12 套节日限定预设](https://github.com/MCCAG/MCCAG-v4-Api#holidays)。
@@ -151,7 +151,11 @@ Q版 GIF 可选择文字上置或下置，设置 0–50 px 图文间距。文字
 
 ## 🛠️ 本地开发与部署
 
-**可选的生产构建**　将主站入口和渲染器打包，保留按需加载的模块。在仓库根目录安装构建依赖 `npm install --no-save --package-lock=false esbuild@0.25.12`，再执行 `node tools/build-fast.mjs ../MCCAG-v4-fast`。脚本只写入新的目录，已存在时会停止。先部署原项目，再把生成的文件按原路径覆盖。每次改动源码后应重新构建，脚本会更新缓存版本。线上无需安装 Node.js。
+**直接部署**　从[最新发行版](https://github.com/MCCAG/MCCAG-v4/releases/latest)下载 `MCCAG-v4-Website.zip`，将 `Website/` 内的文件放到站点根目录。压缩包已经构建，保留了延迟加载和静态资源版本。只想制作头像可以直接访问[在线编辑器](https://mccag.cn/)。
+
+**自建站点**　使用自己的域名时，从源码修改 [serviceRoot](studio/environment.js)，在配套服务端允许新来源，再按下方步骤重新构建。官方服务有来源限制。独立的 [HTTP API](https://github.com/MCCAG/MCCAG-v4-Api) 用于程序出图，不能代替编辑器的站点服务。
+
+### 本地预览
 
 这是静态网站。浏览器直接加载 HTML、CSS 和 JavaScript 模块，Canvas 在本机绘制头像。准备好 Git 和 Python 3 即可预览。
 
@@ -163,14 +167,19 @@ python -m http.server 8765 --bind 127.0.0.1
 
 打开 [本地预览](http://127.0.0.1:8765/)，用示例皮肤或上传 PNG 开始制作。若系统使用 `python3` 命令，请把最后一行的 `python` 改为 `python3`。
 
+### 检查与构建
+
+在仓库根目录用 Node.js 22 或更高版本运行 `node tools/verify.mjs`。无需安装依赖，即可检查模型默认值、分享码、静态页面、来源处理、皮肤站兼容性和导出时的参数快照。
+
+**可选的生产构建**　将主站入口和渲染器打包，保留按需加载的模块。在仓库根目录安装构建依赖 `npm install --no-save --package-lock=false esbuild@0.25.12`，再执行 `node tools/build-fast.mjs ../MCCAG-v4-fast`。脚本只写入新的目录，已存在时会停止。先部署原项目，再把生成的文件按原路径覆盖。每次改动源码后应重新构建，脚本会更新缓存版本。线上无需安装 Node.js。
+
 ### 更新多语言页面
 
 [首页模板](tools/templates/home.html) 提供编辑器结构，[discovery.mjs](tools/discovery.mjs) 维护各语言的页面介绍与制作指南。编辑器的操作文案来自 [语言目录](Resources/Data/Languages)。改动后用 Node.js 22 或更高版本执行以下命令，再进行可选的生产构建。
 
 ```sh
 node tools/pages.mjs
-node tools/check-pages.mjs
-node tools/check.mjs
+node tools/verify.mjs
 ```
 
 根路径会自动选择语言。`/zh/`、`/en/`、`/ja/`、`/ko/`、`/fr/`、`/de/` 提供固定语言入口。中文指南在 `/guide/`，其他语言在对应目录的 `guide/` 下。检查脚本直接读取 HTML，核验规范地址、语言互链、结构化数据和站点地图。部署到其他域名时同步修改生成器、模板、检查脚本和服务端的域名。

@@ -3,6 +3,7 @@ import { defaults as languageDefaults } from './catalog.js'
 import { serviceRoot } from './environment.js'
 import { $, storage } from './dom.js'
 import { syncMenu } from './menus.js'
+import { readJSON } from './requests.js'
 
 export function languageAt(country, list) {
   if (!country || country === 'ZZ') return 'en'
@@ -64,17 +65,20 @@ export function languageController({ site, offline, apply, clearTransient }) {
         ? 'Resources/Data/Languages/' + lang + '.json?v=' + version
         : serviceRoot + '?api=language&lang=' + encodeURIComponent(lang) + '&v=' + version
       try {
-        const response = await fetch(url, { cache: 'force-cache', credentials: 'omit' })
-        if (!response.ok) throw Error('language')
-        data = await response.json()
+        data = await readJSON(url, { cache: 'force-cache', credentials: 'omit' }, 6000)
         if (!data?.modelNames) throw Error('language')
         storage(key, JSON.stringify({ version, data }))
       } catch (e) {
         site.fault('language')
         if (seq !== languageSerial) return
-        if (local?.data?.modelNames) data = local.data
-        else if (lang !== 'en') return language('en')
-        else throw e
+        // A temporarily unavailable custom translation should not block the editor.
+        data = local?.data?.modelNames ? local.data : null
+        if (!data && !built && languageDefaults[lang]) data = await bundled(lang)
+        if (seq !== languageSerial) return
+        if (!data?.modelNames) {
+          if (lang !== 'en') return language('en')
+          throw e
+        }
       }
     }
     // A cached catalog or a manually added locale may predate the new controls.
@@ -92,10 +96,8 @@ export function languageController({ site, offline, apply, clearTransient }) {
       Object.entries(groups).some(([k, n]) => data[k]?.length !== n)
     ) {
       const builtIn = languageDefaults[lang] ? lang : 'en'
-      const url = 'Resources/Data/Languages/' + builtIn + '.json?v=' + languageDefaults[builtIn]
-      const fresh = await fetch(url, { cache: 'force-cache' })
-        .then((r) => r.json())
-        .catch(() => null)
+      const fresh = await bundled(builtIn)
+      if (seq !== languageSerial) return
       if (!fresh?.armorClassic) {
         if (lang !== 'en') return language('en')
         throw Error('language')
@@ -136,6 +138,10 @@ export function languageController({ site, offline, apply, clearTransient }) {
     site.translate(data)
   }
 
+  function bundled(lang) {
+    const url = 'Resources/Data/Languages/' + lang + '.json?v=' + languageDefaults[lang]
+    return readJSON(url, { cache: 'force-cache', credentials: 'omit' }, 6000).catch(() => null)
+  }
   async function initial() {
     const first = site.catalog()?.[preferred] || supported.includes(preferred) ? preferred : 'en'
     await language(first)

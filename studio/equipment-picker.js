@@ -99,6 +99,7 @@ export function equipmentPicker(host, state, t, refresh) {
         const label = name(item)
         const b = tile(slot, item, label, item === value)
         b.dataset.gear = item
+        b.dataset.gearSlot = slot
         b.onclick = () => apply(item)
         grid.append(b)
       }

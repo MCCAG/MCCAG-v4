@@ -43,7 +43,8 @@ export function adDisplay(offline) {
     last = '',
     blob
   async function artwork(file, direct) {
-    if (!window.caches || !direct) return direct
+    if (!direct) return direct
+    let timeout
     const url =
       serviceRoot +
       '?api=art&file=' +
@@ -51,10 +52,13 @@ export function adDisplay(offline) {
       '&v=' +
       encodeURIComponent(file.version)
     try {
+      if (!window.caches) return direct
       const store = await caches.open(db)
       let response = await store.match(url)
       if (!response) {
-        response = await fetch(url, { credentials: 'omit', cache: 'force-cache' })
+        const controller = new AbortController()
+        timeout = setTimeout(() => controller.abort(), 8000)
+        response = await fetch(url, { credentials: 'omit', cache: 'force-cache', signal: controller.signal })
         if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) return direct
         const copy = response.clone()
         store
@@ -68,6 +72,8 @@ export function adDisplay(offline) {
       return URL.createObjectURL(await response.blob())
     } catch {
       return direct
+    } finally {
+      clearTimeout(timeout)
     }
   }
   function display() {
