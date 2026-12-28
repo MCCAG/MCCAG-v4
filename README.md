@@ -145,7 +145,7 @@ Q版 GIF 可选择文字上置或下置，设置 0–50 px 图文间距。文字
 分享码可解码。发送前请确认愿意分享其中的玩家信息。官网在保存时会记录模型和分享码，详情见页脚「关于我们 → 隐私政策」。
 
 > [!TIP]
-> 机器人和插件可用 [MCCAG HTTP API](https://github.com/MCCAG/MCCAG-v4-Api#compatibility) 生成图片。API V4.6 支持原有 9 个视角和 8 套主题服装。含 V4.7 新视角、新服饰或像素表情的分享码，请在[网页编辑器](https://mccag.cn/)中打开。
+> 机器人和插件可用 [MCCAG HTTP API V4.7.0](https://github.com/MCCAG/MCCAG-v4-Api#compatibility) 还原网页分享码，包括全部 24 个视角、像素表情与特色服饰。也可以给自己的皮肤套用 [12 套节日限定预设](https://github.com/MCCAG/MCCAG-v4-Api#holidays)。
 
 <a name="development"></a>
 
