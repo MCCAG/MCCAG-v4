@@ -1,9 +1,16 @@
 import { equipment, outfits, lastView, viewGroups, expressions, faceGroups } from './rig-options.js'
 import { defaults as languageDefaults } from './catalog.js'
+import { models } from './quick.js'
 import { serviceRoot } from './environment.js'
 import { $, storage } from './dom.js'
 import { syncMenu } from './menus.js'
 import { readJSON } from './requests.js'
+
+// Ignore incomplete writes, so a bad local entry cannot break the model list or sharing.
+function usableWords(data) {
+  return typeof data?.shareSteps === 'string' &&
+    models.every((key) => typeof data.modelNames?.[key] === 'string')
+}
 
 export function languageAt(country, list) {
   if (!country || country === 'ZZ') return 'en'
@@ -58,7 +65,7 @@ export function languageController({ site, offline, apply, clearTransient }) {
     try {
       local = JSON.parse(storage(key))
     } catch {}
-    if (!data && local?.version === version && local?.data?.modelNames) data = local.data
+    if (!data && local?.version === version && usableWords(local?.data)) data = local.data
     if (!data) {
       const built = languageDefaults[lang] === version
       const url = built
@@ -66,16 +73,16 @@ export function languageController({ site, offline, apply, clearTransient }) {
         : serviceRoot + '?api=language&lang=' + encodeURIComponent(lang) + '&v=' + version
       try {
         data = await readJSON(url, { cache: 'force-cache', credentials: 'omit' }, 6000)
-        if (!data?.modelNames) throw Error('language')
+        if (!usableWords(data)) throw Error('language')
         storage(key, JSON.stringify({ version, data }))
       } catch (e) {
         site.fault('language')
         if (seq !== languageSerial) return
         // A temporarily unavailable custom translation should not block the editor.
-        data = local?.data?.modelNames ? local.data : null
+        data = usableWords(local?.data) ? local.data : null
         if (!data && !built && languageDefaults[lang]) data = await bundled(lang)
         if (seq !== languageSerial) return
-        if (!data?.modelNames) {
+        if (!usableWords(data)) {
           if (lang !== 'en') return language('en')
           throw e
         }

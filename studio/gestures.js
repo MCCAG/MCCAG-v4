@@ -1,5 +1,4 @@
-import { $$ } from './dom.js'
-import { syncRange } from './editor.js'
+import { $$, syncRange } from './dom.js'
 
 export function gestures(c, state, site, refresh) {
   const points = new Map()

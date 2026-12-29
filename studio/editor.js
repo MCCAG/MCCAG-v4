@@ -1,3 +1,6 @@
+import { element, button, syncRange } from './dom.js'
+import { itemPicker } from './item-picker.js'
+import { poseControls } from './pose-controls.js'
 import { menu } from './menus.js'
 import {
   defaults,
@@ -11,9 +14,6 @@ import {
   presets,
   joints,
   setView,
-  firstItem,
-  lastItem,
-  pageSize,
 } from './quick.js'
 
 import { viewGroups } from './rig-options.js'
@@ -32,32 +32,8 @@ function strip(group, index = 0, count = 1) {
   node.style.backgroundPosition = (count === 1 ? 0 : (index * 100) / (count - 1)) + '% center'
   return node
 }
-function staticItem(id) {
-  const node = element('i', 'static-item')
-  const index = id - firstItem
-  node.style.backgroundPosition = (index % 26) * 4 + '% ' + Math.floor(index / 26) * 4 + '%'
-  return node
-}
-function element(tag, className = '', str = '') {
-  const node = document.createElement(tag)
-  node.className = className
-  node.textContent = str
-  return node
-}
-function button(name, click, active = null) {
-  const b = element('button', '', name)
-  b.type = 'button'
-  b.onclick = click
-  if (active !== null) b.setAttribute('aria-pressed', active)
-  return b
-}
-export function syncRange(input, val) {
-  input.value = val
-  input.style.setProperty('--pc', ((input.value - input.min) / (input.max - input.min)) * 100 + '%')
-  input.parentNode.querySelector('output').textContent = input.value + input.dataset.unit
-}
 export function editor(root, state, t, refresh, notify, keep = false) {
-  const { render, paint, patternTile, itemTile } = state.engine || {}
+  const { render, paint, patternTile } = state.engine || {}
   const { skin, model, tab } = state,
     o = state.all[model]
   const scroller = root.closest('.settings-body')
@@ -66,17 +42,19 @@ export function editor(root, state, t, refresh, notify, keep = false) {
   const oldGrid = root.querySelector('.sampleGrid.scroll')
   const offset = keep && oldGrid?.dataset.mode === String(o.animate) ? oldGrid.scrollTop : 0
   scroller.querySelector('.model-tip-space')?.remove()
+  state.sampleObserver?.disconnect()
+  delete state.sampleObserver
   state.poseTiles?.close()
   delete state.poseTiles
   if (state.rigTiles?.skin !== skin) delete state.rigTiles
   root.replaceChildren()
   let parent = root
   const redraw = () => {
-    if (model === 'rig' && skin && !o.onlyHead) {
-      // A head-only share can carry a hidden outfit. Load it before showing the body.
-      const ready = state.prepareRig(o)
-      ready.then(() => {
-        if (state.model === model && state.all[model] === o) refresh()
+    // Imports replace the whole pose. Only paint the pose and skin still selected.
+    const active = state.all[model]
+    if (model === 'rig' && skin && !active.onlyHead) {
+      state.prepareRig(active).then((ready) => {
+        if (ready && state.skin === skin && state.model === model && state.all[model] === active) refresh()
       })
     } else refresh()
     editor(root, state, t, refresh, notify, true)
@@ -134,7 +112,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     return area
   }
   function options(name, values, title = t(name)) {
-    pick(
+    return pick(
       title,
       values.map((v) => [v, t(v)]),
       o[name],
@@ -228,6 +206,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       sel = element('select')
     values.forEach((value, i) => sel.add(new Option(names[i], value)))
     sel.value = value
+    sel.dataset.key = 'joint'
     sel.setAttribute('aria-label', label)
     sel.onchange = () => {
       set(sel.value)
@@ -272,6 +251,31 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     grid.dataset.mode = String(o.animate)
     if (title) parent.append(head)
     parent.append(grid)
+    function drawSample(c, id) {
+      const preview = { ...o, caption: '', scale: 100, dx: 0, dy: 0, raItem: 'none', laItem: 'none' }
+      mutate(preview, id)
+      paint(
+        c,
+        render(skin, model, preview, c.width, {
+          phase: id === 'turn' ? 0.15 : 0.23,
+          transparent: true,
+          quick: true,
+          thumb: true,
+        }),
+      )
+    }
+    // Personal skins need live thumbnails. Keep one extra row ready for scrolling.
+    let observer
+    if (isList && skin && !state.usingSample && typeof IntersectionObserver === 'function') {
+      observer = new IntersectionObserver((entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting || !target.isConnected) continue
+          observer.unobserve(target)
+          drawSample(target, target.parentNode.dataset.choice)
+        }
+      }, { root: grid, rootMargin: '64px 0px' })
+      state.sampleObserver = observer
+    }
     for (const [i, id] of ids.entries()) {
       const tile = model === 'rig' ? id : i
       const b = button(
@@ -299,17 +303,8 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       else {
         c = element('canvas')
         c.width = c.height = 128
-        const preview = { ...o, caption: '', scale: 100, dx: 0, dy: 0, raItem: 'none', laItem: 'none' }
-        mutate(preview, id)
-        paint(
-          c,
-          render(skin, model, preview, c.width, {
-            phase: id === 'turn' ? 0.15 : 0.23,
-            transparent: true,
-            quick: true,
-            thumb: true,
-          }),
-        )
+        if (observer) observer.observe(c)
+        else drawSample(c, id)
       }
       b.className = 'sample'
       b.title = names[i]
@@ -419,15 +414,17 @@ export function editor(root, state, t, refresh, notify, keep = false) {
   }
   function bg() {
     const style = o.bgStyle
-    options('shape', ['square', 'circle', 'clear'], t('bg'))
+    options('shape', ['square', 'circle', 'clear'], t('bg')).dataset.activity = 'shape'
     if (o.shape !== 'clear') {
       const styles = ['solid', 'gradient', 'radial', 'pattern']
-      pick(
+      const stylesField = pick(
         t('bgStyle'),
         styles.map((k) => [k, t(k)]),
         o.image ? null : style,
-        (key) => applyBackground(key),
-      ).classList.add('bg-styles')
+        applyBackground,
+      )
+      stylesField.classList.add('bg-styles')
+      stylesField.dataset.activity = 'style'
       if (!o.image) {
         if (style === 'pattern') patternPicker()
         else {
@@ -493,84 +490,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
   function tools() {
     const id = state.hand || 'la',
       key = id + 'Item'
-    const hands = ['la', 'ra']
-    const chooser = pick(
-      '',
-      hands.map((hand, i) => [hand, t('hands')[i]]),
-      id,
-      (v) => {
-        state.hand = v
-        state.itemPage = null
-      },
-    )
-    chooser.classList.add('hand-select')
-    chooser.querySelectorAll('button').forEach((b, i) => {
-      const hand = hands[i],
-        item = o[hand + 'Item']
-      if ((!skin || !state.itemsReady) && Number.isInteger(item)) {
-        b.prepend(staticItem(item))
-        b.title = '#' + item
-        return
-      }
-      const img = item === 'custom' ? o[hand + 'File'] : itemTile?.(item)
-      if (!img) return
-      const icon = element('canvas')
-      icon.width = icon.height = 32
-      icon.getContext('2d').drawImage(img, 0, 0, 32, 32)
-      b.prepend(icon)
-      if (typeof item === 'number') b.title = '#' + item
-    })
-    const total = Math.ceil((lastItem - firstItem + 1) / pageSize)
-    let page = state.itemPage ?? (Number.isInteger(o[key]) ? Math.floor((o[key] - firstItem) / pageSize) : 0)
-    const bar = element('div', 'item-nav'),
-      grid = element('div', 'item-grid')
-    const pages = element('div', 'item-pages')
-    function drawPage(next) {
-      page = state.itemPage = (next + total) % total
-      const start = firstItem + page * pageSize
-      const prev = button('‹', () => drawPage(page - 1)),
-        forward = button('›', () => drawPage(page + 1))
-      prev.setAttribute('aria-label', t('prevPage'))
-      forward.setAttribute('aria-label', t('nextPage'))
-      bar.replaceChildren(
-        prev,
-        element(
-          'span',
-          '',
-          page + 1 + ' / ' + total + ' · ' + start + ' – ' + Math.min(start + pageSize - 1, lastItem),
-        ),
-        forward,
-      )
-      grid.replaceChildren()
-      for (let i = start; i < start + pageSize && i <= lastItem; i++) {
-        const tile = skin && state.itemsReady && itemTile(i)
-        const b = button(
-          '',
-          () => {
-            o[key] = i
-            delete o[id + 'File']
-            o[id + 'Visible'] = true
-            redraw()
-          },
-          o[key] === i,
-        )
-        b.title = '#' + i
-        b.dataset.activity = id + 'Item' + i
-        b.setAttribute('aria-label', b.title)
-        const icon = tile ? element('canvas') : staticItem(i)
-        if (tile) {
-          icon.width = icon.height = 32
-          icon.getContext('2d').drawImage(tile, 0, 0)
-        }
-        b.append(icon)
-        grid.append(b)
-      }
-      pages.replaceChildren(
-        ...Array.from({ length: total }, (_, i) => button(i + 1, () => drawPage(i), page === i)),
-      )
-    }
-    drawPage(page)
-    parent.append(bar, grid, pages)
+    itemPicker(parent, state, t, id, pick, redraw)
     if (o[key] !== 'none') {
       toggle(id + 'Visible', t('itemVisible'))
       toggle(id + 'Grip', t('itemGrip'))
@@ -601,48 +521,6 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       actions.classList.add('item-actions')
       actions.append(clear)
     }
-  }
-  function parameters() {
-    const input = element('textarea', 'code-input'),
-      row = element('div', 'param-buttons')
-    input.placeholder = t('poseHint')
-    input.setAttribute('aria-label', t('params'))
-    input.rows = 6
-    input.spellcheck = false
-    input.maxLength = 12000
-    input.value = state.poseDraft || ''
-    input.oninput = () => (state.poseDraft = input.value)
-    const load = button(t('importParams'), async () => {
-      try {
-        const { readPose } = await import('./rig-params.js')
-        const raw = input.value.trim()
-        const next = raw.startsWith('{')
-          ? readPose(raw)
-          : await (state.engine || (await import('./engine.js'))).resolveShare(raw)
-        if (!raw.startsWith('{') && next.model !== 'rig') throw Error('invalidParams')
-        if (!(await state.prepareRig(raw.startsWith('{') ? next : next.options))) return
-        if (!input.isConnected || input.value.trim() !== raw) return
-        state.all.rig = { ...(raw.startsWith('{') ? next : next.options), waitText: t('wait') }
-        state.part = 'model'
-        state.itemPage = null
-        redraw()
-        notify(t('loaded'))
-      } catch (e) {
-        notify(t(['codeMissing', 'resolveError'].includes(e.message) ? e.message : 'invalidParams'), true)
-      }
-    })
-    const save = button(t('exportParams'), async () => {
-      const { writePose } = await import('./rig-params.js')
-      state.poseDraft = input.value = writePose(o)
-      input.focus()
-      input.select()
-    })
-    load.dataset.activity = 'poseImport'
-    save.dataset.activity = 'poseExport'
-    load.className = 'button button-primary'
-    save.className = 'button button-secondary'
-    row.append(load, save)
-    parent.append(input, row)
   }
   if (tab === 'bg') bg()
   else if (model === 'minimal') {
@@ -827,7 +705,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       slider('elevation', t('elevation'), -90, 90, '°')
     })
     if (!o.onlyHead) group('tools', tools)
-    group('params', parameters)
+    group('params', () => poseControls(parent, state, t, redraw, notify))
   }
   const other = { minimal: 'chibi', vintage: 'sprite', side: 'rig' }[model]
   if (tab === 'style' && other && matchMedia('(min-width:981px)').matches) {

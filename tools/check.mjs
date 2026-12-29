@@ -13,6 +13,9 @@ import { armorSlots, outfits, partScales, itemAngles, expressions, faceFields, v
 import { makeCode, readCode, shortToken, sizes } from '../studio/share.js'
 import { firstItem, lastItem, pageSize } from '../studio/items.js'
 
+// Some chat apps collapse both the newline and the space before step two.
+assert.equal(shortToken('参数：5VPWN7VZ2.打开 mccag.cn'), '5VPWN7VZ')
+
 const constants = {
   presets,
   joints,

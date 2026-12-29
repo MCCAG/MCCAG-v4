@@ -169,7 +169,7 @@ python -m http.server 8765 --bind 127.0.0.1
 
 ### 检查与构建
 
-在仓库根目录用 Node.js 22 或更高版本运行 `node tools/verify.mjs`。无需安装依赖，即可检查模型默认值、分享码、静态页面、来源处理、皮肤站兼容性和导出时的参数快照。
+在仓库根目录用 Node.js 22 或更高版本运行 `node tools/verify.mjs`。无需安装依赖，即可检查模型默认值、分享码与短码回退、静态页面、离线启动、缓存恢复、皮肤查询和导出时的参数快照。
 
 **可选的生产构建**　将主站入口和渲染器打包，保留按需加载的模块。在仓库根目录安装构建依赖 `npm install --no-save --package-lock=false esbuild@0.25.12`，再执行 `node tools/build-fast.mjs ../MCCAG-v4-fast`。脚本只写入新的目录，已存在时会停止。先部署原项目，再把生成的文件按原路径覆盖。每次改动源码后应重新构建，脚本会更新缓存版本。线上无需安装 Node.js。
 
@@ -220,16 +220,16 @@ node tools/verify.mjs
 | 模块 | 入口 |
 | --- | --- |
 | 页面、面板与下拉菜单 | [app.js](studio/app.js) · [editor.js](studio/editor.js) · [menus.js](studio/menus.js) · [studio.css](studio/studio.css) |
-| 皮肤来源、像素与纹理 | [source.js](studio/source.js) · [skin.js](studio/skin.js) |
+| 皮肤来源、像素与纹理 | [source.js](studio/source.js) · [资料解析](studio/skin-profile.js) · [skin.js](studio/skin.js) |
 | 模型合成与背景 | [render.js](studio/render.js) · [patterns.js](studio/patterns.js) |
 | 六款渲染器 | [前三款](studio/legacy.js) · [Q版侧身](studio/sprite.js) · [Q版动图](studio/chibi.js) · [3D](studio/rig.js) |
 | 语言、模型卡片、手势与提示 | [locale.js](studio/locale.js) · [model-cards.js](studio/model-cards.js) · [gestures.js](studio/gestures.js) · [notices.js](studio/notices.js) |
 | 换装和按需加载 | [equipment-picker.js](studio/equipment-picker.js) · [rig-assets.js](studio/rig-assets.js) · [armor.js](studio/armor.js) · [headwear.js](studio/headwear.js) |
 | 视角、表情与特色服饰 | [pose-tiles.js](studio/pose-tiles.js) · [face-picker.js](studio/face-picker.js) · [expressions.js](studio/expressions.js) · [wardrobe.js](studio/wardrobe.js) · [wardrobe-hats.js](studio/wardrobe-hats.js) |
 | 节日限定预设与动效 | [日期和配色](studio/season.js) · [试穿入口](studio/spotlight.js) · [彩带与爱心](studio/celebrate.js) |
-| 物品与姿势 | [items.js](studio/items.js) · [rig-params.js](studio/rig-params.js) |
+| 物品与姿势 | [物品选择](studio/item-picker.js) · [物品渲染](studio/items.js) · [导入导出](studio/pose-controls.js) · [姿势格式](studio/rig-params.js) |
 | 导出与分享 | [export.js](studio/export.js) · [formats.js](studio/formats.js) · [share.js](studio/share.js) · [share-panel.js](studio/share-panel.js) |
-| 站点内容与本地化 | [site.js](studio/site.js) · [备用内容](Resources/Data/SiteFallback.json) · [六种语言](Resources/Data/Languages) |
+| 站点内容与本地化 | [站点缓存](studio/site.js) · [公告](studio/announcements.js) · [请求](studio/requests.js) · [备用内容](Resources/Data/SiteFallback.json) · [六种语言](Resources/Data/Languages) |
 
 </details>
 

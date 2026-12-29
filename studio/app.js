@@ -1,6 +1,7 @@
 import { rigAssets } from './rig-assets.js'
 import { needsItemAtlas } from './rig-options.js'
-import { $, $$, storage } from './dom.js'
+import { $, $$ } from './dom.js'
+import { announcements } from './announcements.js'
 import { languageController } from './locale.js'
 import { spotlight } from './spotlight.js'
 import { modelCards } from './model-cards.js'
@@ -9,25 +10,13 @@ import { gestures } from './gestures.js'
 import { setupTheme } from './theme.js'
 import { menu, syncMenu, closeMenu } from './menus.js'
 import { connectSite } from './site.js'
-import { bindActivity, sourceTag } from './activity.js'
+import { bindActivity, editorLink, sourceTag } from './activity.js'
 import { saveSnapshot } from './downloads.js'
 import { defaults, models, sizes } from './quick.js'
 import { editor } from './editor.js'
-let sharePanel,
-  banner,
-  readSkin,
-  render,
-  paint,
-  loadImage,
-  lookup,
-  localFile,
-  duration,
-  prepareShare,
-  starting
 
+let prepareShare, starting
 const offline = window.MCCAG_OFFLINE
-const linkedModel = () => /^#model=(minimal|vintage|side|sprite|chibi|rig)$/.exec(location.hash)?.[1]
-const linkedSource = () => /^#source=(mojang|upload|website)$/.exec(location.hash)?.[1]
 let controlsReady = false
 const site = connectSite(offline)
 const paths = {
@@ -60,7 +49,7 @@ const state = {
   skin: null,
   loadItems: ensureItems,
   source: 'mojang',
-  model: linkedModel() || 'minimal',
+  model: editorLink(location.hash).model || 'minimal',
   tab: 'style',
   part: 'model',
   all: Object.fromEntries(models.map((k) => [k, defaults(k)])),
@@ -75,11 +64,9 @@ const isMotion = () => state.model === 'chibi' && current().animate
 const isAnimation = () => isMotion() && state.format !== 'PNG'
 let words = {},
   sample,
-  requestId = 0,
-  announcement
+  requestId = 0
 const t = (key) => words[key]
 const { notify, finishProgress, clearTransient } = notices(t, site)
-let lastShownStamp
 function applyLanguage(data, lang) {
   words = data
   $('#language').value = lang
@@ -179,7 +166,7 @@ function draw(quick = false) {
           : state.model === 'sprite'
             ? 800
             : 1000
-  const c = render(state.skin, state.model, current(), length, {
+  const c = state.engine.render(state.skin, state.model, current(), length, {
     phase: state.phase,
     quick,
     interactive: true,
@@ -187,14 +174,14 @@ function draw(quick = false) {
   })
   const target = output('.preview')
   if (target.width !== length) target.width = target.height = length
-  paint(target, c)
+  state.engine.paint(target, c)
   if (document.body.classList.contains('static-mode')) {
     document.body.classList.remove('static-mode')
     document.dispatchEvent(new Event('mccag:ready'))
   }
   if (!queryBusy && target.closest('.stage')?.classList.contains('loading')) busy(false)
-  if (zoomed) paint($('#large canvas'), c)
-  if (!$('#mini').hidden) paint($('#mini canvas'), c)
+  if (zoomed) state.engine.paint($('#large canvas'), c)
+  if (!$('#mini').hidden) state.engine.paint($('#mini canvas'), c)
 }
 function refresh(quick = false) {
   if (!state.skin) return
@@ -236,6 +223,19 @@ function shareSnapshot(options = current()) {
     phase: state.phase,
   }
 }
+// Shared codes and seasonal outfits use the same controls. Only a share replaces skin and size.
+function setPreset(model, options, format) {
+  state.all[model] = { ...options, waitText: t('wait') }
+  state.tab = 'style'
+  state.part = 'model'
+  state.armorPart = 'armorSet'
+  state.itemPage = null
+  state.poseDraft = ''
+  if (model === 'chibi') {
+    state.format = options.animate ? format : 'GIF'
+    state.paused = format === 'PNG' || matchMedia('(prefers-reduced-motion: reduce)').matches
+  }
+}
 async function applyShare({ model, options, format, size, identity, phase, code }) {
   if (model === 'rig' && !(await assets.prepare(options))) return
   site.track('l', model, code)
@@ -248,16 +248,8 @@ async function applyShare({ model, options, format, size, identity, phase, code 
     $('#host').value = identity.host
   } else $('#player').value = identity?.name || ''
   state.model = model
-  state.all[model] = { ...options, waitText: t('wait') }
-  state.tab = 'style'
-  state.part = 'model'
-  state.itemPage = null
-  state.poseDraft = ''
+  setPreset(model, options, format)
   state.phase = phase
-  if (model === 'chibi') {
-    state.format = options.animate ? format : 'GIF'
-    state.paused = format === 'PNG' || matchMedia('(prefers-reduced-motion: reduce)').matches
-  }
   state[format === 'PNG' ? 'pngSize' : 'gifSize'] = size
   if (!identity || same) {
     ++requestId
@@ -268,7 +260,7 @@ async function applyShare({ model, options, format, size, identity, phase, code 
     return
   }
   useSkin(sample)
-  return acquire(() => lookup(identity.method, identity.name, identity.host, true), identity, true)
+  return acquire(() => state.engine.lookup(identity.method, identity.name, identity.host), identity, true)
 }
 function updateModel(model, message = '', phase = 0) {
   if (state.model === model && !message) return
@@ -337,22 +329,13 @@ const featured = spotlight({
   clicked: (key) => site.track('K', '', key),
   activate({model, options, format, phase, code}) {
     // Use the entire published look, never the author's identity or export resolution.
-    state.all[model] = { ...options, waitText: t('wait') }
-    state.tab = 'style'
-    state.part = 'model'
-    state.armorPart = 'armorSet'
-    state.itemPage = null
-    state.poseDraft = ''
-    if (model === 'chibi') {
-      state.format = options.animate ? format : 'GIF'
-      state.paused = format === 'PNG' || matchMedia('(prefers-reduced-motion: reduce)').matches
-    }
+    setPreset(model, options, format)
     site.track('P', model, code)
     updateModel(model, t('seasonApplied') || t('loaded'), phase)
   },
 })
 function refreshCards() {
-  cards.refresh(state.skin, sample, narrow.matches, banner, state.model)
+  cards.refresh(state.skin, sample, narrow.matches, state.engine?.banner, state.model)
 }
 
 function setupButtons() {
@@ -423,24 +406,6 @@ function setupButtons() {
     const r = d.getBoundingClientRect()
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close()
   }
-  const dialog = $('#alert-dialog')
-  $('#announce').onclick = showAnnouncement
-  dialog.oncancel = (e) => e.preventDefault()
-  dialog.querySelector('form').onsubmit = () => {
-    const optOut = $('#dont-show-again')
-    if (optOut.checked) storage('announcement', announcement.stamp)
-    else if (storage('announcement') === announcement.stamp) storage('announcement', null)
-    optOut.checked = false
-    $('#announce').classList.remove('unread')
-  }
-}
-function showAnnouncement() {
-  if (!announcement || $('#alert-dialog').open) return
-  closeMenu()
-  $('#announcement-title').textContent = announcement.title
-  $('#message').textContent = announcement.content.replace(/<\/?br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '')
-  $('#dont-show-again').checked = storage('announcement') === announcement.stamp
-  $('#alert-dialog').showModal()
 }
 let queryBusy = false
 function busy(value) {
@@ -498,22 +463,10 @@ async function enableEngine() {
     starting = (async () => {
       busy(true)
       const engine = await import('./engine.js')
-      ;({
-        sharePanel,
-        banner,
-        readSkin,
-        render,
-        paint,
-        loadImage,
-        lookup,
-        localFile,
-        duration,
-      } = engine)
-      const im = await loadImage(offline?.skin || 'Resources/Default.png')
-      state.engine = engine
-      sample = readSkin(im)
-      prepareShare = sharePanel(
-        (key) => t(key),
+      const image = await engine.loadImage(offline?.skin || 'Resources/Default.png')
+      const skin = engine.readSkin(image)
+      prepareShare = engine.sharePanel(
+        t,
         applyShare,
         (model, codes, kind) =>
           kind === 'share' ? site.track('s', model, codes[0]) : site.save(model, codes, kind),
@@ -522,6 +475,8 @@ async function enableEngine() {
           site.fault('share')
         },
       )
+      state.engine = engine
+      sample = skin
       document.addEventListener('visibilitychange', syncMotion)
       return true
     })()
@@ -544,7 +499,7 @@ async function startEditor() {
   return true
 }
 function setupInputs() {
-  bindActivity(site, state)
+  if (!offline) bindActivity(site, state)
   for (const page of pages) {
     page.querySelector('form').onsubmit = async (e) => {
       e.preventDefault()
@@ -553,7 +508,7 @@ function setupInputs() {
         site.track('g', state.model, sourceTag(method))
         if (!uploaded) return $('#skinFile').click()
         if (!(await enableEngine())) return
-        return acquire(() => localFile(uploaded, 'skin'))
+        return acquire(() => state.engine.localFile(uploaded, 'skin'))
       }
       const name = page.querySelector('.text-input').value.trim()
       site.track('g', state.model, sourceTag(name ? method : 'sample'))
@@ -568,16 +523,8 @@ function setupInputs() {
         return
       }
       if (!(await enableEngine())) return
-      const host =
-        method === 'website'
-          ? $('#host')
-              .value.trim()
-              .replace(/^https?:\/\//i, '')
-              .replace(/\/+$/, '')
-              .replace(/:443$/, '')
-              .toLowerCase()
-          : ''
-      acquire(() => lookup(method, name, host), { method, name, host })
+      const host = method === 'website' ? state.engine.normalizeHost($('#host').value) : ''
+      acquire(() => state.engine.lookup(method, name, host), { method, name, host })
     }
   }
   let uploaded
@@ -648,7 +595,7 @@ function miniPreview() {
     })
   const show = () => {
     node.hidden = !mobile.matches
-    if (mobile.matches && state.skin) paint(node.querySelector('canvas'), output('.preview'))
+    if (mobile.matches && state.skin) state.engine.paint(node.querySelector('canvas'), output('.preview'))
   }
   mobile.addEventListener('change', show)
   show()
@@ -685,10 +632,13 @@ function syncMotion() {
   motionTimer = setInterval(() => {
     if (document.hidden || state.paused || !isMotion() || !motionVisible()) return syncMotion()
     const time = performance.now(),
-      o = current()
-    state.phase = (state.phase + (Math.min(180, time - last) * o.speed) / duration(o.motion, o.pixelated)) % 1
+      o = current(),
+      { duration, snapPhase } = state.engine,
+      previous = state.phase
+    state.phase = (previous + (Math.min(180, time - last) * o.speed) / duration(o.motion, o.pixelated)) % 1
     last = time
-    refresh()
+    // Classic GIF poses can hold the same frame across several timer ticks.
+    if (o.pixelated !== false || snapPhase(o, previous) !== snapPhase(o, state.phase)) refresh()
   }, 50)
 }
 async function init() {
@@ -703,12 +653,15 @@ async function init() {
   refreshCards()
   await initial()
   setupButtons()
+  const updateAnnouncement = announcements()
   setupInputs()
-  if (linkedSource()) source(linkedSource())
-  window.addEventListener('hashchange', () => {
-    if (linkedModel()) updateModel(linkedModel())
-    if (linkedSource()) source(linkedSource())
-  })
+  function followLink() {
+    const link = editorLink(location.hash)
+    if (link.model) updateModel(link.model)
+    if (link.source) source(link.source)
+  }
+  followLink()
+  window.addEventListener('hashchange', followLink)
   miniPreview()
   controlsReady = true
   if (!sample) rebuild()
@@ -723,31 +676,7 @@ async function init() {
   site.listen(({ data, version, country, now }) => {
     featured.update(data.siteinfo, now)
     if (!resolve(data.languages, country)) return
-    const next = data.announcement
-    if (!next && !document.documentElement.lang.startsWith('zh')) $('#alert-dialog').close()
-    if (!next?.title || !next.content || next.enabled === false) {
-      $('#announce').hidden = true
-      announcement = null
-      if ($('#alert-dialog').open) $('#alert-dialog').close()
-      return
-    }
-    $('#announce').hidden = false
-    if (announcement?.stamp === version) return
-    announcement = { ...next, stamp: version }
-    const hidden = storage('announcement')
-    if (hidden === next.date) storage('announcement', version)
-    const unread = hidden !== next.date && hidden !== version
-    $('#announce').classList.toggle('unread', unread)
-    if ($('#alert-dialog').open) {
-      $('#announcement-title').textContent = announcement.title
-      $('#message').textContent = announcement.content
-        .replace(/<\/?br\s*\/?>/gi, '\n')
-        .replace(/<[^>]*>/g, '')
-      $('#dont-show-again').checked = !unread
-    } else if (unread && lastShownStamp !== version && !$('dialog[open]')) {
-      lastShownStamp = version
-      showAnnouncement()
-    }
+    updateAnnouncement(data.announcement, version)
   })
 }
 init().catch((e) => {

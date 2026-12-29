@@ -1,23 +1,14 @@
 import { adDisplay } from './ads.js'
-export { activeAd } from './ads.js'
 import { localContent, refreshFooter, safeLink } from './content.js'
 import { serviceRoot } from './environment.js'
 import { entryPoint } from './activity.js'
-import { readJSON, retryable } from './requests.js'
+import { models } from './quick.js'
+import { post, readJSON, retryable } from './requests.js'
 
 const byId = (id) => document.getElementById(id)
 const cacheKey = 'mccag:site:v44:' + serviceRoot
-const sections = [
-  'siteinfo',
-  'friends',
-  'languages',
-  'announcement',
-  'about',
-  'updates',
-  'privacy',
-  'terms',
-  'advertising',
-]
+const bundledSections = ['about', 'updates', 'privacy', 'terms', 'siteinfo', 'friends']
+const sections = [...bundledSections, 'languages', 'announcement', 'advertising']
 const randomId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')
 
@@ -161,43 +152,44 @@ function usable(key, value) {
       (!value.recommendations || rows(value.recommendations))
     case 'friends': return rows(value.items) && value.items.every((f) => !f.nameEn || typeof f.nameEn === 'string')
     case 'advertising': return !!value.default && rows(value.schedule || [])
-    case 'languages': return !!(value.zh || value.en)
+    case 'languages': return !!value.zh && !!value.en && Object.values(value).every(
+      (row) => typeof row?.label === 'string' && typeof row.version === 'string' && row.version.length > 0,
+    )
     case 'announcement': return true
     default: return rows(value.sections)
   }
 }
 
-function readCache() {
-  try {
-    const value = JSON.parse(localStorage.getItem(cacheKey))
-    if (value?.data && value.versions) {
-      const data = {}, versions = {}
-      for (const key of sections) {
-        if (!usable(key, value.data[key]) || typeof value.versions[key] !== 'string') continue
-        data[key] = value.data[key]
-        versions[key] = value.versions[key]
-      }
-      return { data, versions }
+// A version is valid only alongside usable content. Packaged defaults never go into "known".
+export function siteCache(saved) {
+  const data = {}, versions = {}
+  function merge(changes, stamps) {
+    let dirty = false
+    for (const key of sections) {
+      const stamp = stamps?.[key]
+      if (!stamp || typeof stamp !== 'string' || !usable(key, changes?.[key])) continue
+      data[key] = changes[key]
+      versions[key] = stamp
+      dirty = true
     }
-  } catch {}
-  return { data: {}, versions: {} }
-}
-
-async function post(action, payload, keepalive = true) {
-  // A simple text/plain POST works with both fetch and sendBeacon without a CORS preflight.
-  return readJSON(serviceRoot + '?api=' + action, {
-    method: 'POST',
-    credentials: 'omit',
-    body: JSON.stringify(payload),
-    cache: 'no-store',
-    keepalive,
-  })
+    return dirty
+  }
+  merge(saved?.data, saved?.versions)
+  return {
+    data, versions, merge,
+    complete: () => bundledSections.every((key) => data[key]),
+    content: (defaults) => (defaults ? { ...defaults, ...data } : data),
+  }
 }
 
 export function connectSite(offline) {
   const info = information(),
     ads = adDisplay(offline)
-  const cache = readCache()
+  let saved, base
+  if (!offline) {
+    try { saved = JSON.parse(localStorage.getItem(cacheKey)) } catch {}
+  }
+  const cache = siteCache(saved)
   let locale, latestInput, country
   let page,
     latest,
@@ -218,13 +210,7 @@ export function connectSite(offline) {
   function update(result) {
     const moved = result.country && country !== result.country
     if (result.country) country = result.country
-    let dirty = false
-    for (const key of sections) {
-      if (!usable(key, result.changed?.[key]) || !result.versions?.[key]) continue
-      cache.data[key] = result.changed[key]
-      cache.versions[key] = result.versions[key]
-      dirty = true
-    }
+    const dirty = cache.merge(result.changed, result.versions)
     if (dirty)
       try {
         localStorage.setItem(cacheKey, JSON.stringify(cache))
@@ -233,7 +219,7 @@ export function connectSite(offline) {
       serverTotal = Math.max(result.total, serverTotal)
       count.textContent = String(serverTotal)
     }
-    if (dirty || moved || !latest) return render(cache.data, result.now)
+    if (dirty || moved || !latest) return render(cache.content(base), result.now)
     ads(cache.data.advertising, result.now)
     // The first sync may only return a clock when the cached content is current.
     if (Number.isFinite(result.now) && !Number.isFinite(latest.now)) {
@@ -243,13 +229,9 @@ export function connectSite(offline) {
     return latest
   }
   async function fallback() {
-    let base = offline?.content
-    if (!base && !cache.data.about) {
-      try {
-        base = await readJSON('Resources/Data/SiteFallback.json', { cache: 'no-cache' })
-      } catch {}
-    }
-    return latest || render({ ...base, ...cache.data })
+    if (base || cache.complete()) return
+    base = await readJSON('Resources/Data/SiteFallback.json', { cache: 'no-cache' })
+    if (!cache.complete()) render(cache.content(base))
   }
   function message() {
     return {
@@ -264,6 +246,7 @@ export function connectSite(offline) {
       opened: restored ? Date.now() : Math.round(performance.timeOrigin),
       origin: restored ? performance.now() : 0,
       activity: [],
+      retry: 0,
       bytes: 0,
       active: true,
     }
@@ -289,21 +272,18 @@ export function connectSite(offline) {
       })
     // Rendering the editor never depends on the counter. A late response can still refresh its contents.
     pending.catch(() => { if (page.id === request.id) fault('sync') })
-    if (latest) return
+    if (base || cache.complete()) return
     const slow = new Promise((resolve) => setTimeout(resolve, 3500, null))
-    Promise.race([pending, slow])
-      .then(
-        (value) => value || fallback(),
-        () => fallback(),
-      )
-      .catch(() => {})
+    Promise.race([pending, slow]).then(fallback, fallback).catch(() => {
+      if (!latest) render(cache.data)
+    })
   }
   // One compact, typed action list per heartbeat. No form text, file names or pointer trails.
   function track(action, model = '', value = '') {
     if (!page?.active) return
     const slot = !'mslcgethqrzkvynFDPGU'.includes(action)
       ? 0
-      : ['minimal', 'vintage', 'side', 'sprite', 'chibi', 'rig'].indexOf(model) + 1
+      : models.indexOf(model) + 1
     const time = message().elapsed
     const item = time.toString(36) + '.' + action + slot + (value ? '.' + value : '')
     if (page.activity.length && (page.activity.length >= 36 || page.bytes + item.length > 6000)) checkpoint()
@@ -317,6 +297,9 @@ export function connectSite(offline) {
     if (page.entry) payload.entry = page.entry
     if (page.activity.length) {
       payload.activity = page.activity.splice(0)
+      // Only the requeued prefix may already have been stored on a lost response.
+      if (page.retry) payload.retry = page.retry
+      page.retry = 0
       page.bytes = 0
     }
     page.lastSent = payload.elapsed
@@ -343,6 +326,7 @@ export function connectSite(offline) {
           page.bytes + JSON.stringify(payload.activity).length < 5800
         ) {
           page.activity.unshift(...payload.activity)
+          page.retry += payload.activity.length
           page.bytes += JSON.stringify(payload.activity).length
         }
       })
@@ -361,6 +345,24 @@ export function connectSite(offline) {
     faults.add(kind)
     track('X', '', kind)
   }
+  const client = {
+    listen(fn) {
+      listener = fn
+      if (latest) listener(latest)
+    },
+    save,
+    track,
+    fault,
+    catalog: () => latestInput?.languages || cache.data.languages,
+    translate(words) {
+      locale = words
+      if (latestInput) render(latestInput)
+    },
+  }
+  if (offline) {
+    render(offline.content)
+    return client
+  }
   window.addEventListener(
     'error',
     (e) => {
@@ -373,9 +375,8 @@ export function connectSite(offline) {
   window.addEventListener('unhandledrejection', () => fault('script'))
   window.addEventListener('mccag:adError', () => fault('ad'))
   window.addEventListener('offline', () => fault('offline'))
-  if (offline) render(offline.content)
-  else if (Object.keys(cache.data).length) render(cache.data)
-  if (!offline) begin()
+  if (Object.keys(cache.data).length) render(cache.data)
+  begin()
   setInterval(() => {
     if (
       !document.hidden &&
@@ -394,20 +395,7 @@ export function connectSite(offline) {
     if (page) page.active = false
   })
   window.addEventListener('pageshow', (e) => {
-    if (!offline && e.persisted) begin(true)
+    if (e.persisted) begin(true)
   })
-  return {
-    listen(fn) {
-      listener = fn
-      if (latest) listener(latest)
-    },
-    save,
-    track,
-    fault,
-    catalog: () => latestInput?.languages || cache.data.languages,
-    translate(words) {
-      locale = words
-      if (latestInput) render(latestInput)
-    },
-  }
+  return client
 }

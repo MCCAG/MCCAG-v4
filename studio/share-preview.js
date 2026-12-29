@@ -39,7 +39,7 @@ async function show(event) {
       label = '示例皮肤 · 分享码不含本地图片'
     if (identity && !preset) {
       try {
-        skin = await lookup(identity.method, identity.name, identity.host, true)
+        skin = await lookup(identity.method, identity.name, identity.host)
         label = (identity.method === 'website' ? identity.host : 'Minecraft') + ' · ' + identity.name
       } catch (error) {
         const reason = {

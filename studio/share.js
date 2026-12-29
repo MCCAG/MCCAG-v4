@@ -236,7 +236,7 @@ export function shortToken(text) {
   const message = String(text).trim()
   if (/MC1[0-9a-zA-Z]{4,860}/.test(message)) return ''
   const match = message.match(
-    /(?:^|[:：])[\t ]*([2-9A-HJ-NP-Z]{4}[- ]?[2-9A-HJ-NP-Z]{4})[\t ]*(?=$|[\r\n。.!，,]|2\. )/im,
+    /(?:^|[:：])[\t ]*([2-9A-HJ-NP-Z]{4}[- ]?[2-9A-HJ-NP-Z]{4})[\t ]*(?=$|[\r\n。.!，,]|2\.)/im,
   )
   return match ? match[1].replace(/[- ]/, '').toUpperCase() : ''
 }

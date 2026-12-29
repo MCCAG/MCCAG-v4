@@ -1,5 +1,5 @@
 import { equipment, expressions } from './rig-options.js'
-import { moves, patterns, sizes, spritePoses, stills } from './quick.js'
+import { models, moves, patterns, sizes, spritePoses, stills } from './quick.js'
 
 // Keep the wire format small. Values come from fixed controls, never from form text.
 const sources = { mojang: 'm', website: 'w', upload: 'u', sample: 'e' }
@@ -11,12 +11,20 @@ const clicks = {
 }
 const tabs = { mojang: 'j', website: 'w', upload: 'u', style: 't', bg: 'h' }
 const info = { updates: 'W', terms: 'R', privacy: 'Y', about: 'N' }
-const shortcuts = ['mojang', 'website', 'upload', 'minimal', 'vintage', 'side', 'sprite', 'chibi', 'rig']
+
+// Navigation and the activity log accept exactly the same deep links.
+export function editorLink(hash) {
+  const [, kind, name] = /^#(model|source)=(\w+)$/.exec(hash) || []
+  if (kind === 'model' && models.includes(name)) return { model: name }
+  if (kind === 'source' && ['mojang', 'website', 'upload'].includes(name)) return { source: name }
+  return {}
+}
 
 function controlKey(button) {
   if (button.classList.contains('caption-text')) return 'caption'
   if (button.type === 'color') return 'color'
   const k = button.dataset.key || ''
+  if (k === 'imageAngle') return 'angle'
   if (/^(?:head|body|la|ra|ll|rl)Scale$/.test(k)) return 'partScale'
   if (/^[lr]aItem[XYZ]$/.test(k)) return 'itemAngle'
   if (/^[lr]aItemScale$/.test(k)) return 'itemScale'
@@ -30,7 +38,7 @@ function controlKey(button) {
 // Never copy the full URL, path, arbitrary fragment, query string, or a literal IP.
 export function entryPoint(location, referrer, navigation) {
   const page = /^\/(zh|en|ja|ko|fr|de)(?:\/|$)/.exec(location.pathname)?.[1] || 'auto'
-  const target = /^#(?:model|source)=(\w+)$/.exec(location.hash)?.[1]
+  const link = editorLink(location.hash)
   let via = 'unknown'
   if (navigation === 'reload') via = 'reload'
   else if (navigation === 'back_forward') via = 'history'
@@ -46,11 +54,12 @@ export function entryPoint(location, referrer, navigation) {
       }
     } catch {}
   }
-  return { via, page, target: shortcuts.includes(target) ? target : '' }
+  return { via, page, target: link.model || link.source || '' }
 }
 
 function choice(button, state) {
-  const { choice, expression, slot, gear, bank, faces, activity } = button.dataset
+  const { choice, expression, slot, gear, bank, faces } = button.dataset
+  const activity = button.closest('[data-activity]')?.dataset.activity
   if (activity) return activity
   if (bank != null) return 'bank' + bank
   if (faces != null) return 'faces' + faces
@@ -103,6 +112,8 @@ export function bindActivity(site, state) {
     if (b.matches('.play')) return track('n', state.paused ? 'play' : 'pause')
     if (b.matches('[i18n="donate"]')) return track('d')
     if (b.closest('#controls')) {
+      // The underlying select reports a single change once the user picks a joint.
+      if (b.matches('.picker-trigger')) return
       const arg = choice(b, state)
       return track(d.choice != null ? 'P' : state.tab === 'bg' ? 'v' : 'k', arg)
     }

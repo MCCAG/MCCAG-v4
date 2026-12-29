@@ -1,3 +1,5 @@
+import { serviceRoot } from './environment.js'
+
 // Bound both connection time and JSON decoding on slow or interrupted connections.
 export async function readJSON(url, options = {}, timeout = 9000) {
   const controller = new AbortController()
@@ -16,3 +18,14 @@ export async function readJSON(url, options = {}, timeout = 9000) {
 }
 
 export const retryable = (error) => !error.status || error.status === 408 || error.status >= 500
+
+// A simple text/plain POST works with both fetch and sendBeacon without a CORS preflight.
+export function post(action, payload, { keepalive = true, timeout } = {}) {
+  return readJSON(serviceRoot + '?api=' + action, {
+    method: 'POST',
+    credentials: 'omit',
+    body: JSON.stringify(payload),
+    cache: 'no-store',
+    keepalive,
+  }, timeout)
+}

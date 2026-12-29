@@ -403,7 +403,7 @@ function animation(id, phase, animated) {
   return p
 }
 
-export function chibi(parts, o, phase = 0, thumb = false) {
+export function chibi(parts, o, phase = 0) {
   if (o.pixelated === false) return classic(parts, o, phase, effects, stamp, symbol)
   const id = o.animate ? o.motion : o.still,
     p = animation(id, phase, o.animate)

@@ -1,5 +1,5 @@
 import { readSkin, canvas } from './skin.js'
-import { textureId } from './skin-profile.js'
+import { textureId, validPlayer, minecraftTexture } from './skin-profile.js'
 import { serviceRoot } from './environment.js'
 const proxy = serviceRoot + '?url='
 export function loadImage(src) {
@@ -84,8 +84,7 @@ async function fetchResource(url, image) {
     const cause = res.headers.get('X-MCCAG-Error')
     if (cause) throw Error(reasons[cause] || upstream)
     if ([204, 404, 410].includes(res.status)) throw Error('lookupFailed')
-    if (!res.ok)
-      throw Error(reasons[res.headers.get('X-MCCAG-Error')] || (res.status === 429 ? 'rateError' : upstream))
+    if (!res.ok) throw Error(res.status === 429 ? 'rateError' : upstream)
     if (image && !res.headers.get('content-type')?.includes('application/json')) return await res.blob()
     const raw = await res.text()
     if (!raw.trim()) throw Error('lookupFailed')
@@ -115,20 +114,19 @@ async function texture(url) {
     throw Error('lookupInvalid')
   }
 }
-export function skinHost(site) {
-  let host = (site || '')
+export function normalizeHost(site) {
+  return (site || '')
     .trim()
     .toLowerCase()
     .replace(/^https?:\/\//, '')
     .replace(/\/+$/, '')
     .replace(/:443$/, '')
-  if (host.length > 253 || !/^([a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.)+[a-z]{2,63}$/.test(host))
-    throw Error('invalidHost')
-  return host
 }
-export async function lookup(method, name, site, shared = false) {
+export async function lookup(method, name, site) {
   if (method === 'website') {
-    const host = skinHost(site)
+    const host = normalizeHost(site)
+    if (host.length > 253 || !/^([a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.)+[a-z]{2,63}$/.test(host))
+      throw Error('invalidHost')
     if (!/^[-\w.]{1,48}$/.test(name)) throw Error('missing')
     const root = 'https://' + host
     const profile = await resource(root + '/csl/' + encodeURIComponent(name) + '.json')
@@ -136,27 +134,14 @@ export async function lookup(method, name, site, shared = false) {
     if (!entry) throw Error('lookupFailed')
     return texture(root + '/textures/' + entry)
   }
-  if (
-    !/^\w{1,16}$/.test(name) &&
-    !(/^[\da-f-]{32,36}$/i.test(name) && /^[\da-f]{32}$/i.test(name.replaceAll('-', '')))
-  )
-    throw Error('missing')
-  let uuid = name.replaceAll('-', '')
-  if (uuid.length !== 32) {
-    const result = await resource('https://api.mojang.com/users/profiles/minecraft/' + name)
-    if (!/^[a-f\d]{32}$/i.test(result?.id)) throw Error('lookupFailed')
-    uuid = result.id
-  }
-  const profile = await resource('https://sessionserver.mojang.com/session/minecraft/profile/' + uuid)
-  const prop = profile?.properties?.find?.((p) => p.name === 'textures')?.value
-  if (!prop || profile.id?.toLowerCase() !== uuid.toLowerCase()) throw Error('lookupFailed')
+  if (!validPlayer(name)) throw Error('missing')
   let url
   try {
-    url = JSON.parse(atob(prop))?.textures?.SKIN?.url
-  } catch {
-    throw Error('minecraftError')
+    url = await minecraftTexture(name, (url) => resource(url))
+  } catch (error) {
+    if (error instanceof SyntaxError || error.name === 'InvalidCharacterError') throw Error('minecraftError')
+    throw error
   }
-  if (!/^https?:\/\/textures\.minecraft\.net\/texture\/[a-f\d]{32,64}$/i.test(url))
-    throw Error('lookupFailed')
-  return texture(url.replace(/^http:/i, 'https:'))
+  if (!url) throw Error('lookupFailed')
+  return texture(url)
 }

@@ -19,24 +19,6 @@ function scaled(image, w, h = w) {
 function workingSkin(image) {
   return scaled(image, 128, image.width === 2 * image.height ? 64 : 128)
 }
-export function palette(image) {
-  if (!image) return []
-  const copy = scaled(image, image.width, image.height)
-  const data = copy.getContext('2d').getImageData(0, 0, copy.width, copy.height).data
-  const sum = [0, 0, 0]
-  let count = 0
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] <= 128) continue
-    count++
-    for (let channel = 0; channel < 3; channel++) sum[channel] += data[i + channel]
-  }
-  if (!count) return []
-  const avg = sum.map((channel) => Math.floor(channel / count))
-  return Array.from(
-    { length: 10 },
-    (_, n) => 'rgb(' + avg.map((value) => Math.max(0, value - (n - 2) * 30)).join(', ') + ')',
-  )
-}
 
 const skinRects = Object.freeze({
   old: {

@@ -1,26 +1,7 @@
-import { serviceRoot } from './environment.js'
+import { post } from './requests.js'
 import { readCode, shortToken } from './share.js'
 
 const token = /^[2-9A-HJ-NP-Z]{8}$/
-async function request(action, data) {
-  if (globalThis.MCCAG_OFFLINE) throw Error('offline')
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 4500)
-  try {
-    const response = await fetch(serviceRoot + '?api=' + action, {
-      method: 'POST',
-      credentials: 'omit',
-      cache: 'no-store',
-      keepalive: action === 'shorten',
-      body: JSON.stringify(data),
-      signal: controller.signal,
-    })
-    if (!response.ok) throw Error(response.status === 404 ? 'missing' : 'service')
-    return await response.json()
-  } finally {
-    clearTimeout(timer)
-  }
-}
 // A short token is immutable. Keep only a small tab-local cache, never clipboard contents.
 const issued = new Map(),
   resolved = new Map(),
@@ -37,7 +18,7 @@ function remember(payload, code) {
 }
 async function send(payloads) {
   try {
-    const { codes } = await request('shorten', { codes: payloads })
+    const { codes } = await post('shorten', { codes: payloads }, { timeout: 4500 })
     if (
       Array.isArray(codes) &&
       codes.length === payloads.length &&
@@ -69,15 +50,17 @@ export async function resolveShare(text) {
   let payload = resolved.get(code)
   try {
     if (!payload) {
+      if (globalThis.MCCAG_OFFLINE) throw Error('offline')
       if (!resolving.has(code))
         resolving.set(
           code,
-          request('resolve', { token: code }).finally(() => resolving.delete(code)),
+          post('resolve', { token: code }, { keepalive: false, timeout: 4500 })
+            .finally(() => resolving.delete(code)),
         )
       payload = (await resolving.get(code)).code
     }
   } catch (e) {
-    throw Error(e.message === 'missing' ? 'codeMissing' : 'resolveError')
+    throw Error(e.status === 404 ? 'codeMissing' : 'resolveError')
   }
   const decoded = readCode(payload)
   remember(payload, code)
