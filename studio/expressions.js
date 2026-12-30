@@ -1,7 +1,7 @@
 // Composed on a private copy of the head's front UV, before projection and lighting.
 import { canvas, pixelContext } from './skin.js'
 import { expressions, faceFields } from './rig-options.js'
-import { drawExpression } from './expression-art.js'
+import { drawExpression, darkPupils } from './expression-art.js'
 
 const stamps = new WeakMap()
 const frontCache = new WeakMap()
@@ -11,17 +11,7 @@ const hex = (rgb) => '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join(
 const rgb = (hex) => hex.slice(1).match(/../g).map((v) => parseInt(v, 16))
 const brightness = (c) => c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114
 const distance = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]))
-const accents = {
-  h: '#fffefa',
-  p: '#ff9799',
-  r: '#e84e69',
-  d: '#b62c50',
-  b: '#62b7f1',
-  g: '#e89631',
-  y: '#ffe479',
-  k: '#252237',
-  j: '#6681ac',
-}
+const accents = { h: '#fffdf5', p: '#ffacaa', r: '#d64a61', b: '#64bffc', g: '#dc862c', y: '#fff197' }
 
 // Weight the bridge above the nose and mouth. Ignore transparent mask cutouts.
 function bridgeTone(rgba, n) {
@@ -101,12 +91,25 @@ function profile(base) {
       }
     }
     const ink = mix(iris, [26, 21, 34], 0.64)
+    // Look for a light eye corner and a separate dark brow above the iris.
+    // A hair strand connected to the row above is not a detached eyebrow.
+    const white = sample(edge, line)
+    const hasWhite = score > 0 && brightness(white) >= 158 &&
+      brightness(white) - brightness(iris) > 34 && distance(white, tone) > 12
+    let brow = ink
+    for (let y = line - 1; y >= Math.max(2, line - 2); y--) {
+      const c = sample(x, y)
+      if (brightness(c) + 28 < brightness(tone) && distance(c, sample(edge, y)) < 36 &&
+          distance(c, sample(x, y - 1)) > 24 && distance(c, sample(x < 4 ? 0 : 7, y)) > 24) {
+        brow = c
+        break
+      }
+    }
     return {
       ...accents,
-      l: hex(ink),
-      w: '#fffdf5',
+      l: hex(brow),
+      w: hasWhite ? hex(white) : accents.h,
       x: hex(ink),
-      m: hex(mix(tone, brightness(tone) < 92 ? [255, 156, 135] : [86, 19, 31], 0.66)),
       i: hex(iris),
       t: hex(mix(iris, [255, 227, 186], 0.33)),
       a: hex(mix(tone, [246, 89, 106], 0.59)),
@@ -125,15 +128,12 @@ function profile(base) {
   profiles.set(base, result)
   return result
 }
-function sclera(palette, expression) {
-  return expression === 'classic' || expression === 'glance' ? palette.w : '#edf4ff'
-}
 export function naturalColors(front, expression) {
   const [palette] = profile(paletteSource(front)).palettes
   return {
     browColor: palette.l,
-    scleraColor: sclera(palette, expression),
-    pupilColor: expression === 'classic' ? palette.x : palette.i,
+    scleraColor: palette.w,
+    pupilColor: darkPupils(expression) ? palette.x : palette.i,
   }
 }
 function stamp(id, base, o) {
@@ -144,13 +144,14 @@ function stamp(id, base, o) {
   }
   const key = [o.browColor, o.scleraColor, o.pupilColor].join('/')
   if (bank.get(id)?.key === key) return bank.get(id).tile
-  const tile = canvas(24, 14),
+  const tile = canvas(12, 7),
     g = pixelContext(tile)
   const palettes = profile(base).palettes.map((palette) => ({
     ...palette,
     l: o.browColor || palette.l,
-    w: o.scleraColor || sclera(palette, id),
-    i: o.pupilColor || (id === 'classic' ? palette.x : palette.i),
+    w: o.scleraColor || palette.w,
+    c: o.pupilColor || palette.x,
+    i: o.pupilColor || palette.i,
     t: o.pupilColor ? hex(mix(rgb(o.pupilColor), [255, 227, 186], 0.33)) : palette.t,
   }))
   drawExpression(g, id, palettes, o.browColor)

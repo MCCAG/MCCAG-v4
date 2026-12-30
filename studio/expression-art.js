@@ -1,119 +1,94 @@
-// A face occupies 6 × 3½ skin pixels. The eyes keep their two-pixel width.
-// A quarter-pixel grid leaves room for a brow, a lid and a short mouth.
-// l = brow/lid, w = sclera, i/t = iris, x = dark ink, m = lip, a = cheek.
-const white = 'wwwwiiii', light = 'wwwwtttt', line = 'llllllll'
-const brows = {
-  level: ['.llllll.'],
-  arch: ['.llllll.', 'll....ll'],
-  low: ['llll....', '...llll.'],
-  worry: ['.....lll', '..llll..', 'll......'],
-  anger: ['lll.....', '.llll...', '...llll.', '.....lll'],
-  raised: ['...lllll', 'lll.....'],
-}
+// Work in the skin's front 8×8 tile. Each eye occupies two skin pixels wide,
+// with half pixels only for lids, highlights and a few angled expressions.
+// One left eye is mirrored on the right. Mouths occupy the two centre columns.
+// l = lid or brow, w = sclera, i/t = iris and light shade, c = dark pupil.
+// Keep x (ink) and h (highlights) separate from all user-selectable colours.
 const eyes = {
-  open: [white, white, white, white],
-  bright: [line, 'wwwwhhii', 'wwwwhhii', white, white, light],
-  smile: ['..llll..', '.llllll.', 'll....ll'],
-  wink: ['lll.....', '..lllll.', 'llllllll', 'll......'],
-  closed: ['ll....ll', '.llllll.'],
-  happy: ['..llll..', '.llllll.', 'lll..lll', 'll....ll'],
-  down: [line, 'wwwwwwww', white, white, light],
-  tired: [line, line, white, light],
-  blank: ['wwwiiiww', 'wwwiiiww', 'wwwiiiww', 'wwwiiiww'],
-  sad: [line, white, white, light, 'wwwhtttt'],
-  tear: ['l......l', 'llllllll', '.bb.....', '.hbb....', '.hbb....', '.bb.....', '.bb.....'],
-  mad: ['llll....', 'wwllll..', 'wwwwllll', white, white],
-  wide: ['wwwwwwww', 'wwwiiiww', 'wwwiiiww', 'wwwiiiww', 'wwwwwwww'],
-  glance: ['iiiiwwww', 'iiiiwwww', 'ttttwwww', 'ttttwwww'],
-  cat: ['.llllll.', 'llwiiwwl', 'lwwiiwwl', '.wwiiww.'],
-  heart: ['.rr..rr.', 'rphrrprr', 'rprrrrrr', 'rrrrrrrr', '.rrrrrr.', '..rddr..', '...dd...'],
-  star: ['....g....', '...gyg...', '...yyy...', 'gyyyyyyyg', '.gyhhyyg.', '..yyyyy..', '..yygyy..', '.gg...gg.'],
-  shades: ['kkkkkkkkkk', 'kbbjkkkkkk', 'kbjkkkkkkk', 'kjkkkkkkjk', '.kkkkkkkk.', '..kkkkkk..'],
-  dizzy: ['ll....ll', 'lll..lll', '..llll..', '..llll..', 'lll..lll', 'll....ll'],
+  classic: ['....', '....', 'wwcc', 'wwcc'],
+  bright: ['llll', 'llll', 'wwii', 'wwii', 'wwtt', 'wwtt'],
+  glance: ['....', 'llll', 'iiww', 'iiww', 'ttww', 'ttww'],
+  side: ['....', 'llll', 'wwii', 'wwii', 'wwtt', 'wwtt'],
+  smile: ['....', '.ll.', 'llll', 'l..l'],
+  wink: ['....', 'll..', '..ll', 'll..'],
+  close: ['....', '....', '....', 'llll', 'llll'],
+  sleepy: ['....', '....', '....', 'l..l', '.ll.'],
+  flat: ['....', 'llll', 'llll', 'wwii', 'wwii'],
+  shy: ['....', 'llll', 'wwii', 'wwtt', 'wwtt'],
+  alarm: ['....', 'wwww', 'wwcc', 'wwcc', 'wwww'],
+  tear: ['....', 'llll', 'llll', '.bb.', '.bh.', '.bb.', '.bb.'],
+  angry: ['ll..', 'llll', '..ll', 'wwii', 'wwcc'],
+  sad: ['...l', '..ll', 'll..', 'wwii', 'wwtt'],
+  heart: ['.p.p.', 'rr.rr', 'rrrrr', '.rrr.', '..r..'],
+  star: ['..g..', '.gyg.', 'gyyyg', '.gyg.', '..g..'],
+  smug: ['..ll', 'll..', '....', 'llll', 'wwii'],
+  hurt: ['....', 'll..', '.lll', '.lll', 'll..'],
+  shade: ['....', 'xxxx', 'xhxx', 'hxxx', 'xxxx'],
+  dazed: ['....', 'l..l', '.ll.', '.ll.', 'l..l'],
+  dot: ['....', '....', '.cc.', '.cc.'],
 }
 const mouths = {
-  smile: ['mm......mm', '.mmmmmmmm.'],
-  soft: ['m....m', '.mmmm.'],
-  laugh: ['xxxxxxxxxxxx', '.hhhhhhhhhh.', '.xxxxxxxxxx.', '..xxppppxx..', '...mppppm...'],
-  teeth: ['mmmmmmmmmmmm', '.mhhhhhhhhm.', '..mhhhhhhm..', '...mmmmmm...'],
-  tiny: ['mmmm'],
-  line: ['mmmmmm'],
-  yawn: ['.mm.', 'mxxm', 'mxxm', '.mm.'],
-  o: ['.mmmm.', 'mxxxxm', 'mxxxxm', '.mppm.'],
-  frown: ['..mmmm..', 'mm....mm'],
-  cry: ['.mmmmmm.', 'mxhhhhxm', 'mm....mm'],
-  cat: ['m...mm...m', '.mmm..mmm.'],
-  pout: ['.mmmm.', '..ppmm', '.mmmm.'],
-  slant: ['......mm', 'mmmmmmm.'],
-  nervous: ['.mmmmmm.', 'mm....mm'],
-  dizzy: ['..mm....mm', 'mm..mmmm..'],
+  grin: ['xhhx', '.xx.'],
+  smile: ['x..x', '.xx.'],
+  laugh: ['xrrx', '.rr.'],
+  tiny: ['.xx.'],
+  frown: ['.xx.', 'x..x'],
+  pout: ['.xx.', '..x.'],
+  round: ['.xx.', '.xx.'],
+  line: ['xxxx'],
 }
-// Eye and brow positions use the same origin on both sides. The right side
-// mirrors the left unless the expression specifically looks in one direction.
-const looks = {
-  bright: ['bright', 3, 'level'],
-  smile: ['smile', 5, 'arch', 'smile'],
-  wink: ['wink', 4, 'low', 'smile', 'open', 'arch'],
-  laugh: ['happy', 3, 'arch', 'laugh'],
-  grin: ['open', 4, 'arch', 'teeth'],
-  shy: ['down', 4, 'level', 'tiny'],
-  closed: ['closed', 6, 'level'],
-  sleepy: ['tired', 5, 'worry', 'yawn'],
-  blank: ['blank', 4, null, 'line'],
-  sad: ['sad', 4, 'worry', 'frown'],
-  cry: ['tear', 5, 'worry', 'cry'],
-  mad: ['mad', 4, 'anger', 'line'],
-  wow: ['wide', 3, 'arch', 'o'],
-  love: ['heart', 2, null, 'soft'],
-  stars: ['star', 0, null, 'teeth'],
-  cat: ['cat', 4, 'arch', 'cat'],
-  cool: ['shades', 3, null, 'slant'],
-  pout: ['glance', 4, 'low', 'pout', 'open'],
-  smug: ['open', 4, 'raised', 'slant', 'tired', 'level'],
-  sweat: ['open', 5, 'worry', 'nervous', 'glance'],
-  dizzy: ['dizzy', 3, null, 'dizzy'],
+const art = {
+  classic: ['classic'],
+  bright: ['bright'],
+  glance: ['glance', null, null, 'side'],
+  smile: ['smile', 'smile', 'blush'],
+  wink: ['wink', null, 'blush', 'bright'],
+  laugh: ['hurt', 'laugh'],
+  grin: ['classic', 'grin'],
+  shy: ['shy', 'tiny', 'blush'],
+  closed: ['close'],
+  sleepy: ['sleepy', 'round'],
+  blank: ['dot', 'line'],
+  sad: ['sad', 'frown'],
+  cry: ['tear', 'frown'],
+  mad: ['angry', 'line'],
+  wow: ['alarm', 'round'],
+  love: ['heart', 'tiny', 'blush'],
+  stars: ['star', 'laugh'],
+  cat: ['smile', 'smile', 'whisker'],
+  pout: ['hurt', 'pout', 'blush'],
+  cool: ['shade', 'grin', 'glasses'],
+  smug: ['smug', 'smile', null, 'flat'],
+  dizzy: ['dazed', 'tiny'],
+  sweat: ['flat', 'line', 'sweat'],
+}
+
+export function darkPupils(id) {
+  const eye = art[id]?.[0]
+  return eye === 'classic' || eye === 'alarm' || eye === 'dot'
 }
 
 export function drawExpression(g, id, palettes, customBrow) {
-  function put(rows, x, y, mirror = false) {
-    const colors = palettes[+mirror]
-    for (let j = 0; j < rows.length; j++) {
-      const row = rows[j]
+  const [left, mouth, detail, right = left] = art[id]
+  const put = (pattern, x, y, flip = false) => {
+    const palette = palettes[+flip]
+    for (const [j, row] of pattern.entries())
       for (let i = 0; i < row.length; i++) {
-        const color = colors[row[i]]
-        if (!color) continue
-        g.fillStyle = color
-        g.fillRect(mirror ? 23 - x - i : x + i, y + j, 1, 1)
+        const c = palette[row[i]]
+        if (!c) continue
+        g.fillStyle = c
+        g.fillRect(x + (flip ? row.length - i - 1 : i), y + j, 1, 1)
       }
-    }
   }
-  // These two shapes retain their V4.7 alignment and native colour choices.
-  if (id === 'classic' || id === 'glance') {
-    for (const right of [false, true]) {
-      if (id === 'classic') {
-        if (customBrow) put([line, line], 0, 0, right)
-        put(eyes.open, 0, 4, right)
-      } else {
-        put([line, line], 0, 2, right)
-        put(Array(4).fill(right ? white : 'iiiiwwww'), 0, 4, right)
-        put(Array(4).fill(right ? light : 'ttttwwww'), 0, 8, right)
-      }
-    }
-    return
+  // Plain eyes have no extra line by default. Only an explicit custom brow adds it.
+  if (customBrow && left === 'classic') {
+    put(['llll'], 0, 0)
+    put(['llll'], 8, 0, true)
   }
-  const [left, y, brow, mouth, right = left, rightBrow = brow] = looks[id]
-  for (const flip of [false, true]) {
-    const b = flip ? rightBrow : brow
-    if (b) put(brows[b], 0, 0, flip)
-    const eye = eyes[flip ? right : left]
-    put(eye, 0, y, flip)
-    if (id === 'shy' || id === 'pout') put(['aaaaaa', '.aaaa.'], 0, 10, flip)
-    if (id === 'cat') put(['aaaa', '....', 'aaa.'], 0, 9, flip)
-  }
-  if (id === 'cool') put(['kkkk', 'kkkk'], 10, 4)
-  if (id === 'sweat') put(['..b.', '.bbb', 'bhbb', 'bhbb', '.bb.'], 20, 1)
-  if (mouth) {
-    const rows = mouths[mouth]
-    put(rows, Math.floor((24 - rows[0].length) / 2), 13 - rows.length)
-  }
+  put(eyes[left], 0, 0)
+  put(eyes[right], 12 - eyes[right][0].length, 0, true)
+  if (detail === 'blush') put(['aaa......aaa'], 0, 5)
+  if (detail === 'whisker') put(['aa........aa', 'aa........aa'], 0, 5)
+  if (detail === 'glasses') put(['xxxx'], 4, 2)
+  if (detail === 'sweat') put(['bb', 'bh', 'bb'], 0, 0)
+  if (mouth) put(mouths[mouth], 4, 7 - mouths[mouth].length)
 }
