@@ -343,10 +343,10 @@ const cards = modelCards(t, icon)
 const featured = spotlight({
   state, t, notify, start: startEditor, stage: () => output('.stage'), narrow,
   clicked: (key) => site.track('K', '', key),
-  activate({model, options, format, phase, code}) {
+  activate({model, options, format, phase}, activityCode) {
     // Use the entire published look, never the author's identity or export resolution.
     setPreset(model, options, format)
-    site.track('P', model, code)
+    site.track('P', model, activityCode)
     updateModel(model, t('seasonApplied') || t('loaded'), phase)
   },
 })

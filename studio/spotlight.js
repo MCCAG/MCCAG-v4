@@ -43,7 +43,8 @@ export function spotlight({ state, t, start, activate, clicked, stage, narrow, n
       const options = state.all[preset.model]
       if (preset.model === 'rig' && !(await state.prepareRig(preset.options))) return
       if (previous !== state.model || options !== state.all[preset.model] || target !== active) return
-      activate(preset)
+      // Render locally from the portable payload. The token travels with the same site sync.
+      activate(preset, /^[2-9A-HJ-NP-Z]{8}$/.test(target.token || '') ? target.token : preset.code)
       if (narrow.matches) stage().scrollIntoView({
         block:'center', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
       })
