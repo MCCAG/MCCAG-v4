@@ -1,4 +1,5 @@
 import { element, button, syncRange } from './dom.js'
+import { rangeValue } from './range-value.js'
 import { itemPicker } from './item-picker.js'
 import { poseControls } from './pose-controls.js'
 import { menu } from './menus.js'
@@ -143,8 +144,6 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       input = element('input')
     node.classList.add('dialog-row')
     input.className = 'range-slider'
-    const value = element('output')
-    node.append(input, value)
     input.type = 'range'
     input.min = min
     input.max = max
@@ -152,6 +151,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     input.dataset.unit = unit
     input.dataset.key = key
     input.setAttribute('aria-label', label)
+    node.append(input, rangeValue(input, t, notify))
     syncRange(input, ref[index])
     input.oninput = () => {
       if (key === 'captionGap') useCaptionLayout()
@@ -218,23 +218,23 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     menu(sel)
     return node
   }
-  function upload(label, kind, assign) {
+  function uploadBackground(assign) {
     const node = field(),
-      b = button(label, () => input.click()),
+      b = button(t('dialog-minimal-upload-background'), () => input.click()),
       input = element('input')
     b.className = 'drop'
     input.type = 'file'
     input.hidden = true
-    input.accept = kind === 'item' ? 'image/png' : 'image/png,image/jpeg,image/webp,image/gif,image/bmp'
+    input.accept = 'image/png,image/jpeg,image/webp,image/gif,image/bmp'
     input.onchange = async () => {
       if (!input.files.length) return
       try {
         const { localFile } = state.engine || (await import('./engine.js'))
-        const file = await localFile(input.files[0], kind)
+        const file = await localFile(input.files[0], 'bg')
         if (state.all[model] === o) {
           assign(file)
           if (state.model === model && state.tab === tab) redraw()
-          notify(t(kind === 'bg' ? 'backgroundUploaded' : 'itemUploaded'))
+          notify(t('backgroundUploaded'))
         }
       } catch (e) {
         notify(t(e.message) || t('fileError'), true)
@@ -242,7 +242,6 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       input.value = ''
     }
     node.append(b, input)
-    return node
   }
   function samples(title, ids, names, selected, mutate, isList = false) {
     const head = element('div', 'rowHead', title)
@@ -455,7 +454,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       o.bgScale = backgroundScale(o)
       if (max !== null) slider('bgScale', t('bgScale'), 25, max)
     }
-    upload(t('dialog-minimal-upload-background'), 'bg', (v) => {
+    uploadBackground((v) => {
       o.image = v
       o.imageAngle = 0
       o.bgScale = 100
@@ -506,23 +505,16 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       const syncAngles = () => reset.toggleAttribute('data-changed', axes.some((axis) => o[key + axis] !== 0))
       for (const axis of axes) slider(key + axis, axis, -180, 180, '°').addEventListener('input', syncAngles)
       syncAngles()
-    }
-    const actions = upload(t('uploadItem'), 'item', (file) => {
-      o[id + 'File'] = file
-      o[key] = 'custom'
-      o[id + 'Visible'] = true
-    })
-    if (o[key] !== 'none') {
       const clear = button(t('remove'), () => {
         o[key] = 'none'
         o[id + 'ItemScale'] = 100
+        o[id + 'Grip'] = false
+        o[id + 'Visible'] = true
         for (const axis of ['X', 'Y', 'Z']) o[key + axis] = 0
-        delete o[id + 'File']
         redraw()
       })
       clear.className = 'drop'
-      actions.classList.add('item-actions')
-      actions.append(clear)
+      field().append(clear)
     }
   }
   if (tab === 'bg') bg()
@@ -672,7 +664,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     toggle('voxelLayer', t('voxelLayer'), true)
     toggle('connectedJoints')
     group('expression', () => {
-      if (state.skin && state.engine) state.engine.facePicker(parent, state, t, updateLook)
+      if (state.skin && state.engine) state.engine.facePicker(parent, state, t, updateLook, notify)
     })
     group('joint', () => {
       toggle('onlyHead', t('avatar-head'), true)

@@ -1,9 +1,11 @@
 import { expressions, faceColors, faceGroups, faceRanges } from './rig-options.js'
 import { faceBox, faceLayer, naturalColors, naturalTone, shiftFace, withExpression } from './expressions.js'
 import { pixelContext } from './skin.js'
+import { syncRange } from './dom.js'
+import { rangeValue } from './range-value.js'
 
 // Move in UV space so the handles remain accurate from any camera angle.
-export function facePicker(parent, state, t, refresh) {
+export function facePicker(parent, state, t, refresh, notify) {
   const o = state.all.rig
   const words = t('expressionNames')
   const make = (tag, cls, text = '') => {
@@ -51,7 +53,7 @@ export function facePicker(parent, state, t, refresh) {
     ['faceY', 'Y'],
     ['faceScale', t('faceScale')],
   ]) {
-    const line = make('label', 'face-range')
+    const line = make('div', 'face-range')
     const slider = make('input', 'range-slider')
     slider.type = 'range'
     const [min, max] = faceRanges[k]
@@ -59,19 +61,15 @@ export function facePicker(parent, state, t, refresh) {
     slider.max = max
     slider.step = 1
     slider.dataset.key = k
+    slider.dataset.unit = '%'
     slider.setAttribute('aria-label', t('expression') + ' ' + label)
-    const text = make('output', '')
-    sliders[k] = () => {
-      slider.value = o[k]
-      slider.style.setProperty('--pc', (100 * (o[k] - slider.min)) / (slider.max - slider.min) + '%')
-      text.textContent = o[k] + '%'
-    }
+    sliders[k] = () => syncRange(slider, o[k])
     slider.oninput = () => {
       o[k] = slider.valueAsNumber
       update(true)
     }
     slider.onchange = () => refresh()
-    line.append(make('span', '', label), slider, text)
+    line.append(make('span', '', label), slider, rangeValue(slider, t, notify))
     controls.append(line)
   }
   function colorInput(key) {
@@ -213,7 +211,8 @@ export function facePicker(parent, state, t, refresh) {
   function update(quick = false, initial = false) {
     for (const b of grid.children)
       b.setAttribute('aria-pressed', String(b.dataset.expression === o.expression))
-    name.textContent = words[expressions.indexOf(o.expression)]
+    name.textContent = o.expression === 'none' ? '' : words[expressions.indexOf(o.expression)]
+    name.hidden = o.expression === 'none'
     tools.hidden = o.expression === 'none'
     if (!tools.hidden) {
       const key = [o.expression, o.faceCover, o.faceManual, o.faceColor, ...faceColors.map((k) => o[k])].join('/')

@@ -124,6 +124,8 @@ export function bindActivity(site, state) {
   }, true)
   document.addEventListener('change', (event) => {
     const b = event.target
+    // Numeric drafts are private. Only the linked slider emits a committed edit.
+    if (b.classList.contains('range-number')) return
     if (typeof fields[b.id] === 'string') return input(event)
     if (b.matches('.format') && ['PNG', 'GIF', 'APNG'].includes(b.value))
       site.track('F', state.model, b.value)

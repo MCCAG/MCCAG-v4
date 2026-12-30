@@ -12,6 +12,17 @@ import { readPose, writePose } from '../studio/rig-params.js'
 import { armorSlots, outfits, partScales, itemAngles, expressions, faceFields, viewGroups, lastView, faceGroups } from '../studio/rig-options.js'
 import { makeCode, readCode, shortToken, sizes } from '../studio/share.js'
 import { firstItem, lastItem, pageSize } from '../studio/items.js'
+import { parseRangeValue } from '../studio/range-value.js'
+
+// Never silently round, clamp, or convert an empty numeric edit into a zero.
+for (const [raw, min, max, step, expected] of [
+  ['50', 0, 50, 1, 50], ['51', 0, 50, 1, null], ['-1', 0, 50, 1, null],
+  [' －１２ ', -180, 180, 1, -12], ['0', -100, 100, 1, 0],
+  ['1,25', 0.5, 2, 0.25, 1.25], ['.5', 0.5, 2, 0.25, 0.5],
+  ['1.2', 0.5, 2, 0.25, null], ['3', 2, 26, 2, null], ['26', 2, 26, 2, 26],
+  ['', 0, 50, 1, null], ['  ', 0, 100, 1, null], ['2px', 0, 50, 1, null],
+  ['0x10', 0, 50, 1, null], ['3e1', 0, 50, 1, null], ['4.5', 0, 50, 1, null],
+]) assert.equal(parseRangeValue(raw, { min, max, step }), expected, raw)
 
 // Some chat apps collapse both the newline and the space before step two.
 assert.equal(shortToken('参数：5VPWN7VZ2.打开 mccag.cn'), '5VPWN7VZ')
@@ -70,7 +81,7 @@ for (const i of presets.keys()) {
     expression: expressions[i % expressions.length], faceX: -100 + i, faceY: 100 - i,
     faceScale: i%2 === 0 ? 55 : 125, faceManual:true, faceColor:'#d4a69c', faceCover: !!(i%2),
     browColor: '#132456', scleraColor: '#fbfffc', pupilColor: i % 2 ? '#126285' : '',
-    outlineWidth: i % 6, outlineColor: '#245f94', count: 2,
+    outlineWidth: i % 2 ? 50 : i, outlineColor: '#245f94', count: 2,
     helmet: 'turtle',
     chestplate: 'copper',
     leggings: 'chainmail',
@@ -113,7 +124,10 @@ for (const lang of ['zh', 'jp', 'ko', 'de', 'fr', 'en']) {
   assert.equal(shortToken(words.shareSteps.replace('{code}', '5VPWN7VZ')), '5VPWN7VZ')
   assert.ok(words.shareSteps.includes(words.pasteParams))
   assert.ok(words.tryModel && words.seasonApplied)
-  for (const key of ['outlineSettings', 'outlineColor', 'browColor', 'scleraColor', 'pupilColor'])
+  assert.ok(!('uploadItem' in words) && !('itemUploaded' in words))
+  assert.ok(words.rangeLimits.includes('{min}') && words.rangeLimits.includes('{max}'))
+  assert.ok(words.rangeStep.includes('{step}'))
+  for (const key of ['rangeError', 'outlineSettings', 'outlineColor', 'browColor', 'scleraColor', 'pupilColor'])
     assert.ok(words[key]?.trim(), lang + ' · ' + key)
   assert.equal(words.viewNames.length, presets.length)
   assert.equal(words.expressionNames.length, expressions.length)

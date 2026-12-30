@@ -1,4 +1,4 @@
-import { readSkin, canvas } from './skin.js'
+import { readSkin } from './skin.js'
 import { textureId, validPlayer, minecraftTexture } from './skin-profile.js'
 import { serviceRoot } from './environment.js'
 const proxy = serviceRoot + '?url='
@@ -23,7 +23,7 @@ export function loadImage(src) {
 export async function localFile(file, kind) {
   if (!file || file.size > 10 * 1024 * 1024 || !/^image\/(png|jpeg|webp|gif|bmp)$/i.test(file.type))
     throw Error('fileError')
-  if (kind === 'skin' || kind === 'item') {
+  if (kind === 'skin') {
     const signature = new Uint8Array(await file.slice(0, 8).arrayBuffer())
     if (signature.join(',') !== '137,80,78,71,13,10,26,10') throw Error('skinSize')
   }
@@ -32,15 +32,6 @@ export async function localFile(file, kind) {
     const image = await loadImage(src)
     if (image.width * image.height > 24000000) throw Error('fileError')
     if (kind === 'skin') return readSkin(image)
-    if (kind === 'item') {
-      const ratio = Math.min(1, 32 / Math.max(image.width, image.height))
-      const c = canvas(
-        Math.max(1, Math.round(image.width * ratio)),
-        Math.max(1, Math.round(image.height * ratio)),
-      )
-      c.getContext('2d').drawImage(image, 0, 0, c.width, c.height)
-      return c
-    }
     return image
   } finally {
     URL.revokeObjectURL(src)

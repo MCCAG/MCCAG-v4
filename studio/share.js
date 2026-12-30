@@ -140,7 +140,6 @@ export function portable(model, options) {
     const base = defaults(model)
     for (const key of bgFields) settings[key] = base[key]
   }
-  for (const k of items) if (settings[k] === 'custom') settings[k] = 'none'
   return settings
 }
 function check(value) {

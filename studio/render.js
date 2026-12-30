@@ -367,7 +367,7 @@ export function render(
     d = n
   if (model === 'rig') {
     const factor = quick ? 1 : [0.65, 1, 1.65][o.quality]
-    avatar = renderRig(parts, o, Math.min(3072, Math.ceil(n * factor)), quick, outputSize)
+    avatar = renderRig(parts, o, Math.min(3072, Math.ceil(n * factor)), quick)
   } else if (pixel) {
     avatar = model === 'sprite' ? sprite(parts, o) : chibi(parts, o, phase)
     d = Math.round((n * o.scale) / 100)

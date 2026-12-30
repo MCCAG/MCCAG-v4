@@ -27,5 +27,5 @@ export function button(name, click, active = null) {
 export function syncRange(input, val) {
   input.value = val
   input.style.setProperty('--pc', ((input.value - input.min) / (input.max - input.min)) * 100 + '%')
-  input.parentNode.querySelector('output').textContent = input.value + input.dataset.unit
+  input.parentNode.querySelector('.range-number').value = input.value
 }

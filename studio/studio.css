@@ -1445,19 +1445,62 @@ button.pack {
 }
 .dialog-row {
   display: grid;
-  grid-template-columns: minmax(0, auto) minmax(50px, 1fr) auto;
-  column-gap: 12px;
+  grid-template-columns: minmax(0, auto) minmax(50px, 1fr) 64px;
+  column-gap: 10px;
   margin-bottom: 20px;
 }
 .dialog-row .rowHead {
   min-width: 76px;
   margin: 0;
 }
-.dialog-row output {
-  color: #282d36;
+/* Keep the last digit on one vertical line, regardless of %, °, px or no unit. */
+.range-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  align-items: center;
+  column-gap: 2px;
+  height: 30px;
+  width: 64px;
+  border-radius: 10px;
+  cursor: text;
+  color: var(--ink);
   font-size: 15px;
-  min-width: 44px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.range-value:hover { background: var(--field); }
+.range-value:focus-within {
+  background: var(--white);
+  box-shadow: 0 0 0 1.5px var(--blue), 0 0 0 4px var(--theme-color-alpha);
+}
+.range-value:has([aria-invalid]) { box-shadow: 0 0 0 1.5px var(--error-color); }
+.controls .range-value input.range-number {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  border: none;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
   text-align: right;
+}
+.range-unit { text-align: left; white-space: nowrap; user-select: none; }
+.range-hint {
+  position: fixed;
+  z-index: 1100;
+  max-width: calc(100vw - 16px);
+  padding: 7px 11px;
+  pointer-events: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--blue);
+  background: var(--white);
+  box-shadow: 0 5px 17px #1939741f;
+  font-size: 13px;
+  line-height: 1.35;
 }
 .range-slider {
   appearance: none;
@@ -1638,12 +1681,12 @@ summary:hover {
   position: relative;
 }
 :is(:lang(en), :lang(de), :lang(fr), :lang(ko)) .dialog-row .rowHead {
-  padding-right: 54px;
+  padding-right: 72px;
 }
-:is(:lang(en), :lang(de), :lang(fr), :lang(ko)) .dialog-row output {
+:is(:lang(en), :lang(de), :lang(fr), :lang(ko)) .dialog-row .range-value {
   position: absolute;
   right: 0;
-  top: 0;
+  top: -5px;
 }
 :is(:lang(en), :lang(de), :lang(fr)) .options button {
   font-size: 13px;
@@ -2397,15 +2440,6 @@ dialog::backdrop {
   background: var(--blue);
   color: white;
   border-color: var(--blue);
-}
-.item-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  gap: 10px;
-}
-.item-actions .drop {
-  height: 100%;
-  overflow-wrap: anywhere;
 }
 #download-retry {
   color: var(--theme-color);
@@ -3182,7 +3216,7 @@ dialog::backdrop {
     h1,
     .alert-text,
     .alert-checkbox,
-    .dialog-row output,
+    .range-value,
     .share-info,
     .code-input,
     .text-input,
@@ -3731,6 +3765,7 @@ button, select, textarea, input:not([type='color'],[type='range'],[type='radio']
 .pose-loading { position:relative; display:block; width:100%; height:57px; --dot:4px; }
 .pose-tabs { margin-bottom: 12px; }
 .expression-name { margin-left:auto; max-width:55%; overflow-wrap:anywhere; }
+details:not([open]) .expression-name { display:none; }
 .controls .pose-tabs button { font-size: 13px; min-height: 30px; }
 .face-tabs {margin-bottom:10px}
 .emotion-grid {
@@ -3760,12 +3795,15 @@ button, select, textarea, input:not([type='color'],[type='range'],[type='radio']
 .face-help, .face-range, .face-tone {font-size:13px; color:var(--blue)}
 .face-position {flex:1; min-width:0;}
 .face-range {
-  display:grid; grid-template-columns:34px minmax(0,1fr) 42px; align-items:center;
+  display:grid; grid-template-columns:34px minmax(0,1fr) 54px; align-items:center;
   gap:6px; min-height:35px; line-height:1.15;
 }
-.face-range span {overflow-wrap:anywhere; font-size:12px;}
+.face-range > span {overflow-wrap:anywhere; font-size:12px;}
 .face-board { background:var(--field); }
-.face-range output {font-size:12px}
+.face-range .range-value {width:54px; font-size:13px;}
+@media (pointer:coarse) {
+  .controls .range-value input.range-number:focus { font-size:16px; }
+}
 .face-tone, .check-face { display:flex; gap:7px; align-items:center; flex-wrap:wrap; }
 .face-tone {margin:12px 0 6px;}
 .check-face {margin-right:auto;cursor:pointer;}
@@ -3784,8 +3822,6 @@ button, select, textarea, input:not([type='color'],[type='range'],[type='radio']
 @media(max-width:375px) {
   .face-colors {grid-template-columns:repeat(3,minmax(0,1fr));}
   .face-colors button {grid-column:1/-1; justify-self:end;}
-}
-@media(max-width:375px) {
   .face-row {gap:8px;}
-  .face-range {grid-template-columns:34px minmax(0,1fr) 38px;gap:4px;}
+  .face-range {grid-template-columns:28px minmax(0,1fr) 54px;gap:4px;}
 }

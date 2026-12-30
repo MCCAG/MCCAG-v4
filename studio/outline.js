@@ -25,8 +25,8 @@ function exterior(rgba, n) {
   return mask
 }
 
-// Exact Euclidean distance to the silhouette, in raster pixels. Two linear
-// passes keep the cost bounded even for a large preview of a 64 px export.
+// Exact Euclidean distance to the silhouette, in raster pixels. Both passes
+// take linear time even at the widest stroke and highest quality.
 export function outline(rgba, n, radius, color) {
   if (!(radius > 0)) return
   const d = exterior(rgba, n)

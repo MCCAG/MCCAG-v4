@@ -101,6 +101,9 @@ export function languageController({ site, offline, apply, clearTransient }) {
       !data.armorClassic ||
       !data.expression ||
       !data.outlineSettings ||
+      !data.rangeLimits ||
+      !data.rangeStep ||
+      !data.rangeError ||
       !data.outlineColor ||
       !data.browColor ||
       !data.scleraColor ||

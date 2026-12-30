@@ -29,7 +29,7 @@ export function itemPicker(parent, state, t, id, pick, redraw) {
   function drawHands() {
     chooser.querySelectorAll('button').forEach((b, i) => {
       const hand = hands[i], item = o[hand + 'Item']
-      const img = item === 'custom' ? o[hand + 'File'] : engine?.itemTile(item)
+      const img = engine?.itemTile(item)
       if (img && !b.querySelector('canvas')) b.prepend(icon(img))
       if (Number.isInteger(item)) b.title = '#' + item
     })
@@ -65,7 +65,6 @@ export function itemPicker(parent, state, t, id, pick, redraw) {
         '',
         () => {
           o[key] = i
-          delete o[id + 'File']
           o[id + 'Visible'] = true
           redraw()
         },

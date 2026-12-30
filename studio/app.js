@@ -402,7 +402,7 @@ function setupButtons() {
     }
     el('resolution').onchange = (e) => {
       state[isAnimation() ? 'gifSize' : 'pngSize'] = Number(e.target.value)
-      if (state.model === 'chibi' || (state.model === 'rig' && current().outlineWidth)) refresh()
+      if (state.model === 'chibi') refresh()
     }
     el('expand').onclick = () => {
       $('#large').showModal()

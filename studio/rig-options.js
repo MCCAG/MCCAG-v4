@@ -84,7 +84,7 @@ export const originalFaceFields = [
 export const faceColors = ['browColor', 'scleraColor', 'pupilColor']
 export const faceFields = [...originalFaceFields, ...faceColors]
 export const outlineFields = ['outlineWidth', 'outlineColor']
-export const outlineRange = [0, 5]
+export const outlineRange = [0, 50]
 export const stripeRange = [2, 26]
 export const faceRanges = { faceX: [-100, 100], faceY: [-100, 100], faceScale: [55, 125] }
 export const viewGroups = [
@@ -113,10 +113,14 @@ export function needsArmorAtlas(options) {
   )
 }
 
-// The item sheet is only needed for visible built-in items, never for custom uploads.
+// The trident has its own in-hand model. Its inventory icon is only needed in the picker.
+export const tridentId = 1153
 export function needsItemAtlas(options) {
   return (
     !options.onlyHead &&
-    ['la', 'ra'].some((hand) => options[hand + 'Visible'] && Number.isInteger(options[hand + 'Item']))
+    ['la', 'ra'].some((hand) => {
+      const id = options[hand + 'Item']
+      return options[hand + 'Visible'] && Number.isInteger(id) && id !== tridentId
+    })
   )
 }
