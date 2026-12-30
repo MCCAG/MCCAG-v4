@@ -1,17 +1,20 @@
 import { element, button } from './dom.js'
 import { firstItem, lastItem, pageSize } from './quick.js'
 
-function staticItem(id) {
-  const node = element('i', 'static-item')
-  const index = id - firstItem
-  node.style.backgroundPosition = (index % 26) * 4 + '% ' + Math.floor(index / 26) * 4 + '%'
+function icon(image) {
+  const node = element('canvas')
+  node.width = node.height = 32
+  const scale = 32 / Math.max(image.width, image.height)
+  const w = image.width * scale, h = image.height * scale
+  node.getContext('2d').drawImage(image, (32 - w) / 2, (32 - h) / 2, w, h)
+  node.setAttribute('aria-hidden', 'true')
   return node
 }
 
 export function itemPicker(parent, state, t, id, pick, redraw) {
   const key = id + 'Item',
     o = state.all.rig,
-    { skin, itemsReady, engine } = state
+    { engine } = state
   const hands = ['la', 'ra']
   const chooser = pick(
     '',
@@ -23,22 +26,14 @@ export function itemPicker(parent, state, t, id, pick, redraw) {
     },
   )
   chooser.classList.add('hand-select')
-  chooser.querySelectorAll('button').forEach((b, i) => {
-    const hand = hands[i],
-      item = o[hand + 'Item']
-    if ((!skin || !itemsReady) && Number.isInteger(item)) {
-      b.prepend(staticItem(item))
-      b.title = '#' + item
-      return
-    }
-    const img = item === 'custom' ? o[hand + 'File'] : engine?.itemTile(item)
-    if (!img) return
-    const icon = element('canvas')
-    icon.width = icon.height = 32
-    icon.getContext('2d').drawImage(img, 0, 0, 32, 32)
-    b.prepend(icon)
-    if (typeof item === 'number') b.title = '#' + item
-  })
+  function drawHands() {
+    chooser.querySelectorAll('button').forEach((b, i) => {
+      const hand = hands[i], item = o[hand + 'Item']
+      const img = item === 'custom' ? o[hand + 'File'] : engine?.itemTile(item)
+      if (img && !b.querySelector('canvas')) b.prepend(icon(img))
+      if (Number.isInteger(item)) b.title = '#' + item
+    })
+  }
   const total = Math.ceil((lastItem - firstItem + 1) / pageSize)
   let page = state.itemPage ?? (Number.isInteger(o[key]) ? Math.floor((o[key] - firstItem) / pageSize) : 0)
   const bar = element('div', 'item-nav'),
@@ -60,9 +55,12 @@ export function itemPicker(parent, state, t, id, pick, redraw) {
       ),
       forward,
     )
+    pages.replaceChildren(
+      ...Array.from({ length: total }, (_, i) => button(i + 1, () => drawPage(i), page === i)),
+    )
+    if (!state.itemsReady) return
     grid.replaceChildren()
     for (let i = start; i < start + pageSize && i <= lastItem; i++) {
-      const tile = skin && itemsReady && engine.itemTile(i)
       const b = button(
         '',
         () => {
@@ -76,18 +74,27 @@ export function itemPicker(parent, state, t, id, pick, redraw) {
       b.title = '#' + i
       b.dataset.activity = id + 'Item' + i
       b.setAttribute('aria-label', b.title)
-      const icon = tile ? element('canvas') : staticItem(i)
-      if (tile) {
-        icon.width = icon.height = 32
-        icon.getContext('2d').drawImage(tile, 0, 0)
-      }
-      b.append(icon)
+      b.append(icon(engine.itemTile(i)))
       grid.append(b)
     }
-    pages.replaceChildren(
-      ...Array.from({ length: total }, (_, i) => button(i + 1, () => drawPage(i), page === i)),
-    )
   }
-  drawPage(page)
+  async function load() {
+    grid.setAttribute('aria-busy', 'true')
+    grid.replaceChildren(element('i', 'pose-loading'))
+    if (!engine) return // Opening during startup will rebuild the picker with the live engine.
+    const ready = await state.loadItems()
+    if (!grid.isConnected || state.all.rig !== o) return
+    grid.removeAttribute('aria-busy')
+    if (!ready) {
+      grid.replaceChildren(button(t('retryLoading'), load))
+      return
+    }
+    // The visitor may have paged while the single atlas request was in flight.
+    drawHands()
+    drawPage(page)
+  }
   parent.append(bar, grid, pages)
+  drawHands()
+  drawPage(page)
+  if (!state.itemsReady) load()
 }

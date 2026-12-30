@@ -633,6 +633,12 @@ i[data-icon] {
 .textOnly:hover {
   color: #255fad;
 }
+#reset, .angle-reset {
+  transition: opacity .15s ease, color .15s ease;
+}
+#reset:not([data-changed]), .angle-reset:not([data-changed]) {
+  opacity: .45;
+}
 .header-bar,
 .brand,
 nav,
@@ -656,6 +662,8 @@ nav,
 }
 .brand {
   gap: 20px;
+  text-decoration: none;
+  border-radius: 10px;
 }
 .brand img {
   image-rendering: pixelated;
@@ -2309,7 +2317,7 @@ dialog::backdrop {
   gap: 5px;
   min-height: 36px;
 }
-.hand-select :is(canvas, .static-item) {
+.hand-select canvas {
   width: 23px;
   height: 23px;
   image-rendering: pixelated;
@@ -2359,9 +2367,19 @@ dialog::backdrop {
   aspect-ratio: 1;
   padding: 1px;
 }
-.item-grid :is(canvas, .static-item) {
+.item-grid canvas {
   width: 100%;
   image-rendering: pixelated;
+}
+.item-grid > :is(.pose-loading, button:only-child) {
+  grid-column: 1 / -1;
+  aspect-ratio: auto;
+  min-height: 42px;
+}
+.item-grid > .pose-loading {
+  height: auto;
+  aspect-ratio: 8 / 5;
+  --dot: 7px;
 }
 .item-pages button {
   font-size: 13px;
@@ -3352,11 +3370,9 @@ dialog::backdrop {
 }
 
 /* Static, responsive samples. No canvas initialization until an explicit action. */
-.still-tile, .static-item { display:block; aspect-ratio:1; background-repeat:no-repeat; flex:none }
+.still-tile { display:block; aspect-ratio:1; background-repeat:no-repeat; flex:none }
 .sample .still-tile { width:min(57px,100%); align-self:center }
 .sampleGrid.scroll .still-tile { width:min(48px,100%) }
-.static-item { background-size:2600% 2600%; }
-details[open] .static-item { background-image:url('../Resources/Items.png') }
 
 /* The image boxes keep their dimensions while artwork is fetched and decoded. */
 .advertisement-image, #mini { position: relative }
@@ -3558,11 +3574,11 @@ button, select, textarea, input:not([type='color'],[type='range'],[type='radio']
   position:absolute;
   inset:3px;
   pointer-events:none;
-  background-image:url('../Resources/EquipmentIcons.png?v=46a');
+  background-image:url('../Resources/EquipmentIcons.png?v=48');
   background-repeat:no-repeat;
   image-rendering:pixelated;
-  pointer-events:none;
 }
+.gear-icon.tailored { background-image:url('../Resources/Previews/editor/wardrobe.webp?v=48') }
 .gear-tabs .gear-icon { inset:5px }
 .gear-empty { filter:grayscale(1); opacity:.48; }
 .gear-tabs { border-bottom:1px solid var(--line); padding-bottom:10px; }
@@ -3754,9 +3770,21 @@ button, select, textarea, input:not([type='color'],[type='range'],[type='radio']
 .face-tone {margin:12px 0 6px;}
 .check-face {margin-right:auto;cursor:pointer;}
 .check-face input {accent-color:var(--blue); width:16px; height:16px; margin:0;}
-.face-tone input[type=color] {width:34px;height:26px; padding:1px;cursor:pointer;}
-.face-tone input[type=color]::-webkit-color-swatch-wrapper {padding:1px}
-.face-tone input[type=color]::-webkit-color-swatch {border:1px solid var(--line); border-radius:10px;}
+.face-colors {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto; gap:8px;
+  align-items:end; margin:12px 0 6px; font-size:13px; color:var(--blue);
+}
+.face-color {display:grid; gap:5px; min-width:0; text-align:center; cursor:pointer;}
+.face-color span {overflow-wrap:anywhere; line-height:1.25}
+.face-colors button {min-height:30px; padding:0 7px; font-size:12px; color:var(--blue);}
+:is(.face-tone, .face-color) input[type=color] {width:34px;height:26px; padding:1px;cursor:pointer;}
+.face-color input[type=color] {width:100%;height:30px;min-width:0;}
+:is(.face-tone, .face-color) input[type=color]::-webkit-color-swatch-wrapper {padding:1px}
+:is(.face-tone, .face-color) input[type=color]::-webkit-color-swatch {border:1px solid var(--line); border-radius:10px;}
+@media(max-width:375px) {
+  .face-colors {grid-template-columns:repeat(3,minmax(0,1fr));}
+  .face-colors button {grid-column:1/-1; justify-self:end;}
+}
 @media(max-width:375px) {
   .face-row {gap:8px;}
   .face-range {grid-template-columns:34px minmax(0,1fr) 38px;gap:4px;}

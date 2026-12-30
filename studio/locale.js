@@ -100,6 +100,11 @@ export function languageController({ site, offline, apply, clearTransient }) {
     if (
       !data.armorClassic ||
       !data.expression ||
+      !data.outlineSettings ||
+      !data.outlineColor ||
+      !data.browColor ||
+      !data.scleraColor ||
+      !data.pupilColor ||
       Object.entries(groups).some(([k, n]) => data[k]?.length !== n)
     ) {
       const builtIn = languageDefaults[lang] ? lang : 'en'

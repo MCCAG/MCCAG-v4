@@ -20,10 +20,7 @@ function tile(part, value, label, selected) {
   const custom = tailored.indexOf(value)
   const count = custom < 0 ? equipment.length - tailored.length : tailored.length
   const col = custom >= 0 ? custom : idx > 0 ? idx : equipment.indexOf('iron')
-  if (custom >= 0) {
-    const url = new URL('Resources/Previews/editor/wardrobe.webp?v=47', document.baseURI)
-    icon.style.backgroundImage = 'url("' + url.href + '")'
-  }
+  if (custom >= 0) icon.classList.add('tailored')
   icon.style.backgroundSize = count * 100 + '% ' + rows.length * 100 + '%'
   icon.style.backgroundPosition =
     (col * 100) / (count - 1) + '% ' + (rows.indexOf(part) * 100) / (rows.length - 1) + '%'

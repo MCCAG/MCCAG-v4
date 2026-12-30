@@ -60,6 +60,19 @@ const state = {
   gifSize: 512,
 }
 const current = () => state.all[state.model]
+const initial = Object.fromEntries(models.map((k) => [k, defaults(k)]))
+function syncReset() {
+  const o = current(), base = initial[state.model]
+  const different = Object.keys(base).some((key) => {
+    // Localized waiting text and an unused upload rotation are not edits.
+    if (key === 'waitText' || (key === 'imageAngle' && !o.image)) return false
+    const a = base[key], b = o[key]
+    if (!Array.isArray(a)) return a !== b
+    return !Array.isArray(b) || a.length !== b.length || a.some((v, i) => v !== b[i])
+  })
+  const caption = state.model === 'chibi' && (state.format !== 'GIF' || o.legacyCaption || o.percentCaption)
+  $('#reset').toggleAttribute('data-changed', !!(different || caption))
+}
 const isMotion = () => state.model === 'chibi' && current().animate
 const isAnimation = () => isMotion() && state.format !== 'PNG'
 let words = {},
@@ -95,11 +108,13 @@ function applyLanguage(data, lang) {
   $('#announce').title = t('news')
   $('#announce').setAttribute('aria-label', t('news'))
   $('#language-switch').title = t('language-alt')
+  $('.brand').title = t('retryLoading')
   cards.translate()
   for (const o of Object.values(state.all)) o.waitText = t('wait')
   if (controlsReady) rebuild(true)
 }
 function metadata() {
+  syncReset()
   syncMotion()
   const i = models.indexOf(state.model)
   const name = t('modelNames')[state.model]
@@ -142,11 +157,11 @@ const assets = rigAssets(
 )
 state.prepareRig = assets.prepare
 async function ensureItems() {
-  if (!state.engine || state.itemsReady) return
-  if (await assets.items()) {
-    state.itemsReady = true
-    if (state.model === 'rig' && needsItemAtlas(current())) refresh()
-  }
+  if (state.itemsReady) return true
+  if (!(await assets.items())) return false
+  if (!state.itemsReady && state.model === 'rig' && needsItemAtlas(current())) refresh()
+  state.itemsReady = true
+  return true
 }
 let drawing = 0,
   fast = false,
@@ -195,7 +210,8 @@ function refresh(quick = false) {
     })
 }
 function updateControls(quick = false) {
-  if (!quick) metadata()
+  if (quick) syncReset()
+  else metadata()
   refresh(quick)
 }
 function rebuild(keep = false) {
@@ -340,6 +356,11 @@ function refreshCards() {
 
 function setupButtons() {
   cards.bind(updateModel)
+  $('.brand').onclick = (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    location.reload()
+  }
   $$('[data-source]').forEach((b) => (b.onclick = () => source(b.dataset.source)))
   $$('[data-tab]').forEach((b) => (b.onclick = () => edit(b.dataset.tab)))
   $$('[data-edit]').forEach(
@@ -381,7 +402,7 @@ function setupButtons() {
     }
     el('resolution').onchange = (e) => {
       state[isAnimation() ? 'gifSize' : 'pngSize'] = Number(e.target.value)
-      if (state.model === 'chibi') refresh()
+      if (state.model === 'chibi' || (state.model === 'rig' && current().outlineWidth)) refresh()
     }
     el('expand').onclick = () => {
       $('#large').showModal()
@@ -397,7 +418,7 @@ function setupButtons() {
       useSkin(sample)
       notify(t('sampleRestored'))
     }
-    gestures(el('preview'), state, site, refresh)
+    gestures(el('preview'), state, site, updateControls)
   }
   $('#close').onclick = () => $('#large').close()
   $('#large').onclick = (e) => {

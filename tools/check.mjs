@@ -48,6 +48,14 @@ assert.equal(readCode('MC1WsKTbm').options.connectedJoints, false)
 const previousSanta = readCode('MC1m9DPKkDHVOwVwPQYFw').options
 assert.equal(previousSanta.helmet, 'santa')
 assert.equal(previousSanta.expression, 'none')
+assert.equal(previousSanta.outlineWidth, 0)
+assert.equal(previousSanta.outlineColor, '#ffffff')
+for (const k of ['browColor', 'scleraColor', 'pupilColor']) assert.equal(previousSanta[k], '')
+for (const count of [2, 4, 6, 26]) {
+  const options = { ...draw.defaults('vintage'), count }
+  const code = makeCode({ model: 'vintage', size: 512, format: 'PNG', options })
+  assert.equal(readCode(code).options.count, count)
+}
 assert.equal(previousSanta.view, 5)
 assert.equal(draw.defaults('rig').connectedJoints, true)
 for (const i of presets.keys()) {
@@ -61,6 +69,8 @@ for (const i of presets.keys()) {
     connectedJoints: i % 2 === 0,
     expression: expressions[i % expressions.length], faceX: -100 + i, faceY: 100 - i,
     faceScale: i%2 === 0 ? 55 : 125, faceManual:true, faceColor:'#d4a69c', faceCover: !!(i%2),
+    browColor: '#132456', scleraColor: '#fbfffc', pupilColor: i % 2 ? '#126285' : '',
+    outlineWidth: i % 6, outlineColor: '#245f94', count: 2,
     helmet: 'turtle',
     chestplate: 'copper',
     leggings: 'chainmail',
@@ -76,6 +86,7 @@ for (const i of presets.keys()) {
       'connectedJoints',
       'ambientColor',
       'lightColor',
+      'outlineWidth', 'outlineColor', 'count',
       ...faceFields,
       ...partScales,
       ...itemAngles,
@@ -102,6 +113,8 @@ for (const lang of ['zh', 'jp', 'ko', 'de', 'fr', 'en']) {
   assert.equal(shortToken(words.shareSteps.replace('{code}', '5VPWN7VZ')), '5VPWN7VZ')
   assert.ok(words.shareSteps.includes(words.pasteParams))
   assert.ok(words.tryModel && words.seasonApplied)
+  for (const key of ['outlineSettings', 'outlineColor', 'browColor', 'scleraColor', 'pupilColor'])
+    assert.ok(words[key]?.trim(), lang + ' · ' + key)
   assert.equal(words.viewNames.length, presets.length)
   assert.equal(words.expressionNames.length, expressions.length)
   assert.equal(words.faceGroups.length,faceGroups.length)

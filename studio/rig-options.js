@@ -71,7 +71,8 @@ export const faceGroups = [
   ],
   ['love', 'stars', 'cat', 'cool', 'pout', 'smug', 'sweat', 'dizzy'],
 ]
-export const faceFields = [
+// The original MC1 expression fields precede the portrait flag on the wire.
+export const originalFaceFields = [
   'expression',
   'faceX',
   'faceY',
@@ -80,6 +81,11 @@ export const faceFields = [
   'faceManual',
   'faceColor',
 ]
+export const faceColors = ['browColor', 'scleraColor', 'pupilColor']
+export const faceFields = [...originalFaceFields, ...faceColors]
+export const outlineFields = ['outlineWidth', 'outlineColor']
+export const outlineRange = [0, 5]
+export const stripeRange = [2, 26]
 export const faceRanges = { faceX: [-100, 100], faceY: [-100, 100], faceScale: [55, 125] }
 export const viewGroups = [
   [0, 9],

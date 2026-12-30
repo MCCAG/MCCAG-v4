@@ -7,7 +7,7 @@
 _Minecraft Cute Avatar Generator_<br>
 一张皮肤，六种画风。给自己做个头像，或是给朋友做个会挥手的表情。
 
-[![MCCAG V4.7](https://img.shields.io/badge/MCCAG-V4.7-5392ef)](https://mccag.cn/)
+[![MCCAG V4.8](https://img.shields.io/badge/MCCAG-V4.8-5392ef)](https://mccag.cn/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES%20Modules-efbd4a?logo=javascript&logoColor=white)](studio/app.js)
 [![Canvas](https://img.shields.io/badge/Canvas-2D-36aea6?logo=html5&logoColor=white)](studio/render.js)
 [![License GPL v3](https://img.shields.io/badge/License-GPLv3-8871d7)](LICENSE)
@@ -45,7 +45,14 @@ MCCAG 让你直接在浏览器里用 Minecraft 皮肤制作头像。第四代保
 
 <a name="looks"></a>
 
-## V4.7 · 2026.12.28
+## V4.8 · 2026.12.30
+
+- 在 **3D 自定义 → 描边设置** 里选择 0–5 px 的边线和颜色。默认 0 px、白色。线条沿人物和装备的外轮廓绘制，粗细按导出尺寸计算。
+- 在 **面部表情** 里单独调整眉毛、眼白、瞳孔，或点「自动取色」恢复皮肤配色。原表情名称、参数和分享码继续可用。
+- 修正下巴、掌心等底面贴图与手持物握点。手持物面板首次打开会自动加载，特色服饰可直接查看单件的立体效果。
+- 放射背景最少可设 2 条。点击左上角图标或 MCCAG 刷新当前页，重置按钮会随参数改动亮起。
+
+### 造型图鉴
 
 在「3D 自定义」里试试「迷你 → 捧脸」，配上「眨眼」和「草莓奶油」。点下表中的链接，可以先用同一张示例皮肤对比效果。
 
@@ -53,13 +60,17 @@ MCCAG 让你直接在浏览器里用 Minecraft 皮肤制作头像。第四代保
 | --- | --- |
 | [24 个视角预设](docs/views.png) | 「经典」保留原来的 9 个视角，另有 6 个动作、6 个迷你姿势和 3 个半身特写。切换后仍可微调关节。 |
 | [23 种像素表情](docs/expressions.png) | 在「面部表情」中拖动五官、调整大小。原皮肤的眼睛露出来时，开启「遮盖原五官」并调整遮盖色。选「原表情」即可还原。 |
-| [12 套新增服饰](docs/outfits.png) | 「盔甲与服饰」现有 20 套主题服装和 7 种盔甲。可穿整套，也可单独搭配头盔、胸甲、护腿和靴子。 |
+| [12 套特色服饰](docs/outfits.png) | 「盔甲与服饰」现有 20 套主题服装和 7 种盔甲。可穿整套，也可单独搭配头盔、胸甲、护腿和靴子。 |
 | [12 套节日限定预设](docs/holidays.png) | 活动期间，点击「选择模型」旁的「圣诞限定预设」「元旦限定预设」等按钮，即可套用造型，保留自己的皮肤和导出尺寸。 |
 
 节日按钮随日夜主题变色，暗色模式下的模型来源提示也更清晰。保存时会洒下像素彩带，打开分享面板会飘出爱心。开启系统的「减少动态效果」后会跳过这两种动画，导出的图片始终不带这些装饰。
 
 <details>
-<summary><b>查看 V4.6 及更早版本的更新记录</b></summary>
+<summary><b>查看 V4.7 及更早版本的更新记录</b></summary>
+
+## V4.7 · 2026.12.28
+
+新增 12 套特色服饰、23 种表情和节日限定预设，扩充至 24 个视角，优化日夜主题和分享、保存反馈。
 
 ## V4.6 · 2026.12.27
 
@@ -145,7 +156,7 @@ Q版 GIF 可选择文字上置或下置，设置 0–50 px 图文间距。文字
 分享码可解码。发送前请确认愿意分享其中的玩家信息。官网在分享或保存时会记录参数码。访问统计包含来源域名和操作类型，详情见页脚「关于我们 → 隐私政策」。
 
 > [!TIP]
-> 机器人和插件可用 [MCCAG HTTP API V4.7.0](https://github.com/MCCAG/MCCAG-v4-Api#compatibility) 还原网页分享码，包括全部 24 个视角、像素表情与特色服饰。也可以给自己的皮肤套用 [12 套节日限定预设](https://github.com/MCCAG/MCCAG-v4-Api#holidays)。
+> 机器人和插件可用 [MCCAG HTTP API V4.8.0](https://github.com/MCCAG/MCCAG-v4-Api#compatibility) 还原网页分享码，包括全部 24 个视角、像素表情与特色服饰。也可以给自己的皮肤套用 [12 套节日限定预设](https://github.com/MCCAG/MCCAG-v4-Api#holidays)。
 
 <a name="development"></a>
 
@@ -173,6 +184,8 @@ python -m http.server 8765 --bind 127.0.0.1
 
 **可选的生产构建**　将主站入口和渲染器打包，保留按需加载的模块。在仓库根目录安装构建依赖 `npm install --no-save --package-lock=false esbuild@0.25.12`，再执行 `node tools/build-fast.mjs ../MCCAG-v4-fast`。脚本只写入新的目录，已存在时会停止。先部署原项目，再把生成的文件按原路径覆盖。每次改动源码后应重新构建，脚本会更新缓存版本。线上无需安装 Node.js。
 
+**单文件离线测试**　安装上面的 esbuild 后执行 `node tools/build-offline.mjs ../MCCAG-offline.html`。双击新生成的 HTML 即可用示例或本地 PNG 测试六种模型、保存图片和完整 MC1 参数。文件内嵌字体、语言和素材，不上报访问数据，不连接线上接口。正版 ID、皮肤站和服务器短码需在联网版测试。可在命令末尾追加本地广告目录，嵌入其中的 `Big.jpg` 和 `Small.jpg`。
+
 ### 更新多语言页面
 
 [首页模板](tools/templates/home.html) 提供编辑器结构，[discovery.mjs](tools/discovery.mjs) 维护各语言的页面介绍与制作指南。编辑器的操作文案来自 [语言目录](Resources/Data/Languages)。改动后用 Node.js 22 或更高版本执行以下命令，再进行可选的生产构建。
@@ -188,7 +201,7 @@ node tools/verify.mjs
 
 ### 更新示例图和装备
 
-仓库已包含所需图片。改动示例皮肤或默认参数后，在本机安装 Playwright 和 Chromium，按需运行以下命令。
+仓库已包含所需图片。改动示例皮肤或默认参数后，在本机安装 Playwright、Chromium 和 sharp，按需运行以下命令。
 
 | 命令 | 更新内容 |
 | --- | --- |
@@ -197,7 +210,7 @@ node tools/verify.mjs
 | `node tools/example-art.mjs` | 重绘制作指南中的示例图 |
 | `node tools/check.mjs` | 检查模型默认值、视角预设与预览资源 |
 
-装备图集由 `node tools/equipment.mjs <本地资源目录>/resource_pack/textures` 生成，需要 `@napi-rs/canvas` 与 `sharp`。请保留[素材来源说明](Resources/Equipment-NOTICE.txt)。在 [rig-options.js](studio/rig-options.js) 中追加表情和服饰时，保留已有编号，避免影响旧分享码。
+装备图集由 `node tools/equipment.mjs <本地资源目录>/resource_pack/textures` 生成，需要 `@napi-rs/canvas` 与 `sharp`。只更新特色服饰时可在命令末尾加 `--keep-classic`，保留现有原版材质图标的像素和配色。请保留[素材来源说明](Resources/Equipment-NOTICE.txt)。在 [rig-options.js](studio/rig-options.js) 中追加表情和服饰时，保留已有编号，避免影响旧分享码。
 
 节日按钮读取站点服务的 `siteinfo.recommendations` 和 `siteinfo.calendar`。按北京时间匹配日期，同一天有多条有效推荐时，列表中靠后的优先。更新[备用内容](Resources/Data/SiteFallback.json)时同步这两个字段，以便首次访问且服务暂时不可用时也能显示相应预设。
 

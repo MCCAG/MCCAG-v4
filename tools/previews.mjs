@@ -1,12 +1,15 @@
-// Run from the website root with Playwright and Chromium installed.
+// Run from the website root with Playwright, Chromium and sharp installed.
 import { createServer } from 'node:http'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { chromium } from 'playwright'
+const sharp = createRequire(import.meta.url)('sharp')
 const server = createServer(async (req, res) => {
   if (req.url === '/') return res.end('<!doctype html><title>Preview builder</title>')
   const file = req.url.split('?')[0].slice(1)
-  if (!/^(studio\/[\w-]+\.js|Resources\/(Default|Items)\.png)$/.test(file)) return res.writeHead(404).end()
-  res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript' : 'image/png')
+  if (!/^(studio\/[\w-]+\.js|tools\/gear-icons\.mjs|Resources\/(Default|Items)\.png)$/.test(file))
+    return res.writeHead(404).end()
+  res.setHeader('Content-Type', file.endsWith('.png') ? 'image/png' : 'text/javascript')
   res.end(await readFile(file))
 })
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -31,41 +34,9 @@ try {
     const { backgroundColors, backgroundLimit, backgroundScale } = await import('/studio/render.js')
     const out = {}
     const { tailored } = await import('/studio/rig-options.js')
-    const { armorLayers } = await import('/studio/armor.js')
+    const { gearSheet } = await import('/tools/gear-icons.mjs')
     // Keep new costume icons in their own file. Original gear indices are shared by old MC1 codes.
-    const sheet = document.createElement('canvas')
-    const size = 72
-    sheet.width = size * tailored.length
-    sheet.height = size * 5
-    const g = sheet.getContext('2d')
-    for (const [i, name] of tailored.entries()) {
-      const o = setView(defaults('rig'), 4)
-      Object.assign(o, { helmet: name, chestplate: name, leggings: name, boots: name })
-      g.save()
-      g.translate(i * size, 0)
-      for (const row of [0, 1]) {
-        if (row) setView(o, 1)
-        g.drawImage(
-          render(skin, 'rig', o, 144, { transparent: true, quick: true, thumb: true }),
-          0,
-          row * size,
-          size,
-          size,
-        )
-      }
-      const face = (part, layer = 0) => armorLayers(part, o)[layer].faces.front
-      g.imageSmoothingEnabled = false
-      g.translate(0, size * 2)
-      g.drawImage(face('body'), 20, 12, 32, 48)
-      g.drawImage(face('ra'), 4, 12, 16, 48)
-      g.drawImage(face('la'), 52, 12, 16, 48)
-      for (const [index, part] of ['rl', 'll'].entries()) {
-        g.drawImage(face(part), 0, 0, 4, 12, 13 + index * 23, size + 3, 23, 66)
-        g.drawImage(face(part, 1), 0, 8, 4, 4, 5 + index * 33, size * 2 + 21, 29, 29)
-      }
-      g.restore()
-    }
-    out['editor/wardrobe.webp'] = sheet.toDataURL('image/webp', 0.96)
+    const wardrobe = gearSheet(skin.image, tailored, 72).toDataURL('image/png')
     // One small sprite sheet per control group, fetched only when that group is displayed.
     function strip(file, rows, size, draw) {
       const c = document.createElement('canvas')
@@ -135,8 +106,14 @@ try {
         out[name + '/' + model + '-card.webp'] = c.toDataURL('image/webp', 0.84)
       }
     }
-    return { out, source }
+    return { out, source, wardrobe }
   })
+  // A palette keeps the pixel art crisp without the chroma bleed of lossy WebP.
+  const wardrobe = await sharp(Buffer.from(images.wardrobe.split(',')[1], 'base64'))
+    .png({ palette: true, effort: 8, dither: 0 })
+    .toBuffer()
+  const icons = await sharp(wardrobe).webp({ lossless: true, effort: 6 }).toBuffer()
+  images.out['editor/wardrobe.webp'] = 'data:image/webp;base64,' + icons.toString('base64')
   await writeFile('studio/quick.js', images.source)
   for (const [file, uri] of Object.entries(images.out)) {
     if (process.argv.includes('--rig') && !['editor/rig.webp', 'editor/wardrobe.webp'].includes(file))

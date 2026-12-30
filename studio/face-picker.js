@@ -1,5 +1,5 @@
-import { expressions, faceGroups, faceRanges } from './rig-options.js'
-import { faceBox, faceLayer, naturalTone, shiftFace, withExpression } from './expressions.js'
+import { expressions, faceColors, faceGroups, faceRanges } from './rig-options.js'
+import { faceBox, faceLayer, naturalColors, naturalTone, shiftFace, withExpression } from './expressions.js'
 import { pixelContext } from './skin.js'
 
 // Move in UV space so the handles remain accurate from any camera angle.
@@ -74,16 +74,22 @@ export function facePicker(parent, state, t, refresh) {
     line.append(make('span', '', label), slider, text)
     controls.append(line)
   }
-  const tone = make('div', 'face-tone')
-  const color = make('input', '')
-  color.type = 'color'
-  color.setAttribute('aria-label', t('faceColor'))
-  color.oninput = () => {
-    o.faceColor = color.value
-    o.faceManual = true
-    update(true)
+  function colorInput(key) {
+    const input = make('input', '')
+    input.type = 'color'
+    input.dataset.key = key
+    input.setAttribute('aria-label', t(key))
+    const apply = (quick) => {
+      o[key] = input.value
+      if (key === 'faceColor') o.faceManual = true
+      update(quick)
+    }
+    input.oninput = () => apply(true)
+    input.onchange = () => (o[key] === input.value ? refresh() : apply(false))
+    return input
   }
-  color.onchange = () => refresh()
+  const tone = make('div', 'face-tone')
+  const color = colorInput('faceColor')
   const auto = press(
     t('faceAuto'),
     () => {
@@ -95,6 +101,7 @@ export function facePicker(parent, state, t, refresh) {
   const wrap = make('label', 'check-face')
   const cover = make('input', '')
   cover.type = 'checkbox'
+  cover.dataset.key = 'faceCover'
   cover.checked = o.faceCover
   cover.onchange = () => {
     o.faceCover = cover.checked
@@ -102,7 +109,26 @@ export function facePicker(parent, state, t, refresh) {
   }
   wrap.append(cover, t('faceCover'))
   tone.append(wrap, auto, color)
-  tools.append(tone)
+  const colors = make('div', 'face-colors')
+  const inputs = {}
+  for (const key of faceColors) {
+    const label = make('label', 'face-color')
+    inputs[key] = colorInput(key)
+    label.append(make('span', '', t(key)), inputs[key])
+    colors.append(label)
+  }
+  const resetColors = press(
+    t('faceAuto'),
+    () => {
+      for (const key of faceColors) o[key] = ''
+      update()
+    },
+    'gear-remove',
+  )
+  auto.setAttribute('aria-label', t('faceColor') + ' · ' + t('faceAuto'))
+  resetColors.setAttribute('aria-label', faceColors.map((key) => t(key)).join(' / ') + ' · ' + t('faceAuto'))
+  colors.append(resetColors)
+  tools.append(tone, colors)
   const face = state.skin.parts(o.arms, o.layer, o.coat).head.front
   function draw(target, opts) {
     const { base, outer } = opts.expression === 'none' ? face : withExpression(face, opts)
@@ -114,6 +140,16 @@ export function facePicker(parent, state, t, refresh) {
     ctx.drawImage(base, edge, edge, n - 2 * edge, n - 2 * edge)
     if (outer) ctx.drawImage(outer, 0, 0, n, n)
     return faceLayer(face) === 'outer' ? 1 : ratio
+  }
+  function drawIcons() {
+    for (const b of grid.children)
+      draw(b.querySelector('canvas'), {
+        ...o,
+        expression: b.dataset.expression,
+        faceX: 0,
+        faceY: 0,
+        faceScale: 100,
+      })
   }
   function show(group) {
     for (const b of tabs.children) b.setAttribute('aria-pressed', +b.dataset.faces === group)
@@ -131,18 +167,10 @@ export function facePicker(parent, state, t, refresh) {
       const icon = make('canvas', '')
       icon.width = icon.height = 76
       icon.setAttribute('aria-hidden', 'true')
-      draw(icon, {
-        ...o,
-        expression: id,
-        faceCover: true,
-        faceManual: false,
-        faceX: 0,
-        faceY: 0,
-        faceScale: 100,
-      })
       b.append(icon, make('span', '', word))
       grid.append(b)
     }
+    drawIcons()
   }
   for (const [index, label] of t('faceGroups').entries()) {
     const b = press(label, () => show(index))
@@ -181,12 +209,16 @@ export function facePicker(parent, state, t, refresh) {
     drag = null
     refresh()
   }
+  let iconKey
   function update(quick = false, initial = false) {
     for (const b of grid.children)
       b.setAttribute('aria-pressed', String(b.dataset.expression === o.expression))
     name.textContent = words[expressions.indexOf(o.expression)]
     tools.hidden = o.expression === 'none'
     if (!tools.hidden) {
+      const key = [o.expression, o.faceCover, o.faceManual, o.faceColor, ...faceColors.map((k) => o[k])].join('/')
+      if (!initial && iconKey !== key) drawIcons()
+      iconKey = key
       surfaceRatio = draw(board, o)
       Object.values(sliders).forEach((f) => f())
       back.disabled = !o.faceX && !o.faceY && o.faceScale === 100
@@ -194,6 +226,12 @@ export function facePicker(parent, state, t, refresh) {
       color.style.backgroundColor = color.value
       color.hidden = auto.hidden = !o.faceCover
       auto.disabled = !o.faceManual
+      const defaults = naturalColors(face, o.expression)
+      for (const k of faceColors) {
+        inputs[k].value = o[k] || defaults[k]
+        inputs[k].style.backgroundColor = inputs[k].value
+      }
+      resetColors.disabled = !faceColors.some((k) => o[k])
     }
     if (!initial) refresh(quick)
   }

@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import { writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
-import { equipment, armorRows, outfits, materials } from '../studio/rig-options.js'
+import { equipment, armorRows, materials, tailored, armorSlots } from '../studio/rig-options.js'
 
 const { createCanvas, loadImage } = createRequire(import.meta.url)('@napi-rs/canvas')
 const sharp = createRequire(import.meta.url)('sharp')
@@ -201,7 +201,7 @@ function costume(name) {
   )
   panel(8, 16, 4, 4, () => 0)
 }
-for (const name of outfits) costume(name)
+for (const name of Object.keys(palettes)) costume(name)
 await writeFile(new URL('Equipment.png', base), sheet.toBuffer('image/png'))
 
 // Produce the small picker from the actual rendered clothes. It never requires Items.png at runtime.
@@ -212,134 +212,67 @@ globalThis.document = {
   },
 }
 const { setArmor } = await import('../studio/armor.js')
-const { readSkin } = await import('../studio/skin.js')
-const { renderRig, setView } = await import('../studio/rig.js')
-const { defaults } = await import('../studio/render.js')
+const { gearSheet } = await import('./gear-icons.mjs')
 const { setItems, itemTile } = await import('../studio/items.js')
-const skin = readSkin(await loadImage(fileURLToPath(new URL('Default.png', base))))
+const skin = await loadImage(fileURLToPath(new URL('Default.png', base)))
 setItems(await loadImage(fileURLToPath(new URL('Items.png', base))))
 setArmor(sheet)
-const side = 48
-const picker = createCanvas(side * equipment.length, side * 5)
-const ctx = picker.getContext('2d')
-const starts = {
-  leather: 687,
-  chainmail: 691,
-  iron: 695,
-  gold: 703,
-  diamond: 699,
-  netherite: 707,
-  turtle: 1138,
-}
-const slots = ['helmet', 'chestplate', 'leggings', 'boots']
-const empty = () => createCanvas(4, 4)
-const blank = skin.parts('wide', 'off', false)
-for (const part of Object.values(blank)) {
-  if (typeof part !== 'object') continue
-  for (const face of Object.values(part)) face.base = empty()
-}
-function paint(icon, col, row, pixel = false) {
-  const source = icon.getContext('2d'),
-    { width: w, height: h } = icon
-  const raw = source.getImageData(0, 0, w, h).data
-  let l = w,
-    t = h,
-    r = -1,
-    b = -1
-  for (let i = 0; i < w * h; i++) {
-    if (raw[4 * i + 3] < 18) continue
-    const x = i % w,
-      y = Math.floor(i / w)
-    l = Math.min(l, x)
-    r = Math.max(r, x)
-    t = Math.min(t, y)
-    b = Math.max(b, y)
-  }
-  if (l > r) throw Error('Missing equipment icon: ' + equipment[col] + ' ' + row)
-  const sx = r + 1 - l,
-    sy = b + 1 - t
-  const k = (side - 6) / Math.max(sx, sy)
-  ctx.imageSmoothingEnabled = !pixel
-  ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(
-    icon,
-    l,
-    t,
-    sx,
-    sy,
-    Math.round(col * side + (side - k * sx) / 2),
-    Math.round(row * side + (side - k * sy) / 2),
-    Math.round(k * sx),
-    Math.round(k * sy),
-  )
-}
-function trouserIcon(name, boots) {
-  const icon = createCanvas(16, 16),
-    pen = icon.getContext('2d')
-  const colors = palettes[name].map((code) => '#' + code)
-  const rows = boots
-    ? [
-        '.044440.',
-        '.045440.',
-        '.088880.',
-        '.088880.',
-        '.086680.',
-        '.088880.',
-        '0888880.',
-        '0888880.',
-        '0000000.',
-      ]
-    : [
-        '..000000',
-        '..055556',
-        '..077777',
-        '..077777',
-        '..077700',
-        '..07770.',
-        '..07770.',
-        '..07770.',
-        '..07770.',
-        '..07770.',
-        '..07570.',
-        '..05550.',
-        '..00000.',
-      ]
-  rows.forEach((row, y) =>
-    [...row].forEach((index, x) => {
-      if (index === '.') return
-      pen.fillStyle = colors[index]
-      for (const col of [x, 15 - x]) pen.fillRect(col, y + 1, 1, 1)
-    }),
-  )
+// The turtle helmet is absent from Items.png (1138 is a book). Use the green
+// shell and brown straps from its local equipment texture in the classic pixel style.
+function turtleHelmet() {
+  const icon = createCanvas(16, 16)
+  const ctx = icon.getContext('2d')
+  const colors = ['#163d29', '#1b5b31', '#297d49', '#3fa442', '#47bf4a', '#70dd65', '#6d3f21', '#432212']
+  const rows = [
+    '..000000..',
+    '.02344320.',
+    '0234554320',
+    '0343223430',
+    '0234334320',
+    '0120000210',
+    '0607777060',
+    '0607777060',
+    '.70....07.',
+  ]
+  rows.forEach((line, y) => {
+    for (const [x, key] of [...line].entries()) {
+      if (key === '.') continue
+      ctx.fillStyle = colors[key]
+      ctx.fillRect(x + 3, y + 3, 1, 1)
+    }
+  })
   return icon
 }
-for (const [index, name] of equipment.entries()) {
-  if (!index) continue
-  const whole = materials.includes(name) || outfits.includes(name)
-  for (let row = 0; row <= 4; row++) {
-    if (!whole && row !== 1) continue
-    if (row && starts[name]) {
-      paint(itemTile(starts[name] + row - 1), index, row, true)
-    } else if (row && name === 'copper') {
-      const icon = createCanvas(16, 16)
-      icon
-        .getContext('2d')
-        .drawImage(await loadImage(pathFor('items/copper_' + slots[row - 1] + '.png')), 0, 0, 16, 16)
-      paint(icon, index, row, true)
-    } else if (row >= 3) {
-      paint(trouserIcon(name, row === 4), index, row, true)
-    } else {
-      const o = setView(defaults('rig'), row === 1 ? 1 : 4)
-      o.model = [-10, 22, 0]
-      o.shadows = false
-      o.floor = false
-      o.layer = 'off'
-      for (const [i, key] of slots.entries()) o[key] = row === 0 || i + 1 === row ? name : 'none'
-      paint(renderRig(blank, o, 192), index, row)
-    }
-  }
+const starts = { leather: 687, chainmail: 691, iron: 695, gold: 703, diamond: 699, netherite: 707 }
+const slots = Object.keys(armorSlots)
+const inventory = { turtle: [turtleHelmet()], copper: [] }
+for (const [name, first] of Object.entries(starts)) {
+  inventory[name] = slots.map((_, i) => itemTile(first + i))
 }
-const compressed = await sharp(picker.toBuffer('image/png'))
+for (const slot of slots) {
+  const icon = createCanvas(16, 16)
+  const image = await loadImage(pathFor('items/copper_' + slot + '.png'))
+  icon.getContext('2d').drawImage(image, 0, 0, 16, 16)
+  inventory.copper.push(icon)
+}
+// Tailored outfits have their own sheet, generated in previews.mjs.
+const columns = equipment.filter((name) => !tailored.includes(name))
+const side = 48
+const picker = gearSheet(skin, columns, side, inventory)
+const output = new URL('EquipmentIcons.png', base)
+let icons = await sharp(picker.toBuffer('image/png'))
   .png({ palette: true, compressionLevel: 9, effort: 9, dither: 0 })
   .toBuffer()
-await writeFile(new URL('EquipmentIcons.png', base), compressed)
+// A new PNG palette also changes untouched inventory colours. On a costume-only
+// refresh, copy the original material columns as RGBA after quantization.
+if (process.argv.includes('--keep-classic')) {
+  const old = await sharp(fileURLToPath(output)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  const { data, info } = await sharp(icons).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  if (old.info.width !== info.width || old.info.height !== info.height)
+    throw Error('Unexpected previous equipment icon dimensions')
+  for (let pos = 0; pos < data.length; pos += info.width * 4) {
+    old.data.copy(data, pos, pos, pos + side * materials.length * 4)
+  }
+  icons = await sharp(data, { raw: info }).png({ compressionLevel: 9 }).toBuffer()
+}
+await writeFile(output, icons)

@@ -4,6 +4,10 @@ import {
   itemAngles,
   expressions,
   faceFields,
+  faceColors,
+  outlineFields,
+  outlineRange,
+  stripeRange,
   faceRanges,
   lastView,
 } from './rig-options.js'
@@ -98,6 +102,7 @@ export function writePose(options) {
       'ambientColor',
       ...Object.keys(armorSlots),
       ...faceFields,
+      ...outlineFields,
       'laVisible',
       'raVisible',
       'raItemScale',
@@ -218,8 +223,8 @@ export function readPose(input) {
       o[k] = extra[k]
     }
   }
-  if ('faceColor' in extra) o.faceColor = color(extra.faceColor)
-  if ('ambientColor' in extra) o.ambientColor = color(extra.ambientColor)
+  for (const k of ['faceColor', 'ambientColor', 'outlineColor', ...faceColors])
+    if (k in extra && !(faceColors.includes(k) && extra[k] === '')) o[k] = color(extra[k])
   // MCCAG files created before joined limbs had two rigid pieces.
   if (p.mccag && !('connectedJoints' in extra)) o.connectedJoints = false
   for (const k of [
@@ -245,7 +250,8 @@ export function readPose(input) {
     ['bgScale', 25, 200],
     ['laItemScale', 25, 200],
     ['raItemScale', 25, 200],
-    ['count', 6, 26],
+    ['count', ...stripeRange],
+    ['outlineWidth', ...outlineRange],
     ['vignette', 0, 100],
     ['angle', 0, 360],
   ])

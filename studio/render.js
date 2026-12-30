@@ -163,6 +163,11 @@ export function defaults(model) {
         faceCover: true,
         faceManual: false,
         faceColor: '#ffe1c4',
+        browColor: '',
+        scleraColor: '',
+        pupilColor: '',
+        outlineWidth: 0,
+        outlineColor: '#ffffff',
         ambientColor: '#ffffff',
         helmet: 'none',
         chestplate: 'none',
@@ -362,7 +367,7 @@ export function render(
     d = n
   if (model === 'rig') {
     const factor = quick ? 1 : [0.65, 1, 1.65][o.quality]
-    avatar = renderRig(parts, o, Math.min(3072, Math.ceil(n * factor)), quick)
+    avatar = renderRig(parts, o, Math.min(3072, Math.ceil(n * factor)), quick, outputSize)
   } else if (pixel) {
     avatar = model === 'sprite' ? sprite(parts, o) : chibi(parts, o, phase)
     d = Math.round((n * o.scale) / 100)

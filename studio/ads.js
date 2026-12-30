@@ -16,6 +16,10 @@ export function adDisplay(offline) {
   const ad = byId('sponsor'),
     donate = byId('donate'),
     foot = document.querySelector('.footer-link[i18n="donate"]')
+  if (offline && !offline.ads) {
+    ad.hidden = true
+    return () => {}
+  }
   const big = ad.querySelector('source'),
     small = ad.querySelector('img'),
     sidebar = window.matchMedia(big.media)
@@ -125,7 +129,7 @@ export function adDisplay(offline) {
   return (ads, serverTime) => {
     const was = config
     const previousOffset = clockOffset
-    config = ads
+    config = offline ? null : ads
     if (serverTime) clockOffset = serverTime - Date.now()
     if (!last || was !== ads || Math.abs(previousOffset - clockOffset) > 1000) display()
   }

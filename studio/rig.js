@@ -1,9 +1,10 @@
 import { withExpression } from './expressions.js'
+import { outline } from './outline.js'
 import { headwear } from './headwear.js'
 import { armorLayers } from './armor.js'
 import { partScales } from './rig-options.js'
 import { canvas } from './skin.js'
-import { itemMesh, itemTile } from './items.js'
+import { itemAnchor, itemMesh, itemTile } from './items.js'
 
 // Screen coordinates: +X right, +Y down, +Z towards the camera. All lengths are in skin pixels.
 export const presets = [
@@ -369,7 +370,8 @@ function cuboid(surface) {
   surface('left', [1, -1, 1], [1, -1, -1], [1, 1, 1])
   surface('back', [1, -1, -1], [-1, -1, -1], [1, 1, -1])
   surface('top', [-1, -1, -1], [1, -1, -1], [-1, -1, 1])
-  surface('bottom', [-1, 1, 1], [1, 1, 1], [-1, 1, -1])
+  // The chin, palms and soles share the same half-turn, including their outer walls.
+  surface('bottom', [1, 1, -1], [-1, 1, -1], [1, 1, 1])
 }
 function geometry(parts, o) {
   if (o.expression && o.expression !== 'none') {
@@ -516,16 +518,17 @@ function geometry(parts, o) {
     const unit = (grip ? 0.32 : 0.44) * itemScale
     // Match the reference's hand, wrist and item rotations, converted to Y-down coordinates.
     const [rx, ry, rz] = grip ? [-1.56, 3.15, 0] : item === 750 ? [0, -1.5, 0.85] : [-3.2, 1.6, 0.65]
-    // Rotate the selected grip about its contact with the palm, including its offset.
+    // Anchor the same solid texel at the palm through scale and all three rotations.
+    const anchor = itemAnchor(img, grip)
     const palm = pivot(
       lower,
       [side * (grip ? -0.2 : 0), grip ? 4 : 4.4, 2],
       ['X', 'Y', 'Z'].map((axis) => o[id + 'Item' + axis] ?? 0),
     )
-    const wrist = pivot(palm, [0, 0, (grip ? 3.2 : 4.16) * itemScale], [rx / rad, 0, 0])
+    const wrist = pivot(palm, [0, 0, 0], [rx / rad, 0, 0])
     const gripFrame = pivot(wrist, [0, 0, 0], [0, ry / rad, 0])
     const handle = pivot(gripFrame, [0, 0, 0], [0, 0, rz / rad])
-    const at = (p) => handle(mul(p, unit))
+    const at = (p) => handle(mul(diff(p, anchor), unit))
     for (const [p, u, v, tex] of itemMesh(img)) plane(at(p), at(u), at(v), img, tex)
   }
   return { surfaces, portrait }
@@ -637,11 +640,13 @@ function raster(surfaces, size, camera, light, shadow, soft) {
   }
   return buffer || depth
 }
-export function renderRig(parts, o, size, quick = false) {
+export function renderRig(parts, o, size, quick = false, outputSize = size) {
   const { surfaces, portrait } = geometry(parts, o)
   const [l, t, r, b] = bounds(surfaces)
-  // When the head is the whole scene, fitting the bounds would cancel its own scale.
-  const fit = o.onlyHead ? 0.8 * ((o.headScale ?? 100) / 100) : 0.885
+  // Allow room for the stroke and resampling at 64 px. Explicit zoom, pan and
+  // cropped portraits stay under the user's control at every output size.
+  const room = o.outlineWidth ? 1 - (2 * (o.outlineWidth + 2)) / outputSize : 1
+  const fit = o.onlyHead ? Math.min(0.8, room) * ((o.headScale ?? 100) / 100) : Math.min(0.885, room)
   const scale = portrait
     ? (size * o.scale) / 100 / portrait.span
     : (size * fit * o.scale) / 100 / Math.max(r - l, b - t)
@@ -689,6 +694,8 @@ export function renderRig(parts, o, size, quick = false) {
     g = out.getContext('2d'),
     pixels = g.createImageData(size, size)
   pixels.data.set(raster(surfaces, size, camera, light, shadow, !quick))
+  // Measure against the exported PNG, independent of preview and supersampling.
+  if (o.outlineWidth) outline(pixels.data, size, (size * o.outlineWidth) / outputSize, o.outlineColor)
   g.putImageData(pixels, 0, 0)
   if (o.floor && !o.onlyHead) {
     g.globalCompositeOperation = 'destination-over'

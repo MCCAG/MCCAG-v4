@@ -1,171 +1,164 @@
 // Composed on a private copy of the head's front UV, before projection and lighting.
 import { canvas, pixelContext } from './skin.js'
-import { expressions } from './rig-options.js'
+import { expressions, faceFields } from './rig-options.js'
+import { drawExpression } from './expression-art.js'
 
-// Work in the skin's front 8×8 tile. Each eye occupies two skin pixels wide,
-// with half pixels only for lids, highlights and a few angled expressions.
-// One left eye is mirrored on the right. Mouths occupy the two centre columns.
-const eyes = {
-  classic: ['....', '....', 'wwxx', 'wwxx'],
-  bright: ['xxxx', 'xxxx', 'wwii', 'wwii', 'wwtt', 'wwtt'],
-  glance: ['....', 'xxxx', 'iiww', 'iiww', 'ttww', 'ttww'],
-  side: ['....', 'xxxx', 'wwii', 'wwii', 'wwtt', 'wwtt'],
-  smile: ['....', '.xx.', 'xxxx', 'x..x'],
-  wink: ['....', 'xx..', '..xx', 'xx..'],
-  close: ['....', '....', '....', 'xxxx', 'xxxx'],
-  sleepy: ['....', '....', '....', 'x..x', '.xx.'],
-  flat: ['....', 'xxxx', 'xxxx', 'wwii', 'wwii'],
-  shy: ['....', 'xxxx', 'wwii', 'wwtt', 'wwtt'],
-  alarm: ['....', 'wwww', 'wwxx', 'wwxx', 'wwww'],
-  tear: ['....', 'xxxx', 'xxxx', '.bb.', '.bw.', '.bb.', '.bb.'],
-  angry: ['xx..', 'xxxx', '..xx', 'wwii', 'wwxx'],
-  sad: ['...x', '..xx', 'xx..', 'wwii', 'wwtt'],
-  heart: ['.p.p.', 'rr.rr', 'rrrrr', '.rrr.', '..r..'],
-  star: ['..g..', '.gyg.', 'gyyyg', '.gyg.', '..g..'],
-  smug: ['..xx', 'xx..', '....', 'xxxx', 'wwii'],
-  hurt: ['....', 'xx..', '.xxx', '.xxx', 'xx..'],
-  shade: ['....', 'xxxx', 'xwxx', 'wxxx', 'xxxx'],
-  dazed: ['....', 'x..x', '.xx.', '.xx.', 'x..x'],
-  dot: ['....', '....', '.xx.', '.xx.'],
-}
-const mouths = {
-  grin: ['xwwx', '.xx.'],
-  smile: ['x..x', '.xx.'],
-  laugh: ['xrrx', '.rr.'],
-  tiny: ['.xx.'],
-  frown: ['.xx.', 'x..x'],
-  pout: ['.xx.', '..x.'],
-  round: ['.xx.', '.xx.'],
-  line: ['xxxx'],
-}
-const art = {
-  classic: ['classic'],
-  bright: ['bright'],
-  glance: ['glance', null, null, 'side'],
-  smile: ['smile', 'smile', 'blush'],
-  wink: ['wink', null, 'blush', 'bright'],
-  laugh: ['hurt', 'laugh'],
-  grin: ['classic', 'grin'],
-  shy: ['shy', 'tiny', 'blush'],
-  closed: ['close'],
-  sleepy: ['sleepy', 'round'],
-  blank: ['dot', 'line'],
-  sad: ['sad', 'frown'],
-  cry: ['tear', 'frown'],
-  mad: ['angry', 'line'],
-  wow: ['alarm', 'round'],
-  love: ['heart', 'tiny', 'blush'],
-  stars: ['star', 'laugh'],
-  cat: ['smile', 'smile', 'whisker'],
-  pout: ['hurt', 'pout', 'blush'],
-  cool: ['shade', 'grin', 'glasses'],
-  smug: ['smug', 'smile', null, 'flat'],
-  dizzy: ['dazed', 'tiny'],
-  sweat: ['flat', 'line', 'sweat'],
-}
 const stamps = new WeakMap()
 const frontCache = new WeakMap()
-const faceTones = new WeakMap()
-const eyeColors = new WeakMap()
+const profiles = new WeakMap()
 const mix = (a, b, ratio) => a.map((v, i) => Math.round(v + (b[i] - v) * ratio))
-const css = (rgb) => 'rgb(' + rgb.join(',') + ')'
+const hex = (rgb) => '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('')
+const rgb = (hex) => hex.slice(1).match(/../g).map((v) => parseInt(v, 16))
 const brightness = (c) => c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114
-const accents = { w: '#fffdf5', p: '#ffacaa', r: '#d64a61', b: '#64bffc', g: '#dc862c', y: '#fff197' }
+const distance = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]))
+const accents = {
+  h: '#fffefa',
+  p: '#ff9799',
+  r: '#e84e69',
+  d: '#b62c50',
+  b: '#62b7f1',
+  g: '#e89631',
+  y: '#ffe479',
+  k: '#252237',
+  j: '#6681ac',
+}
 
-// Sample the player's two irises independently. Rank the inner eye columns
-// above stray bangs and find the coloured row just below a dark eyelid.
-function colors(base) {
-  if (eyeColors.has(base)) return eyeColors.get(base)
-  const tile = canvas(8)
-  pixelContext(tile).drawImage(base, 0, 0, 8, 8)
-  const rgba = tile.getContext('2d').getImageData(0, 0, 8, 8).data
-  const tone = naturalTone(base)
-    .slice(1)
-    .match(/../g)
-    .map((c) => parseInt(c, 16))
-  const sample = (x, y) => [...rgba.slice((8 * y + x) * 4, (8 * y + x) * 4 + 3)]
-  const result = [2, 5].map((x) => {
+// Weight the bridge above the nose and mouth. Ignore transparent mask cutouts.
+function bridgeTone(rgba, n) {
+  const channels = [[], [], []]
+  for (const y of [3.7, 4.2, 4.5, 4.8, 5.2])
+    for (const x of [3.25, 3.75, 4.25, 4.75]) {
+      const i = (Math.floor((y * n) / 8) * n + Math.floor((x * n) / 8)) * 4
+      if (rgba[i + 3] > 150) for (let k = 0; k < 3; k++) channels[k].push(rgba[i + k])
+    }
+  return channels[0].length
+    ? channels.map((c) => c.sort((a, b) => a - b)[c.length >> 1])
+    : [255, 225, 196]
+}
+// Measure the original face once. Moving the stamp must never move the repair.
+function profile(base) {
+  if (profiles.has(base)) return profiles.get(base)
+  const n = base.width,
+    unit = n / 8
+  const rgba = base.getContext('2d').getImageData(0, 0, n, n).data
+  const tone = bridgeTone(rgba, n)
+  // A thin HD brow can fall between all eight samples of a scaled-down tile.
+  // Keep the strongest visible mark in each native Minecraft cell.
+  const pixels = Array(64).fill(tone)
+  const contrast = new Uint8Array(64)
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const i = (y * n + x) * 4
+      if (rgba[i + 3] <= 150) continue
+      const cell = Math.floor(y / unit) * 8 + Math.floor(x / unit)
+      const c = [rgba[i], rgba[i + 1], rgba[i + 2]]
+      const d = distance(c, tone)
+      if (d > contrast[cell]) {
+        pixels[cell] = c
+        contrast[cell] = d
+      }
+    }
+  const sample = (x, y) => pixels[y * 8 + x]
+  const mask = new Map()
+  function repair(x, y) {
+    const bridge = sample(x < 4 ? 3 : 4, y)
+    mask.set(y * 8 + x, hex(distance(bridge, tone) < 22 && (x < 3 || x > 4) ? bridge : tone))
+  }
+  // Keep each eye's native colour. A light outer pixel next to a contrasting
+  // inner pixel is stronger evidence than a dark strip of hair or beard.
+  let lowestEye = 0
+  const palettes = [2, 5].map((x) => {
+    const edge = x < 4 ? 1 : 6
     let iris = [94, 71, 76],
+      line = 4,
       score = -Infinity
     for (const y of [4, 5, 6, 3]) {
       const c = sample(x, y),
-        white = sample(x < 4 ? 1 : 6, y)
+        white = sample(edge, y)
+      if (y === 6 && distance(c, sample(x, 7)) < 24) continue
       const gap = brightness(white) - brightness(c)
       const saturation = Math.max(...c) - Math.min(...c)
-      const contrast = Math.abs(brightness(tone) - brightness(c))
-      const rank = gap + contrast * 0.35 + saturation * 0.62 - (y === 3 ? 70 : y === 6 ? 18 : 0)
-      if (rank > score && contrast > 22 && brightness(c) < 208 && rgba[(8 * y + x) * 4 + 3] > 150) {
+      const delta = distance(tone, c)
+      const rank = gap + delta * 0.35 + saturation * 0.5 - (y === 3 || y === 6 ? 18 : 0)
+      if (rank > score && delta > 24 && brightness(c) < 222) {
         iris = c
         score = rank
+        line = y
+      }
+    }
+    lowestEye = Math.max(lowestEye, line)
+    // Include a detached brow and both ends of a tall eye. Keep connected
+    // bangs above, cheek shading below, and the beard at the jaw line.
+    for (let y = Math.max(2, line - 2); y <= Math.min(6, line + 2); y++) {
+      const pair = distance(sample(x, y), sample(edge, y)) > 36
+      for (const col of [x, edge]) {
+        const c = sample(col, y)
+        if (y < 4 && (distance(c, sample(col, y - 1)) < 24 || distance(c, sample(x < 4 ? 0 : 7, y)) < 24))
+          continue
+        if (y === 6 && distance(c, sample(col, 7)) < 24 && distance(sample(x, 6), sample(x, 7)) < 24)
+          continue
+        if (distance(c, tone) > 28 || (pair && distance(sample(x, y), tone) > 28)) repair(col, y)
       }
     }
     const ink = mix(iris, [26, 21, 34], 0.64)
     return {
       ...accents,
-      x: css(ink),
-      i: css(iris),
-      t: css(mix(iris, [255, 227, 186], 0.33)),
-      a: css(mix(tone, [246, 89, 106], 0.59)),
+      l: hex(ink),
+      w: '#fffdf5',
+      x: hex(ink),
+      m: hex(mix(tone, brightness(tone) < 92 ? [255, 156, 135] : [86, 19, 31], 0.66)),
+      i: hex(iris),
+      t: hex(mix(iris, [255, 227, 186], 0.33)),
+      a: hex(mix(tone, [246, 89, 106], 0.59)),
     }
   })
-  eyeColors.set(base, result)
+  for (const x of [3, 4]) {
+    const side = x === 3 ? 2 : 5
+    for (const y of lowestEye < 4 ? [5, 6, 7] : [6, 7]) {
+      const c = sample(x, y)
+      if (distance(c, tone) < (y === 5 ? 50 : 20)) continue
+      if (y === 7 && distance(c, sample(side, y)) < 28) continue
+      repair(x, y)
+    }
+  }
+  const result = { mask, palettes, tone: hex(tone) }
+  profiles.set(base, result)
   return result
 }
-function stamp(id, base) {
+function sclera(palette, expression) {
+  return expression === 'classic' || expression === 'glance' ? palette.w : '#edf4ff'
+}
+export function naturalColors(front, expression) {
+  const [palette] = profile(paletteSource(front)).palettes
+  return {
+    browColor: palette.l,
+    scleraColor: sclera(palette, expression),
+    pupilColor: expression === 'classic' ? palette.x : palette.i,
+  }
+}
+function stamp(id, base, o) {
   let bank = stamps.get(base)
   if (!bank) {
     bank = new Map()
     stamps.set(base, bank)
   }
-  if (bank.has(id)) return bank.get(id)
-  const tile = canvas(12, 7),
+  const key = [o.browColor, o.scleraColor, o.pupilColor].join('/')
+  if (bank.get(id)?.key === key) return bank.get(id).tile
+  const tile = canvas(24, 14),
     g = pixelContext(tile)
-  const [left, mouth, detail, right = left] = art[id]
-  const palettes = colors(base)
-  const put = (pattern, x, y, flip = false) => {
-    const palette = palettes[+flip]
-    for (const [j, row] of pattern.entries())
-      for (let i = 0; i < row.length; i++) {
-        const c = palette[row[i]]
-        if (!c) continue
-        g.fillStyle = c
-        g.fillRect(x + (flip ? row.length - i - 1 : i), y + j, 1, 1)
-      }
-  }
-  put(eyes[left], 0, 0)
-  put(eyes[right], 12 - eyes[right][0].length, 0, true)
-  if (detail === 'blush') put(['aaa......aaa'], 0, 5)
-  if (detail === 'whisker') put(['aa........aa', 'aa........aa'], 0, 5)
-  if (detail === 'glasses') put(['xxxx'], 4, 2)
-  if (detail === 'sweat') put(['bb', 'bw', 'bb'], 0, 0)
-  if (mouth) put(mouths[mouth], 4, 7 - mouths[mouth].length)
-  bank.set(id, tile)
+  const palettes = profile(base).palettes.map((palette) => ({
+    ...palette,
+    l: o.browColor || palette.l,
+    w: o.scleraColor || sclera(palette, id),
+    i: o.pupilColor || (id === 'classic' ? palette.x : palette.i),
+    t: o.pupilColor ? hex(mix(rgb(o.pupilColor), [255, 227, 186], 0.33)) : palette.t,
+  }))
+  drawExpression(g, id, palettes, o.browColor)
+  bank.set(id, { key, tile })
   return tile
 }
-// Median samples from the nose bridge, avoiding hair, eyes, mouth and transparent pixels.
 export function naturalTone(base) {
-  if (faceTones.has(base)) return faceTones.get(base)
-  const n = base.width
-  const rgba = base.getContext('2d').getImageData(0, 0, n, n).data
-  const channels = [[], [], []]
-  for (const y of [4.3, 4.7, 5.2, 5.7, 6.2])
-    for (const x of [3.25, 3.75, 4.25, 4.75]) {
-      const i = (Math.floor((y * n) / 8) * n + Math.floor((x * n) / 8)) * 4
-      if (rgba[i + 3] > 150) for (let k = 0; k < 3; k++) channels[k].push(rgba[i + k])
-    }
-  const hex = channels[0].length
-    ? '#' +
-      channels
-        .map((c) =>
-          c
-            .sort((a, b) => a - b)
-            [c.length >> 1].toString(16)
-            .padStart(2, '0'),
-        )
-        .join('')
-    : '#ffe1c4'
-  faceTones.set(base, hex)
-  return hex
+  return profile(base).tone
 }
 // A mask or costume can use a second opaque face. In that case paint on
 // that surface, preserving its depth. Fine fringes stay in front of the skin.
@@ -175,15 +168,95 @@ export function faceLayer(front) {
   if (!visibleLayer.has(front)) {
     const n = front.outer.width / 8
     const pixels = front.outer.getContext('2d').getImageData(n, 4 * n, 6 * n, 3 * n).data
-    let covered = 0
-    for (let i = 3; i < pixels.length; i += 4) if (pixels[i] >= 200) covered++
-    visibleLayer.set(front, covered >= (0.65 * pixels.length) / 4 ? 'outer' : 'base')
+    let covered = 0,
+      bridge = 0
+    for (let y = 0; y < 3 * n; y++)
+      for (let x = 0; x < 6 * n; x++) {
+        if (pixels[(6 * n * y + x) * 4 + 3] < 200) continue
+        covered++
+        if (y < 2 * n && x >= 2 * n && x < 4 * n) bridge++
+      }
+    // Two tall eyes alone occupy 12/18 cells, but leave the bridge exposed.
+    const mask = covered >= 0.65 * 18 * n * n && bridge >= 2 * n * n
+    visibleLayer.set(front, mask ? 'outer' : 'base')
   }
   return visibleLayer.get(front)
 }
+// A raised layer can carry the eyes or mouth alone. Remove detached facial
+// details while retaining hair and frames connected to the edge of the head.
+const trimmed = new WeakMap()
+function trimmedOuter(front) {
+  const { outer, flat } = front
+  if (!outer || !flat || faceLayer(front) === 'outer') return outer
+  if (trimmed.has(front)) return trimmed.get(front)
+  const n = outer.width,
+    unit = n / 8
+  const image = outer.getContext('2d').getImageData(0, 0, n, n)
+  const data = image.data
+  const keep = new Uint8Array(n * n)
+  const queue = []
+  function visit(i) {
+    if (keep[i] || !data[i * 4 + 3]) return
+    keep[i] = 1
+    queue.push(i)
+  }
+  for (let i = 0; i < n; i++) {
+    visit(i)
+    visit(i * n)
+    visit(i * n + n - 1)
+  }
+  for (let j = 0; j < queue.length; j++) {
+    const i = queue[j]
+    if (i % n) visit(i - 1)
+    if (i % n < n - 1) visit(i + 1)
+    if (i >= n) visit(i - n)
+    if (i < n * (n - 1)) visit(i + n)
+  }
+  let result = outer
+  for (const cell of profile(flat).mask.keys()) {
+    const start = (cell >> 3) * unit * n + (cell % 8) * unit
+    for (let y = 0; y < unit; y++)
+      for (let x = 0; x < unit; x++) {
+        const i = start + y * n + x
+        if (keep[i] || data[i * 4 + 3] < 150) continue
+        data[i * 4 + 3] = 0
+        if (result === outer) result = canvas(n)
+      }
+  }
+  if (result !== outer) pixelContext(result).putImageData(image, 0, 0)
+  trimmed.set(front, result)
+  return result
+}
+function paletteSource(front) {
+  return trimmedOuter(front) !== front.outer ? front.flat : front[faceLayer(front)]
+}
+// Cache a single native-size repair per face, shared by the thumbnails,
+// editor and renders. In particular, leave transparent pixels transparent.
+function repaired(base, o) {
+  if (!o.faceCover) return base
+  const info = profile(base)
+  if (!info.mask.size) return base
+  const key = o.faceManual ? o.faceColor : ''
+  if (info.repair?.key === key) return info.repair.image
+  const image = canvas(base.width),
+    g = pixelContext(image),
+    unit = base.width / 8
+  g.drawImage(base, 0, 0)
+  g.globalCompositeOperation = 'source-atop'
+  for (const [cell, color] of info.mask) {
+    g.fillStyle = key || color
+    g.fillRect((cell % 8) * unit, (cell >> 3) * unit, unit, unit)
+  }
+  info.repair = { key, image }
+  return image
+}
 export function withExpression(front, options) {
+  if (options.expression === 'none' || !expressions.includes(options.expression)) return front
   const key = faceLayer(front)
-  return { ...front, [key]: faceTexture(front[key], options) }
+  const texture = faceTexture(front[key], options, paletteSource(front))
+  if (key === 'outer') return { ...front, base: repaired(front.base, options), outer: texture }
+  const outer = options.faceCover ? trimmedOuter(front) : front.outer
+  return { ...front, outer, base: texture }
 }
 // The eye line of most skins falls in the lower half of the front 8 × 8 tile.
 const anchor = 8 / 9
@@ -201,30 +274,23 @@ export function shiftFace(o, x, y) {
   o.faceX = value((x / (1 - w) - 0.5) * 200)
   o.faceY = value((v * 100) / (v > 0 ? 1 - anchor : anchor))
 }
-export function faceTexture(base, o) {
+export function faceTexture(base, o, source = base) {
   if (o.expression === 'none' || !expressions.includes(o.expression)) return base
-  const key = [o.expression, o.faceX, o.faceY, o.faceScale, o.faceCover, o.faceManual, o.faceColor].join('/')
+  const key = faceFields.map((k) => o[k]).join('/')
   const prior = frontCache.get(base)
-  if (prior?.key === key) return prior.image
+  if (prior?.key === key && prior.source === source) return prior.image
   const n = base.width * Math.ceil(96 / base.width)
   const image = canvas(n),
     g = pixelContext(image)
-  g.drawImage(base, 0, 0, n, n)
-  if (o.faceCover) {
-    g.fillStyle = o.faceManual ? o.faceColor : naturalTone(base)
-    // Only clear the eyes and the mouth. Do not repaint the hairline, nose or jaw.
-    const unit = n / 8
-    for (const x of [1, 5]) g.fillRect(x * unit, 4 * unit, 2 * unit, 3 * unit)
-    g.fillRect(3 * unit, 5 * unit, 2 * unit, 3 * unit)
-  }
+  g.drawImage(repaired(base, o), 0, 0, n, n)
   const r = faceBox(o)
   g.drawImage(
-    stamp(o.expression, base),
+    stamp(o.expression, source, o),
     Math.round(r.x * n),
     Math.round(r.y * n),
     Math.round(r.w * n),
     Math.round(r.h * n),
   )
-  frontCache.set(base, { key, image })
+  frontCache.set(base, { key, image, source })
   return image
 }

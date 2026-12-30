@@ -7,6 +7,7 @@ export function poseTiles(host, state, options, still) {
   let visible = !globalThis.IntersectionObserver
   const basic = () =>
     state.usingSample &&
+    !options.outlineWidth &&
     options.expression === 'none' &&
     ['helmet', 'chestplate', 'leggings', 'boots'].every((part) => options[part] === 'none')
   let revision = 0
@@ -50,6 +51,8 @@ export function poseTiles(host, state, options, still) {
       o.chestplate,
       o.leggings,
       o.boots,
+      o.outlineWidth,
+      o.outlineColor,
       ...faceFields.map((k) => o[k]),
     ].join('/')
     if (state.rigTiles?.skin !== skin || state.rigTiles.key !== key) state.rigTiles = { skin, key, tiles: [] }

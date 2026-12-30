@@ -22,8 +22,8 @@ export function editorLink(hash) {
 
 function controlKey(button) {
   if (button.classList.contains('caption-text')) return 'caption'
-  if (button.type === 'color') return 'color'
   const k = button.dataset.key || ''
+  if (button.type === 'color' && !k) return 'color'
   if (k === 'imageAngle') return 'angle'
   if (/^(?:head|body|la|ra|ll|rl)Scale$/.test(k)) return 'partScale'
   if (/^[lr]aItem[XYZ]$/.test(k)) return 'itemAngle'

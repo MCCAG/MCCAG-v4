@@ -70,7 +70,7 @@ function resource(url, image = false) {
   return resources.get(key)
 }
 async function fetchResource(url, image) {
-  if (navigator.onLine === false) throw Error('offlineError')
+  if (globalThis.MCCAG_OFFLINE || navigator.onLine === false) throw Error('offlineError')
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), image ? 16000 : 11500)
   const official =

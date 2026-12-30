@@ -16,7 +16,7 @@ import {
   setView,
 } from './quick.js'
 
-import { viewGroups } from './rig-options.js'
+import { viewGroups, outlineRange, stripeRange } from './rig-options.js'
 import { poseTiles } from './pose-tiles.js'
 import { equipmentPicker } from './equipment-picker.js'
 
@@ -25,9 +25,9 @@ function strip(group, index = 0, count = 1) {
   const node = element('i', 'still-tile')
   node.setAttribute('aria-hidden', 'true')
   const url = new URL('Resources/Previews/editor/' + group + '.webp', document.baseURI)
-  if (group === 'rig') url.searchParams.set('views', count + '-portrait')
+  if (group === 'rig') url.searchParams.set('views', count + '-48')
   if (group === 'sprite') url.searchParams.set('poses', '45-grid')
-  node.style.backgroundImage = 'url("' + url.href + '")'
+  node.style.backgroundImage = globalThis.MCCAG_OFFLINE ? 'var(--sheet-' + group + ')' : 'url("' + url.href + '")'
   node.style.backgroundSize = count * 100 + '% 100%'
   node.style.backgroundPosition = (count === 1 ? 0 : (index * 100) / (count - 1)) + '% center'
   return node
@@ -73,7 +73,6 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     details.append(element('summary', '', t(id)))
     parent.append(details)
     const build = () => {
-      if (id === 'tools') state.loadItems?.()
       parent = details
       try {
         callback()
@@ -168,6 +167,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       refresh()
       if (model === 'rig') state.poseTiles?.draw()
     }
+    return input
   }
   function toggle(name, label = t(name), rebuild = false) {
     const outer = element('label', 'toggle', label),
@@ -187,9 +187,10 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     outer.append(input)
     parent.append(outer)
   }
-  function color(parent, label, value, callback) {
+  function color(parent, label, value, callback, key) {
     const input = element('input')
     input.type = 'color'
+    if (key) input.dataset.key = key
     input.value = value
     input.style.backgroundColor = value
     input.setAttribute('aria-label', label)
@@ -442,7 +443,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
           line.append(row)
           parent.append(line)
           if (style === 'radial') {
-            slider('count', t('dialog-vintage-background-stripes'), 6, 26, '', 2)
+            slider('count', t('dialog-vintage-background-stripes'), ...stripeRange, '', 2)
             slider('vignette', t('dialog-vintage-vignette-depth'), 0, 100)
           }
         }
@@ -502,7 +503,9 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       })
       reset.className = 'angle-reset'
       field(t('itemRotation')).firstChild.append(reset)
-      for (const axis of axes) slider(key + axis, axis, -180, 180, '°')
+      const syncAngles = () => reset.toggleAttribute('data-changed', axes.some((axis) => o[key + axis] !== 0))
+      for (const axis of axes) slider(key + axis, axis, -180, 180, '°').addEventListener('input', syncAngles)
+      syncAngles()
     }
     const actions = upload(t('uploadItem'), 'item', (file) => {
       o[id + 'File'] = file
@@ -705,6 +708,12 @@ export function editor(root, state, t, refresh, notify, keep = false) {
       slider('elevation', t('elevation'), -90, 90, '°')
     })
     if (!o.onlyHead) group('tools', tools)
+    group('outlineSettings', () => {
+      slider('outlineWidth', t('dialog-vintage-border-thickness'), ...outlineRange, ' px')
+      const line = element('div', 'toggle', t('outlineColor'))
+      color(line, t('outlineColor'), o.outlineColor, (v) => (o.outlineColor = v), 'outlineColor')
+      parent.append(line)
+    })
     group('params', () => poseControls(parent, state, t, redraw, notify))
   }
   const other = { minimal: 'chibi', vintage: 'sprite', side: 'rig' }[model]
