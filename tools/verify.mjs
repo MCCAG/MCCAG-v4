@@ -13,6 +13,15 @@ import { makeCode } from '../studio/share.js'
 import { defaults } from '../studio/render.js'
 import { retryable } from '../studio/requests.js'
 
+// The admin draft uses the current editor DOM and cannot silently start public analytics.
+const frame = await readFile(new URL('../content-preview.html', import.meta.url), 'utf8')
+const pageHTML = await readFile(new URL('../index.html', import.meta.url), 'utf8')
+const ids = html => Array.from(html.matchAll(/\sid="([^"]+)"/g), match => match[1])
+assert.deepEqual(ids(frame), ids(pageHTML))
+assert.match(frame, /studio\/content-preview\.js/)
+assert.match(frame, /noindex,nofollow/)
+assert.doesNotMatch(frame, /googletagmanager|studio\/app\.js/)
+
 // Damaged entries must not suppress sync. Local defaults fill gaps without masking server edits.
 const fallback = JSON.parse(await readFile(new URL('../Resources/Data/SiteFallback.json', import.meta.url)))
 const cache = siteCache({
@@ -90,6 +99,31 @@ try {
   assert.equal((await resolveShare(full)).model, 'minimal')
   await assert.rejects(resolveShare('22223333'), /resolveError/)
   assert.equal(sent, 1)
+  // The standalone preview must support review and voting without making a request.
+  globalThis.MCCAG_OFFLINE = { content: fallback, languages: {} }
+  await import('./offline-gallery.js')
+  const { request } = globalThis.MCCAG_OFFLINE.gallery
+  const [id] = await issueCodes([full])
+  assert.match(id, /^[2-9A-HJ-NP-Z]{8}$/)
+  assert.equal((await resolveShare(id)).size, 128)
+  const list = async (view, avoid = []) =>
+    (await request('gallery', { view, page: 1, turn: 0, avoid })).items
+  const send = async () => (await request('gallerySubmit', {token:id})).status
+  assert.equal(await send(), 'submitted')
+  assert.equal(await send(), 'pending')
+  assert.equal((await list('pending'))[0].token, id)
+  for (const view of ['mix','latest','hot']) assert.ok(!(await list(view)).some(r=>r.token===id))
+  await assert.rejects(request('galleryLike', {token:id}))
+  await request('review', {token:id, decision:'approve'})
+  assert.equal((await list('latest'))[0].token, id)
+  const first = (await list('mix')).map(row=>row.token)
+  assert.equal(new Set(first).size, 6)
+  assert.ok((await list('mix',first)).every(row=>!first.includes(row.token)))
+  const top = (await list('hot'))[0]
+  for (let i=0; i<2; i++)
+    assert.equal((await request('galleryLike',{token:top.token})).likes,top.likes+1)
+  assert.equal(new Set((await list('hot')).map(row=>row.token)).size,6)
+  assert.equal(sent, 1)
 } finally {
   delete globalThis.MCCAG_OFFLINE
   globalThis.fetch = originalFetch
@@ -116,4 +150,4 @@ assert.equal(saved.name, 'MCCAG-rig-view3.png')
 assert.equal(saved.blob.size, 128)
 assert.equal(saved.blob.options.head[0], 0)
 assert.deepEqual(saved.blob.options, saved.frozen.options)
-console.log('Site cache, entry privacy, skin profiles, sharing and export snapshot OK.')
+console.log('Site cache, entry privacy, skin profiles, sharing, gallery and export snapshot OK.')

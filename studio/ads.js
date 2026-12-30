@@ -39,7 +39,7 @@ export function adDisplay(offline) {
       !/^([a-zA-Z0-9 _.-]|[^\x00-\x7F])+\.(png|jpe?g|webp|gif|avif)$/i.test(file.name)
     )
       return null
-    return serviceRoot + 'Ads/' + encodeURIComponent(file.name) + '?v=' + encodeURIComponent(file.version)
+    return serviceRoot + '?api=art&file=' + encodeURIComponent(file.name) + '&v=' + encodeURIComponent(file.version)
   }
   // Cache just the artwork actually displayed. Cache Storage is optional on locked-down browsers.
   const db = 'mccag:ads:v1'

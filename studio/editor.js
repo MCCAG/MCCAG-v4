@@ -1,3 +1,4 @@
+import { editorTip } from './content.js'
 import { element, button, syncRange } from './dom.js'
 import { rangeValue } from './range-value.js'
 import { itemPicker } from './item-picker.js'
@@ -5,6 +6,7 @@ import { poseControls } from './pose-controls.js'
 import { menu } from './menus.js'
 import {
   defaults,
+  models,
   backgroundColors,
   backgroundLimit,
   backgroundScale,
@@ -42,6 +44,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
   const opened = keep ? [...root.querySelectorAll('details[open]')].map((n) => n.dataset.id) : []
   const oldGrid = root.querySelector('.sampleGrid.scroll')
   const offset = keep && oldGrid?.dataset.mode === String(o.animate) ? oldGrid.scrollTop : 0
+  state.tipObserver?.disconnect()
   scroller.querySelector('.model-tip-space')?.remove()
   state.sampleObserver?.disconnect()
   delete state.sampleObserver
@@ -237,7 +240,7 @@ export function editor(root, state, t, refresh, notify, keep = false) {
           notify(t('backgroundUploaded'))
         }
       } catch (e) {
-        notify(t(e.message) || t('fileError'), true)
+        notify(t(e.message) ?? t('fileError'), true, false, 'file')
       }
       input.value = ''
     }
@@ -708,43 +711,49 @@ export function editor(root, state, t, refresh, notify, keep = false) {
     })
     group('params', () => poseControls(parent, state, t, redraw, notify))
   }
-  const other = { minimal: 'chibi', vintage: 'sprite', side: 'rig' }[model]
-  if (tab === 'style' && other && matchMedia('(min-width:981px)').matches) {
-    const space = element('div', 'model-tip-space')
+  const prompts = t('modelPrompt')
+  editorTip(scroller, model, tab, models.filter((name) => prompts[name]), (other) => {
     const tip = button('', () => document.querySelector('[data-model="' + other + '"]').click())
     tip.className = 'model-tip'
     const scene = element('div', 'tip-figure')
     const avatar = element('canvas')
-    if (!skin) scene.classList.add('tip-loading')
-    if (skin) {
-      avatar.width = avatar.height = 152
-      const opts = defaults(other)
-      opts.scale = 100
-      if (other === 'sprite') {
-        opts.pose = 'reach'
-        opts.facing = 'right'
-      }
-      const cache = (state.tipCache ??= new Map())
-      if (state.tipOwner !== skin) {
-        cache.clear()
-        state.tipOwner = skin
-      }
-      if (!cache.has(other))
-        cache.set(
-          other,
-          render(skin, other, opts, 152, { quick: true, phase: 0.18, thumb: true, transparent: true }),
-        )
-      paint(avatar, cache.get(other))
-    }
+    scene.classList.add('tip-loading')
     scene.append(avatar)
+    // A compact tip can be far below a long list of controls. Don't pay for a
+    // second render until the selected model tip is near the visible panel.
+    if (skin) {
+      state.tipObserver = new IntersectionObserver(([entry], observer) => {
+        if (!entry.isIntersecting || !avatar.isConnected) return
+        observer.disconnect()
+        avatar.width = avatar.height = 152
+        const opts = defaults(other)
+        opts.scale = 100
+        if (other === 'sprite') {
+          opts.pose = 'reach'
+          opts.facing = 'right'
+        }
+        const cache = (state.tipCache ??= new Map())
+        if (state.tipOwner !== skin) {
+          cache.clear()
+          state.tipOwner = skin
+        }
+        if (!cache.has(other))
+          cache.set(
+            other,
+            render(skin, other, opts, 152, { quick: true, phase: 0.18, thumb: true, transparent: true }),
+          )
+        paint(avatar, cache.get(other))
+        scene.classList.remove('tip-loading')
+      }, { rootMargin: '120px' })
+      state.tipObserver.observe(avatar)
+    }
     const text = element('span', 'tip-message')
     text.append(
-      element('span', '', t('modelPrompt')[other]),
+      element('span', '', prompts[other]),
       element('strong', '', t('tryModel').replace('{model}', t('modelNames')[other]) + ' →'),
     )
     tip.append(scene, text)
-    space.append(tip)
-    scroller.append(space)
-  }
+    return tip
+  })
   scroller.scrollTop = scroll
 }

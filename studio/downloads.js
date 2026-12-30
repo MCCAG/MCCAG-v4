@@ -18,7 +18,7 @@ async function saveViews(engine, skin, snapshot, progress, site) {
     (v) => progress(Math.round(v * codes.length) + ' / ' + codes.length), engine.png)
   engine.saveFile(blob, 'MCCAG-3D-' + size + 'px.zip')
   engine.celebrate('save')
-  engine.issueCodes(codes).catch(() => codes).then((tokens) => site.save('rig', tokens, 'zip'))
+  engine.issueCodes(codes).then(tokens => site.save('rig', tokens, 'zip')).catch(() => site.fault('save', true))
 }
 
 export async function saveSnapshot({ engine, skin, snapshot, allViews, prepareShare, prepareRig, progress, site }) {

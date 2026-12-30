@@ -7,7 +7,7 @@
 _Minecraft Cute Avatar Generator_<br>
 一张皮肤，六种画风。给自己做个头像，或是给朋友做个会挥手的表情。
 
-[![MCCAG V4.8](https://img.shields.io/badge/MCCAG-V4.8-5392ef)](https://mccag.cn/)
+[![MCCAG V4.9](https://img.shields.io/badge/MCCAG-V4.9-5392ef)](https://mccag.cn/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES%20Modules-efbd4a?logo=javascript&logoColor=white)](studio/app.js)
 [![Canvas](https://img.shields.io/badge/Canvas-2D-36aea6?logo=html5&logoColor=white)](studio/render.js)
 [![License GPL v3](https://img.shields.io/badge/License-GPLv3-8871d7)](LICENSE)
@@ -20,7 +20,7 @@ _Minecraft Cute Avatar Generator_<br>
 
 ## 📖 项目简介
 
-MCCAG 让你直接在浏览器里用 Minecraft 皮肤制作头像。第四代保留了不死图腾、复古风和 2D 侧身，加入 Q版 侧身、Q版 GIF 和 3D 自定义。下面六张图都用了[同一张示例皮肤](Resources/Default.png)。
+MCCAG 是一个在浏览器里制作 Minecraft 头像的工具。输入正版 ID 或上传皮肤，就能制作像素头像、动态表情和 3D 造型。还可以在[灵感社区](https://mccag.cn/?inspiration)找到喜欢的作品，换上自己的皮肤试一试。下面六张图都用了[同一张示例皮肤](Resources/Default.png)。
 
 <div align="center">
   <img width="15%" src="docs/minimal.png" alt="不死图腾，全身像">
@@ -44,6 +44,13 @@ MCCAG 让你直接在浏览器里用 Minecraft 皮肤制作头像。第四代保
 | **3D 自定义** | 从 24 个视角预设开始，换表情和服饰，再调关节、手持物与灯光 | `MC1WrC51M` |
 
 <a name="looks"></a>
+
+## V4.9 · 2026.12.31
+
+- 新增[灵感社区](https://mccag.cn/?inspiration)。无需登录即可浏览推荐、精选、周榜和月榜，点开作品即可试用造型或复制分享码。
+- 注册后可以投稿、点赞、收藏和举报。个人页可以查看作品状态，审核结果和下架原因会通过邮件告知。
+- 社区里的 GIF 和动态 PNG 会在进入视野后自动播放。手机主页精简了预览按钮，平板和电脑仍可全屏查看。
+- 修正了部分皮肤的 3D 贴图方向。关于页面更新了六种语言的介绍和联系方式，反馈、合作、隐私与申诉请联系 [支持邮箱](mailto:support@mccag.cn)。
 
 ## V4.8 · 2026.12.30
 
@@ -158,7 +165,7 @@ Q版 GIF 可选择文字上置或下置，设置 0–50 px 图文间距。文字
 分享码可解码。发送前请确认愿意分享其中的玩家信息。官网在分享或保存时会记录参数码。访问统计包含来源域名和操作类型，详情见页脚「关于我们 → 隐私政策」。
 
 > [!TIP]
-> 机器人和插件可用 [MCCAG HTTP API V4.8.0](https://github.com/MCCAG/MCCAG-v4-Api#compatibility) 还原网页分享码，包括全部 24 个视角、像素表情与特色服饰。也可以给自己的皮肤套用 [12 套节日限定预设](https://github.com/MCCAG/MCCAG-v4-Api#holidays)。
+> 机器人和插件可用 [MCCAG HTTP API V4.9.0](https://github.com/MCCAG/MCCAG-v4-Api#compatibility) 还原网页分享码，包括全部 24 个视角、像素表情与特色服饰。也可以给自己的皮肤套用 [12 套节日限定预设](https://github.com/MCCAG/MCCAG-v4-Api#holidays)。
 
 <a name="development"></a>
 
@@ -166,7 +173,7 @@ Q版 GIF 可选择文字上置或下置，设置 0–50 px 图文间距。文字
 
 **直接部署**　从[最新发行版](https://github.com/MCCAG/MCCAG-v4/releases/latest)下载 `MCCAG-v4-Website.zip`，将 `Website/` 内的文件放到站点根目录。压缩包已经构建，保留了延迟加载和静态资源版本。只想制作头像可以直接访问[在线编辑器](https://mccag.cn/)。
 
-**自建站点**　使用自己的域名时，从源码修改 [serviceRoot](studio/environment.js)，在配套服务端允许新来源，再按下方步骤重新构建。官方服务有来源限制。独立的 [HTTP API](https://github.com/MCCAG/MCCAG-v4-Api) 用于程序出图，不能代替编辑器的站点服务。
+**自建站点**　使用自己的域名时，从源码修改 [serviceRoot](studio/environment.js)，在配套服务端允许新来源，再按下方步骤重新构建。官方服务有来源限制。灵感社区、登录和短码需要配套站点服务。独立的 [HTTP API](https://github.com/MCCAG/MCCAG-v4-Api) 用于程序出图，不能代替编辑器的站点服务。
 
 ### 本地预览
 
@@ -269,7 +276,7 @@ node tools/verify.mjs
 
 **喜欢 MCCAG？欢迎点亮一颗 ⭐ Star**
 
-Made with ❤️ by [Keishi](https://space.bilibili.com/23785358/) & [LonelySail](https://github.com/Lonely-Sails/)
+Made with ❤️ by [Keishi](https://github.com/Natsusomekeishi) & [LonelySail](https://github.com/Lonely-Sails/)
 
 [项目主页](https://github.com/MCCAG/) · [QQ 交流群 597688340](https://qm.qq.com/q/apvmPE1Wes) · [爱发电](https://afdian.com/a/Keishi/)
 

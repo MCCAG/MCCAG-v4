@@ -131,7 +131,7 @@ p {
 .language-selector-item {
   padding: 10px;
   cursor: pointer;
-  transition: background-color var(--transition-normal);
+  transition: background-color .13s;
 }
 .language-selector-item:hover {
   background: var(--theme-color-alpha);
@@ -750,6 +750,7 @@ nav {
   gap: 10px;
   border-radius: 10px;
   padding: 7px 10px;
+  -webkit-tap-highlight-color: transparent;
   line-height: 1.1;
   color: var(--theme-color);
   background: white;
@@ -1212,6 +1213,12 @@ a.inspiration:hover,
 .floating:hover {
   background: white;
   color: #1d59b3;
+}
+/* Keep the preview control on tablets, including the single-column layout. */
+@media (max-width: 540px), (orientation: landscape) and (pointer: coarse) and (max-height: 480px) {
+  .generate .stage > .expand.floating {
+    display: none;
+  }
 }
 .restore {
   left: 10px;
@@ -1795,20 +1802,52 @@ dialog::backdrop {
   font-size: 14px;
   color: #666;
 }
-#dont-show-again {
+/* Non-switch choices stay native form controls with one focus, check and radio treatment. */
+input:is([type='checkbox'],[type='radio']):not(.toggle input) {
+  -webkit-appearance: none;
   appearance: none;
+  display: inline-grid;
+  place-content: center;
+  vertical-align: middle;
+  flex: 0 0 18px;
+  box-sizing: border-box;
   width: 18px;
   height: 18px;
-  flex: none;
-  border: 1px solid #ccc;
-  border-radius: 50%;
-  margin: 0 10px 0 0;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid #a5bde0;
+  border-radius: 5px;
+  background-color: var(--white);
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: background-color .15s, border-color .15s;
 }
-#dont-show-again:checked {
-  border-color: var(--theme-color);
-  background-color: var(--theme-color);
+input[type='radio']:not(.toggle input) {border-radius: 50%}
+input:is([type='checkbox'],[type='radio']):not(.toggle input)::before {
+  content: '';
+  width: 11px;
+  height: 8px;
+  background: white;
+  clip-path: polygon(0 42%, 15% 23%, 39% 63%, 85% 0, 100% 18%, 39% 100%);
+  transform: scale(0);
+  transition: transform .13s;
+}
+input[type='radio']:not(.toggle input)::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  clip-path: none;
+}
+input:is([type='checkbox'],[type='radio']):not(.toggle input):checked {
+  border-color: var(--action-bg, var(--theme-color));
+  background-color: var(--action-bg, var(--theme-color));
+}
+input:is([type='checkbox'],[type='radio']):not(.toggle input):checked::before {transform: scale(1)}
+input:is([type='checkbox'],[type='radio']):focus-visible {outline: 2px solid var(--blue);outline-offset: 3px}
+input:is([type='checkbox'],[type='radio']):disabled {opacity: .55;cursor: not-allowed}
+input:is([type='checkbox'],[type='radio']):not(.toggle input):enabled:hover {border-color: var(--theme-color)}
+.alert-checkbox {gap: 9px}
+@media(prefers-reduced-motion:reduce) {
+  input:is([type='checkbox'],[type='radio'])::before {transition:none !important}
 }
 .alert-footer .button {
   width: auto;
@@ -2013,6 +2052,9 @@ dialog::backdrop {
     --inset: 6%;
   }
   .header-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
     height: 62px;
     padding: 10px 12px;
   }
@@ -2893,12 +2935,16 @@ dialog::backdrop {
     padding: 7px 15px;
   }
 }
-/* A suggestion only uses spare panel space and cannot create a scrollbar. */
+/* The last flex item takes the remaining space. Its compact size stays in
+   normal document flow, so longer forms scroll to the tip after the controls. */
 .model-tip-space {
-  display: none;
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 96px;
+  min-height: 96px;
+  container: tiparea / size;
 }
 @media (min-width: 981px) {
-  /* Keep the controls aligned with the heading. The suggestion has its own equal gutters. */
   .settings-body:has(> .model-tip-space) {
     padding: 8px 0 0;
   }
@@ -2906,71 +2952,76 @@ dialog::backdrop {
     margin-inline: var(--inset);
     container-type: inline-size;
   }
-  .model-tip-space {
-    display: grid;
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-    flex: 1 1 0;
-    min-height: 0;
-    overflow: hidden;
-    container: tiparea / size;
-  }
 }
 .model-tip {
-  display: none;
+  text-decoration: none;
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 6px;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 10px;
+  background: linear-gradient(125deg, #eefbff, #f1f4ff);
+  transition: background 0.2s;
 }
-@container tiparea (min-height: 120px) {
+.tip-figure {
+  position: relative;
+  flex: none;
+  width: clamp(60px, min(30cqw, 60cqh), 108px);
+  aspect-ratio: 1;
+}
+.tip-figure :is(canvas, svg, .still-tile) {
+  width: 100%;
+  height: 100%;
+  transition: transform 0.3s;
+  filter: drop-shadow(0 4px 3px #5578c233);
+}
+.tip-figure::after {
+  top: 18%;
+  right: 8%;
+  transform: scale(0.65);
+}
+.model-tip:hover .tip-figure :is(canvas, svg, .still-tile),
+.model-tip:focus-visible .tip-figure :is(canvas, svg, .still-tile) {
+  transform: translateY(-4px) rotate(-6deg);
+}
+.model-tip:hover {
+  background: linear-gradient(125deg, #e1f6ff, #e7edff);
+}
+.tip-message {
+  color: #567599;
+  font-size: 14px;
+  line-height: 1.55;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.tip-message strong {
+  color: #3576da;
+  font-size: 15px;
+  font-weight: 400;
+}
+@container tiparea (max-height: 119px) {
   .model-tip {
-    margin: 16px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 6px;
+    margin: 12px 16px 14px;
+    padding: 5px 8px;
     gap: 10px;
-    text-align: left;
-    cursor: pointer;
-    border-radius: 10px;
-    background: linear-gradient(125deg, #eefbff, #f1f4ff);
-    transition: background 0.2s;
   }
-  .tip-figure {
-    position: relative;
-    flex: none;
-    width: clamp(60px, min(30cqw, 60cqh), 108px);
-    aspect-ratio: 1;
-  }
-  .tip-figure :is(canvas, .still-tile) {
-    width: 100%;
-    height: 100%;
-    transition: transform 0.3s;
-    filter: drop-shadow(0 4px 3px #5578c233);
-  }
-  .tip-figure::after {
-    top: 18%;
-    right: 8%;
-    transform: scale(0.65);
-  }
-  .model-tip:hover .tip-figure :is(canvas, .still-tile),
-  .model-tip:focus-visible .tip-figure :is(canvas, .still-tile) {
-    transform: translateY(-4px) rotate(-6deg);
-  }
-  .model-tip:hover {
-    background: linear-gradient(125deg, #e1f6ff, #e7edff);
-  }
-  .tip-message {
-    color: #567599;
-    font-size: 14px;
-    line-height: 1.55;
-    display: grid;
-    gap: 4px;
-    overflow-wrap: anywhere;
-  }
-  .tip-message strong {
-    color: #3576da;
-    font-size: 15px;
-    font-weight: 400;
-  }
+  .tip-figure { width: 54px; }
+  .tip-figure::after { transform: scale(.5); }
+  .tip-message { font-size: 13px; line-height: 1.3; gap: 3px; }
+  .tip-message strong { font-size: 14px; }
 }
-@container tiparea (min-height: 224px) {
+@media (max-width: 980px) {
+  .model-tip-space { flex: none; height: 76px; min-height: 76px; margin-top: 16px; }
+  .model-tip { margin: 0; }
+}
+@container tiparea (min-height: 268px) {
   .model-tip {
     flex-direction: column;
     text-align: center;
@@ -3232,8 +3283,7 @@ dialog::backdrop {
     .file-upload-label,
     .item-pages button[aria-pressed='true'],
     #share-dialog #share-copy,
-    .toggle input[type='checkbox']:checked,
-    #dont-show-again:checked
+    .toggle input[type='checkbox']:checked
   ) {
   background: var(--action-bg);
   color: #fff;
@@ -3420,6 +3470,7 @@ dialog::backdrop {
   opacity: 1;
 }
 .pose-loading::before, .model[aria-busy='true']::before, .stage.loading::before, #mini.loading::before, .tip-figure.tip-loading::before,
+:where(.gal-art,.gal-grid,.gal-submit-form button,#share-publish,#gallery-open)[aria-busy=true]::before,
 .advertisement-image:not(.art-ready)::before {
   content: '';
   position: absolute;
@@ -3453,6 +3504,7 @@ dialog::backdrop {
 }
 @media (prefers-reduced-motion: reduce) {
   .pose-loading::before, .model[aria-busy='true']::before, .stage.loading::before, #mini.loading::before, .tip-figure.tip-loading::before,
+  :where(.gal-art,.gal-grid,.gal-submit-form button,#share-publish,#gallery-open)[aria-busy=true]::before,
   .advertisement-image:not(.art-ready)::before { animation: none }
   .advertisement-image img { transition: none }
 }
@@ -3464,6 +3516,17 @@ dialog::backdrop {
 #makers,#friends{display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
 #makers:empty,#friends:empty{display:none}
 .community {overflow-wrap:anywhere;line-height:1.35;white-space:normal;min-height:34px}
+#gallery-open svg {flex:none}
+#gallery-open {height:auto;padding:6px 7px}
+:is(#gallery-open,#share-publish)[aria-busy=true] {position:relative;--dot:7px}
+:is(#gallery-open,#share-publish)[aria-busy=true] > * {visibility:hidden}
+#share-publish i {display:flex}
+#share-publish svg {width:17px;height:17px}
+#share-dialog .share-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#share-dialog .share-actions .button {height:auto;min-height:38px;padding:6px;line-height:1.35;overflow-wrap:anywhere}
+@media(max-width:980px){.models #gallery-open {justify-self:center;grid-column:1/-1;margin:0 12px 10px;max-width:calc(100% - 24px);min-height:30px}}
+@media(max-width:400px){#share-dialog .share-actions .button {font-size:13px}}
+@media(max-width:340px){#share-dialog .share-actions .button :is(i,svg){display:none}}
 .contact-jump{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
 #contact-section .contact-row {
   text-decoration:none;display:grid;grid-template-columns:38px minmax(0,1fr) auto;
@@ -3535,8 +3598,8 @@ button, select, textarea, input:not([type='color'],[type='range'],[type='radio']
   border-color: var(--theme-color);
   box-shadow: 0 0 0 3px var(--theme-color-alpha);
 }
-.part-menu { padding: 4px; border: 1px solid var(--theme-color-alpha); box-sizing: border-box }
-.part-menu .language-selector-item {
+.language-selector-list { padding: 4px; border: 1px solid var(--theme-color-alpha); box-sizing: border-box }
+.language-selector-list .language-selector-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3546,7 +3609,8 @@ button, select, textarea, input:not([type='color'],[type='range'],[type='radio']
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.part-menu .language-selector-item[aria-selected='true']::after {
+.language-selector-list .language-selector-item[aria-selected='true'] {background-color:var(--theme-color-alpha)}
+.language-selector-list .language-selector-item[aria-selected='true']::after {
   content: '';
   width: 8px;
   height: 4px;
@@ -3807,7 +3871,6 @@ details:not([open]) .expression-name { display:none; }
 .face-tone, .check-face { display:flex; gap:7px; align-items:center; flex-wrap:wrap; }
 .face-tone {margin:12px 0 6px;}
 .check-face {margin-right:auto;cursor:pointer;}
-.check-face input {accent-color:var(--blue); width:16px; height:16px; margin:0;}
 .face-colors {
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto; gap:8px;
   align-items:end; margin:12px 0 6px; font-size:13px; color:var(--blue);
@@ -3825,3 +3888,26 @@ details:not([open]) .expression-name { display:none; }
   .face-row {gap:8px;}
   .face-range {grid-template-columns:28px minmax(0,1fr) 54px;gap:4px;}
 }
+
+/* One shared row on small screens. Keep the two links independent and easy to tap. */
+@media (max-width: 980px) {
+  .models .mobile-credit {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    justify-content: center;
+    gap: clamp(6px, 2vw, 18px);
+    margin: 0 var(--inset) 8px;
+  }
+  .mobile-credit a { min-height: 30px; white-space: nowrap; }
+  .mobile-credit a span { overflow: hidden; text-overflow: ellipsis; }
+  .mobile-credit i { display: inline-flex; flex-shrink: 0; }
+  .mobile-credit #studio-contact { flex-shrink: 0; max-width: 54%; }
+  .mobile-credit #studio-contact::before {
+    content: ''; height: 1em; width: 1px; background: currentColor; opacity: .25;
+    margin-right: clamp(2px, 1.25vw, 10px);
+  }
+}
+#studio-contact[hidden] { display: none; }
+
+#post-changes { font-size: 13px; line-height: 1.5; color: var(--ink); margin: 3px 0; padding: 9px 12px; border-radius: 10px; background: color-mix(in srgb, var(--blue) 9%, transparent); }
+#post-changes:empty { display: none; }

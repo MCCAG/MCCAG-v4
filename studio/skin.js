@@ -36,6 +36,9 @@ export function readSkin(image) {
           opaqueHat = false
           break
         }
+  // Classic renderers sample the image directly, bypassing parts(). Normalize the old
+  // opaque filler on our private canvas so both render paths see the same empty hat.
+  if (opaqueHat) ctx.clearRect(32 * hd, 0, 32 * hd, 16 * hd)
   const cache = new Map()
   function parts(arms = 'auto', layer = 'raised', coat = true) {
     const arm = (arms === 'auto' ? slim : arms === 'slim') ? 3 : 4
@@ -113,7 +116,7 @@ export function readSkin(image) {
     cache.set(key, result)
     return result
   }
-  return { image, old, hd, slim, parts }
+  return { image: opaqueHat ? input : image, old, hd, slim, parts }
 }
 
 // Expand only the opaque silhouette, retaining square corners at sprite resolution.

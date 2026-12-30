@@ -310,18 +310,21 @@ function voxelEdges(texture, uv) {
   const w = Math.ceil(width / step),
     h = Math.ceil(height / step),
     edges = []
+  // Follow the same UV transform as the colored face. A reversed bottom
+  // must reverse the contour samples too, including cutouts on the outer layer.
+  const texelU = x => uv[0] + uv[2] * ((x + 0.5) / w)
   const occupied = (x, y) =>
     x >= 0 &&
     x < w &&
     y >= 0 &&
     y < h &&
     img.data[
-      ((start + Math.floor(((y + 0.5) * height) / h)) * width + Math.floor(((x + 0.5) * width) / w)) * 4 + 3
+      ((start + Math.floor(((y + 0.5) * height) / h)) * width + Math.floor(texelU(x) * width)) * 4 + 3
     ] > 0
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       if (!occupied(x, y)) continue
-      const c = [(x + 0.5) / w, uv[1] + (uv[3] * (y + 0.5)) / h, 0, 0]
+      const c = [texelU(x), uv[1] + (uv[3] * (y + 0.5)) / h, 0, 0]
       if (!occupied(x - 1, y)) edges.push([x / w, y / h, x / w, (y + 1) / h, c])
       if (!occupied(x + 1, y)) edges.push([(x + 1) / w, (y + 1) / h, (x + 1) / w, y / h, c])
       if (!occupied(x, y - 1)) edges.push([(x + 1) / w, y / h, x / w, y / h, c])
@@ -371,7 +374,7 @@ function cuboid(surface) {
   surface('left', [1, -1, 1], [1, -1, -1], [1, 1, 1])
   surface('back', [1, -1, -1], [-1, -1, -1], [1, 1, -1])
   surface('top', [-1, -1, -1], [1, -1, -1], [-1, -1, 1])
-  // The chin, palms and soles share the same half-turn, including their outer walls.
+  // Keep the outward winding. Its negative X axis is compensated in the UVs below.
   surface('bottom', [1, 1, -1], [-1, 1, -1], [1, 1, 1])
 }
 function geometry(parts, o) {
@@ -423,7 +426,10 @@ function geometry(parts, o) {
         const tex = faces ? faces[id] : parts[skin][id][outer ? 'outer' : 'base']
         const vertical = id !== 'top' && id !== 'bottom'
         if (faces && ((section === 1 && id === 'bottom') || (section === 2 && id === 'top'))) return
-        const uv = section && vertical ? [0, section === 1 ? 0 : 0.5, 1, 0.5] : [0, 0, 1, 1]
+        // Skin columns run in the same left-to-right direction on both caps.
+        // The last row of the bottom texture touches the front edge.
+        const uv = id === 'bottom' ? [1, 0, -1, 1]
+          : section && vertical ? [0, section === 1 ? 0 : 0.5, 1, 0.5] : [0, 0, 1, 1]
         const p = at(start),
           U = diff(at(right), p),
           V = diff(at(down), p)
@@ -433,7 +439,7 @@ function geometry(parts, o) {
         for (let i = 1; i < limits.length; i++) {
           const y = limits[i - 1],
             h = limits[i]
-          const tile = [0, uv[1] + y * uv[3], 1, (h - y) * uv[3]]
+          const tile = [uv[0], uv[1] + y * uv[3], uv[2], (h - y) * uv[3]]
           quad(
             world(loc(0, y)),
             world(loc(1, y)),
@@ -592,7 +598,9 @@ function raster(surfaces, size, camera, light, shadow, soft) {
           v = ax * mx + ay * my
         if (u < 0 || v < 0 || u >= 1 || v >= 1) continue
         if (f.tri && (f.tri > 0 ? u + v >= 1 : u + v > 1)) continue
-        const z = p[2] + u * U[2] + v * V[2] - (f.wall ? 0.002 : 0),
+        // Compare at buffer precision. Otherwise two coplanar sleeves or legs
+        // alternate ownership from pixel to pixel as the first write rounds.
+        const z = Math.fround(p[2] + u * U[2] + v * V[2] - (f.wall ? 0.002 : 0)),
           k = y * size + x
         if (z < depth[k]) continue
         const i =

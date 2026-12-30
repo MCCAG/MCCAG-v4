@@ -1,3 +1,4 @@
+import { galleryStyles } from './gallery-style.mjs'
 // Optional, reproducible overlay for the static site. The server needs neither Node.js nor a bundler.
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
@@ -30,21 +31,28 @@ async function bundle(file, external = []) {
   })
   outputs.set(
     file.replace(/\.js$/, '-fast.js'),
-    result.outputFiles[0].text.replaceAll('./engine.js', './engine-fast.js'),
+    result.outputFiles[0].text.replaceAll('./engine.js', './engine-fast.js').replaceAll('./gallery.js', './gallery-fast.js'),
   )
 }
 for (const name of readdirSync(resolve(root, 'studio')).sort()) {
   if (!/\.(js|css)$/.test(name) || name.endsWith('-fast.js')) continue
   const file = 'studio/' + name
-  const source = read(file)
+  const source = name==='gallery.css' ? galleryStyles(read) : read(file)
   const text = name.endsWith('.css')
-    ? (await transform(source, { loader: 'css', minify: true, charset: 'utf8', target: 'es2020' })).code
+    ? (await transform(source, {
+        loader: 'css', sourcefile: file, minify: true, charset: 'utf8', target: 'es2020',
+        // Never ship a recovered rule that can swallow the following theme or mobile styles.
+        logOverride: { 'css-syntax-error': 'error' },
+      })).code
     : source
   outputs.set(file, text)
 }
-await bundle('studio/app.js', ['./engine.js', './rig-params.js'])
+await bundle('studio/app.js', ['./engine.js', './rig-params.js', './gallery.js'])
+await bundle('studio/gallery.js')
 await bundle('studio/engine.js', ['./gifenc.js'])
 await bundle('studio/share-preview.js')
+outputs.set('content-preview.html', read('content-preview.html'))
+outputs.set('studio/content-preview.js', read('studio/content-preview.js').replace('./app.js', './app-fast.js'))
 
 for (const { url } of [...Object.values(texts), { url: '/zh/' }]) {
   const dir = url.slice(1)
@@ -82,7 +90,7 @@ function tag(file, body) {
     /(?<=['"])((?:\.\/|studio\/)[\w-]+\.js)(?=['"])/g,
     (match) => match + '?v=' + version,
   )
-  if (!file.endsWith('.html')) return js
+  if (!file.endsWith('.html')) return js.replaceAll('studio/gallery.css?v=49', url('studio/gallery.css'))
   return js
     .replace(/(?<=["'])(\/?studio\/[\w-]+\.css)(?:\?v=[\da-f]+)?(?=["'])/g, (_, name) => url(name))
     .replace(

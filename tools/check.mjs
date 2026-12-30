@@ -124,6 +124,9 @@ for (const lang of ['zh', 'jp', 'ko', 'de', 'fr', 'en']) {
   assert.equal(shortToken(words.shareSteps.replace('{code}', '5VPWN7VZ')), '5VPWN7VZ')
   assert.ok(words.shareSteps.includes(words.pasteParams))
   assert.ok(words.tryModel && words.seasonApplied)
+  for (const key of ['galleryOpen','galleryTitle','galleryPublish','galleryNew','galleryHot','galleryMix',
+    'galleryLike','galleryApply','galleryNotice','gallerySubmit','gallerySent'])
+    assert.ok(words[key]?.trim(), lang + ' · ' + key)
   assert.ok(!('uploadItem' in words) && !('itemUploaded' in words))
   assert.ok(words.rangeLimits.includes('{min}') && words.rangeLimits.includes('{max}'))
   assert.ok(words.rangeStep.includes('{step}'))

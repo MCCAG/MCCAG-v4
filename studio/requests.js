@@ -9,6 +9,10 @@ export async function readJSON(url, options = {}, timeout = 9000) {
     if (!response.ok) {
       const error = Error('HTTP ' + response.status)
       error.status = response.status
+      if (response.headers.get('content-type')?.includes('application/json')) {
+        const body = await response.json().catch(() => null)
+        if (typeof body?.error === 'string') error.reason = body.error
+      }
       throw error
     }
     return await response.json()
@@ -23,7 +27,7 @@ export const retryable = (error) => !error.status || error.status === 408 || err
 export function post(action, payload, { keepalive = true, timeout } = {}) {
   return readJSON(serviceRoot + '?api=' + action, {
     method: 'POST',
-    credentials: 'omit',
+    credentials: action === 'open' && location.origin !== 'null' ? 'include' : 'omit',
     body: JSON.stringify(payload),
     cache: 'no-store',
     keepalive,

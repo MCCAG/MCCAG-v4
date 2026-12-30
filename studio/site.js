@@ -8,7 +8,7 @@ import { post, readJSON, retryable } from './requests.js'
 const byId = (id) => document.getElementById(id)
 const cacheKey = 'mccag:site:v44:' + serviceRoot
 const bundledSections = ['about', 'updates', 'privacy', 'terms', 'siteinfo', 'friends']
-const sections = [...bundledSections, 'languages', 'announcement', 'advertising']
+const sections = [...bundledSections, 'languages', 'announcement', 'advertising', 'prompts']
 const randomId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')
 
@@ -61,6 +61,7 @@ function information() {
       if (active) body.setAttribute('aria-labelledby', tab.id)
     }
     body.replaceChildren()
+    body.lang = key === 'about' ? dialog.lang : 'zh-CN'
     const doc = data[key]
     const version = data.about?.version || document.querySelector('meta[name="application-version"]')?.content
     if (version) byId('about-version').textContent = 'MCCAG ' + version
@@ -72,6 +73,7 @@ function information() {
       if (!item) continue
       const block = document.createElement('section')
       if (item.contact) block.id = 'contact-section'
+      if (item.team) block.id = 'team-section'
       if (item.heading) {
         const heading = document.createElement('h3')
         heading.textContent = item.heading
@@ -137,8 +139,13 @@ function information() {
     select('about')
     dialog.showModal()
   }
-  return (value) => {
+  return (value, words) => {
     data = value
+    if (words) {
+      dialog.lang = document.documentElement.lang
+      byId('about-title').textContent = words.aboutUs
+      dialog.querySelector('.alert-footer button').textContent = words['btn-confirm']
+    }
     if (dialog.open) select(current)
   }
 }
@@ -155,6 +162,7 @@ function usable(key, value) {
     case 'languages': return !!value.zh && !!value.en && Object.values(value).every(
       (row) => typeof row?.label === 'string' && typeof row.version === 'string' && row.version.length > 0,
     )
+    case 'prompts': return Array.isArray(value.disabled) && value.texts && typeof value.texts === 'object'
     case 'announcement': return true
     default: return rows(value.sections)
   }
@@ -182,15 +190,17 @@ export function siteCache(saved) {
   }
 }
 
-export function connectSite(offline) {
+export function connectSite(offline, draft) {
   const info = information(),
     ads = adDisplay(offline)
   let saved, base
-  if (!offline) {
+  if (!offline && !draft) {
     try { saved = JSON.parse(localStorage.getItem(cacheKey)) } catch {}
   }
   const cache = siteCache(saved)
-  let locale, latestInput, country
+  let locale, latestInput, country, accountLanguage
+  // A login or logout can complete before a delayed opening request.
+  let sessionRevision = 0
   let page,
     latest,
     listener,
@@ -201,14 +211,16 @@ export function connectSite(offline) {
     latestInput = data
     refreshFooter(data, locale, safeLink)
     data = localContent(data, locale)
-    info(data)
+    info(data, locale)
     ads(data.advertising, now)
     latest = { data, country, now, version: cache.versions.announcement || data.announcement?.date }
     listener?.(latest)
     return latest
   }
-  function update(result) {
-    const moved = result.country && country !== result.country
+  function update(result, openedAt) {
+    const previous = accountLanguage
+    if (result.country && openedAt === sessionRevision) accountLanguage = result.accountLanguage ?? null
+    const moved = previous !== accountLanguage || (result.country && country !== result.country)
     if (result.country) country = result.country
     const dirty = cache.merge(result.changed, result.versions)
     if (dirty)
@@ -258,6 +270,7 @@ export function connectSite(offline) {
     // Desktop-mode iPad Safari identifies itself as a Mac. Send only a class hint, once.
     if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) request.tablet = true
     if (document.hidden) request.activity = ['0.H0']
+    const openedAt = sessionRevision
     const pending = post('open', request)
       .catch(async (error) => {
         if (!retryable(error)) throw error
@@ -268,7 +281,7 @@ export function connectSite(offline) {
       .then((result) => {
         if (!result || page.id !== request.id) return null
         page.entry = null
-        return update(result)
+        return update(result, openedAt)
       })
     // Rendering the editor never depends on the counter. A late response can still refresh its contents.
     pending.catch(() => { if (page.id === request.id) fault('sync') })
@@ -346,6 +359,11 @@ export function connectSite(offline) {
     track('X', '', kind)
   }
   const client = {
+    accountLanguage: () => accountLanguage,
+    setAccountLanguage(value) {
+      sessionRevision++
+      accountLanguage = value
+    },
     listen(fn) {
       listener = fn
       if (latest) listener(latest)
@@ -354,10 +372,21 @@ export function connectSite(offline) {
     track,
     fault,
     catalog: () => latestInput?.languages || cache.data.languages,
+    prompts: () => latestInput?.prompts || cache.data.prompts,
     translate(words) {
       locale = words
       if (latestInput) render(latestInput)
     },
+  }
+  if (draft) {
+    return {
+      ...client, track() {}, fault() {}, save() {},
+      preview(data, words, total, now) {
+        locale = words
+        count.textContent = String(total)
+        return render(data, now)
+      },
+    }
   }
   if (offline) {
     render(offline.content)
@@ -376,6 +405,10 @@ export function connectSite(offline) {
   window.addEventListener('mccag:adError', () => fault('ad'))
   window.addEventListener('offline', () => fault('offline'))
   if (Object.keys(cache.data).length) render(cache.data)
+  // The community is a separate lazy bundle. Reuse this page's opaque visit key.
+  window.addEventListener('mccag:visit', (event) => {
+    if (page?.active && event.detail) event.detail.visit = message()
+  })
   begin()
   setInterval(() => {
     if (

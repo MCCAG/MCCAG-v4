@@ -208,11 +208,6 @@ function editor(k, t, w, auto = false) {
     .replace('aria-label="公告"', 'aria-label="' + escape(w.news) + '"')
     .replace('aria-label="切换日间与夜间模式"', 'aria-label="' + escape(w.themeSwitch) + '"')
     .replace('aria-label="Language"', 'aria-label="' + escape(w['language-alt']) + '"')
-  if (k !== 'zh')
-    page = page.replace(
-      /(<a hidden class="button button-secondary community")[^>]+>[^<]*<\/a>/,
-      '$1 rel="noopener" target="_blank"></a>',
-    )
   if (page.includes('undefined') || page.includes('@@')) throw Error('Missing copy ' + k)
   return page
 }
@@ -267,6 +262,14 @@ for (const [i, [k, t]] of entries.entries()) {
     [editorPath(k), editor(k, t, words)],
     [t.url + 'guide/', guide(k, t, words)],
   ]
+  if (k === 'zh') {
+    // Compile the console frame from the same DOM. It has no tracking scripts or indexing.
+    const frame = editor(k, t, words, true)
+      .replace(/<script(?! id="locales")[^>]*>[\s\S]*?<\/script>/gi, '')
+      .replace(/<(?:link rel="(?:preconnect|canonical|alternate|modulepreload)"|meta name="robots")[^>]*>/gi, '')
+      .replace('</head>', '<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><script type="module" src="studio/content-preview.js"></script></head>')
+    put('content-preview.html', frame.replace(/^[ \t]+$/gm, ''))
+  }
   if (k === 'zh') pages.unshift(['/', editor(k, t, words, true)])
   for (const [route, page] of pages) {
     const filename = route.slice(1) + 'index.html'

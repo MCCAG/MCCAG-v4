@@ -55,5 +55,11 @@ export function spotlight({ state, t, start, activate, clicked, stage, narrow, n
       button.removeAttribute('aria-busy')
     }
   }
-  return { update, sync }
+  return {
+    update, sync,
+    preview(item) {
+      active = item
+      sync()
+    },
+  }
 }

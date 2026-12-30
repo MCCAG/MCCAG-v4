@@ -35,7 +35,8 @@ export function poseControls(parent, state, t, redraw, notify) {
       notify(t('loaded'))
     } catch (error) {
       if (current()) {
-        const key = ['codeMissing', 'resolveError'].includes(error.message) ? error.message : 'invalidParams'
+        const remote = ['codeMissing', 'resolveError', 'skinBlocked', 'lookupFailed'].includes(error.message)
+        const key = remote ? error.message : 'invalidParams'
         notify(t(key), true)
       }
     } finally {

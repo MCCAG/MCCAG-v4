@@ -30,6 +30,7 @@ export function closeMenu() {
   list.classList.remove('open')
   list.inert = true
   list.setAttribute('aria-hidden', 'true')
+  if (active.dialog) document.body.append(list)
   active = null
   buffer = ''
 }
@@ -41,18 +42,22 @@ function choose(i) {
   if (value == null || select.value === value) return
   select.value = value
   syncMenu(select)
+  select.dispatchEvent(new Event('input', { bubbles: true }))
   select.dispatchEvent(new Event('change', { bubbles: true }))
   if (trigger.isConnected) trigger.focus({ preventScroll: true })
 }
 function show(select, trigger) {
   closeMenu()
   const isLanguage = select.id === 'language'
-  active = { select, trigger }
+  if (!select.options.length || select.disabled) return
+  // A modal makes the rest of the page inert. Anchor the shared list inside that dialog.
+  const dialog = trigger.closest('dialog[open]')
+  if (dialog) dialog.append(list)
+  active = { select, trigger, dialog }
   trigger.setAttribute('aria-expanded', 'true')
   list.inert = false
   list.removeAttribute('aria-hidden')
   list.classList.toggle('top-language', isLanguage)
-  list.classList.toggle('part-menu', !!trigger.closest('.part-field'))
   list.setAttribute('aria-label', trigger.getAttribute('aria-label'))
   list.replaceChildren(
     ...Array.from(select.options, (option, i) => {
@@ -69,8 +74,13 @@ function show(select, trigger) {
       return li
     }),
   )
-  const rect = trigger.getBoundingClientRect()
-  const { clientWidth: w, clientHeight: h } = document.documentElement
+  const anchor = trigger.getBoundingClientRect()
+  const origin = dialog?.getBoundingClientRect()
+  const rect = origin
+    ? { top: anchor.top - origin.top, bottom: anchor.bottom - origin.top,
+        left: anchor.left - origin.left, right: anchor.right - origin.left, width: anchor.width }
+    : anchor
+  const { clientWidth: w, clientHeight: h } = dialog || document.documentElement
   const below = isLanguage ? Math.round(rect.bottom + 5) : rect.bottom + 6
   const above = !isLanguage && h - below < Math.min(list.scrollHeight, 300) + 12 && rect.top > h - below
   const space = above ? rect.top - 15 : h - below - 10
@@ -89,8 +99,7 @@ function show(select, trigger) {
   list.style.left = Math.max(10, Math.min(w - list.offsetWidth - 10, left)) + 'px'
   list.scrollTop = 0
   list.classList.add('open')
-  if (isLanguage) index = select.selectedIndex
-  else highlight(select.selectedIndex)
+  highlight(select.selectedIndex)
 }
 function key(e, select, trigger) {
   if (e.key === 'Tab') {
@@ -138,6 +147,7 @@ export function syncMenu(select) {
   const button = language ? document.querySelector('#language-switch') : select.previousElementSibling
   if (!button) return
   if (!language) {
+    button.disabled = select.disabled || !select.options.length
     button.textContent = select.selectedOptions[0]?.text || ''
     button.parentElement.hidden = select.hidden
   }

@@ -1,3 +1,4 @@
+import { galleryStyles } from './gallery-style.mjs'
 // One portable preview. All runtime data comes from the static site, never a live instance.
 import { createRequire } from 'node:module'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -34,7 +35,7 @@ for (const name of readdirSync(resolve(root, languages))) {
   if (/^[a-z-]+\.json$/.test(name)) data.languages[name.slice(0, -5)] = json(languages + name)
 }
 
-const css = text('studio/studio.css').replace(
+const css = (text('studio/studio.css') + '\n' + galleryStyles(text)).replace(
   /url\(['"]?\.\.\/(Resources\/[\w./-]+)(?:\?[^'"()]+)?['"]?\)/g,
   (_, file) => 'url("' + asset(file) + '")',
 )
@@ -43,7 +44,8 @@ const sheets = ['moves', 'stills', 'patterns', 'sprite', 'rig']
   .map((group) => '--sheet-' + group + ':url("' + asset('Resources/Previews/editor/' + group + '.webp') + '")')
   .join(';')
 const bundle = await build({
-  absWorkingDir: root, entryPoints: ['studio/app.js'], bundle: true, write: false,
+  absWorkingDir: root, stdin:{resolveDir:root,contents:"import './tools/offline-gallery.js';import './studio/app.js'"},
+  bundle: true, write: false,
   minify: true, charset: 'utf8', format: 'iife', target: 'es2020',
 })
 const code = 'window.MCCAG_OFFLINE=' + JSON.stringify(data).replaceAll('<', '\\u003c') +

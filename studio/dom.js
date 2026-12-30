@@ -2,6 +2,7 @@ export const $ = (selector) => document.querySelector(selector)
 export const $$ = (selector) => Array.from(document.querySelectorAll(selector))
 
 export function storage(key, val) {
+  if (globalThis.MCCAG_DRAFT) return
   try {
     if (val === undefined) return localStorage.getItem(key)
     if (val === null) localStorage.removeItem(key)

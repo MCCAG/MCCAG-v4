@@ -95,7 +95,8 @@ export function bindActivity(site, state) {
     const d = b.dataset
     const track = (op, value = '') => site.track(op, state.model, value)
     if (d.friend) return track('J', d.friend)
-    if (b.matches('.community,.contact-jump,#contact-section a')) return track('C', d.contact)
+    if (b.matches('.contact-jump,#contact-section a,#studio-contact,.studio-invite')) return track('C', d.contact)
+    if (b.id === 'credit') return track('I', state.model)
     if (b.matches('.inspiration')) return track('I', b.closest('.model-card')?.querySelector('.model')?.dataset.model)
     if (b.matches('#makers a')) return track('I', 'maker')
     if (b.id === 'theme-switch') return track('T', document.documentElement.dataset.theme === 'night' ? 'day' : 'night')

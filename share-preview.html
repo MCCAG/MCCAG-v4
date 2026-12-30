@@ -18,6 +18,13 @@
     canvas { display:block;height:100%;max-width:100%;object-fit:contain;border-radius:10px;margin:auto }
     body:has(>p:only-child) {display:grid;grid-template-rows:1fr;align-items:center}
     @media(max-height:180px){body{font-size:12px;line-height:1.3}}
+    .skin-compare {display:flex;gap:12px;justify-content:center;align-items:center;container-type:size}
+    .skin-compare figure {margin:0;width:min(calc(50cqw - 6px),calc(100cqh - 25px));min-width:0;max-height:100%}
+    .skin-compare canvas {width:100%;height:auto;background:#fff9}
+    .dark .skin-compare canvas {background:#203555}
+    .skin-compare figcaption {display:flex;line-height:24px}
+    .skin-compare figcaption span {flex:1}
+    @supports not (width:1cqw) {.skin-compare figure {width:min(47vw,calc(100vh - 83px))}}
     p {margin:0;overflow-wrap:anywhere}
   </style>
   <script type="module" src="studio/share-preview.js"></script>

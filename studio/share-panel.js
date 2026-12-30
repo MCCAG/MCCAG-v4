@@ -1,8 +1,10 @@
+import { publicationPlayer } from './environment.js'
 import { celebrate } from './celebrate.js'
-import { makeCode } from './share.js'
-import { issueCodes, resolveShare } from './short.js'
+import { makeCode, readCode } from './share.js'
+import { renderPreview } from './art-preview.js'
+import { issueCodes, resolveShare, shareInstructions, markBackground, verifyCopy } from './short.js'
 
-export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
+export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}, publish) {
   const get = (id) => document.getElementById(id)
   const dialog = get('share-dialog'),
     input = get('share-input'),
@@ -13,6 +15,8 @@ export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
   const retry = get('download-retry'),
     canvas = get('share-canvas')
   get('share-close').onclick = () => dialog.close()
+  const submit = get('share-publish')
+  submit.onclick = () => { if (activeShare?.code) publish(activeShare.code, false, activeShare.customBackground) }
   dialog.addEventListener('click', (event) => {
     if (event.target !== dialog) return
     const r = dialog.getBoundingClientRect()
@@ -29,10 +33,21 @@ export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
     timer,
     serial = 0
   function report(key, error = false) {
-    status.textContent = [key && t(key), activeShare?.fallback && t('shareFallback')]
+    const message = key && t(key)
+    status.textContent = [message, activeShare?.fallback && t('shareFallback')]
       .filter(Boolean)
       .join(' ')
-    status.classList.toggle('issue', error)
+    status.classList.toggle('issue', error && !!message)
+  }
+  function downloadMessage() {
+    // Settings can sync after the page's static labels were translated.
+    const box = get('download-hint')
+    const start = t('downloadStart'), hint = t('downloadHint')
+    box.querySelector('[i18n="downloadStart"]').textContent = start
+    retry.textContent = t(start ? 'downloadRetry' : 'download-with-bg')
+    box.querySelector('[i18n="downloadPeriod"]').textContent = start && t('downloadPeriod')
+    box.querySelector('br').hidden = !hint
+    box.querySelector('[i18n="downloadHint"]').textContent = hint
   }
   function copyResult(result, token) {
     if (serial !== token || !dialog.open) return
@@ -62,9 +77,20 @@ export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
       }
     }
   }
-  get('share-copy').onclick = () => {
+  get('share-copy').onclick = async () => {
     const token = ++serial
-    copy(activeShare.instructions).then((ok) => copyResult(ok, token))
+    const target = activeShare
+    if (!target?.instructions) return
+    get('share-copy').disabled = true
+    try {
+      if (target.official) await verifyCopy(target.code)
+      if (!dialog.open || token !== serial) return
+      copyResult(await copy(target.instructions), token)
+    } catch (e) {
+      if (token === serial) report(e.message, true)
+    } finally {
+      if (activeShare === target) get('share-copy').disabled = false
+    }
   }
   function receive(raw, auto = false) {
     clearTimeout(timer)
@@ -79,7 +105,7 @@ export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
         apply(p)
       } catch (e) {
         if (!dialog.open || token !== serial) return
-        const remote = ['codeMissing', 'resolveError'].includes(e.message)
+        const remote = ['codeMissing', 'resolveError', 'skinBlocked', 'lookupFailed'].includes(e.message)
         if (!auto || remote) {
           onInvalid()
           report(remote ? e.message : 'invalidParams', true)
@@ -123,28 +149,33 @@ export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
     retry.removeAttribute('href')
     retry.onclick = null
     activeShare = null
-    canvas.getContext('2d').clearRect(0, 0, 512, 512)
+    canvas.dispatchEvent(new Event('preview-stop'))
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height)
   }
   function prepare(snapshot, saving = false) {
     const original = makeCode(snapshot)
-    const steps = t('shareSteps')
-    const current = {}
+    const current = { official: snapshot.identity?.method === 'mojang', customBackground: !!snapshot.options.image && snapshot.options.shape !== 'clear' }
     const ready = issueCodes([original]).then(([code]) => {
-      // A cached or self-hosted translation may still use the pre-template wording.
-      const instructions = steps.includes('{code}') ? steps.replace('{code}', code) : steps + '\n' + code
+      markBackground(code, current.customBackground)
+      const instructions = shareInstructions(t, code)
       Object.assign(current, { code, instructions, fallback: code === original })
       return current
-    })
+    }).catch(e => ({ error: e.message || 'cmcheckFailed' }))
     // Initiate the clipboard write within the save gesture, even on slow animated exports.
     const automaticCopy = async () => {
       try {
         if (navigator.clipboard?.write && window.ClipboardItem) {
-          const text = ready.then((v) => new Blob([v.instructions], { type: 'text/plain' }))
+          const text = ready.then(v => {
+            if (v.error) throw Error(v.error)
+            return new Blob([v.instructions], { type: 'text/plain' })
+          })
+          text.catch(() => {})
           await navigator.clipboard.write([new window.ClipboardItem({ 'text/plain': text })])
           return true
         }
       } catch {}
-      return copy((await ready).instructions)
+      const data = await ready
+      return !data.error && copy(data.instructions)
     }
     const copied = saving ? automaticCopy() : null
     return (blob = null, filename = '') => {
@@ -160,31 +191,46 @@ export function sharePanel(t, apply, onSave = () => {}, onInvalid = () => {}) {
       get('share-title').textContent = t(blob ? 'savedTitle' : 'share')
       preview.hidden = get('after-export').hidden = !blob
       canvas.hidden = !!blob
-      if (!blob && snapshot.preview) {
-        const g = canvas.getContext('2d')
-        g.clearRect(0, 0, 512, 512)
-        g.imageSmoothingEnabled = !['chibi', 'sprite'].includes(snapshot.model)
-        g.drawImage(snapshot.preview, 0, 0, 512, 512)
+      if (!blob && snapshot.skin) {
+        // Match what a recipient will get, including the portable background and PNG frame.
+        const decoded = readCode(original)
+        decoded.options.waitText = t('wait')
+        renderPreview(snapshot.skin, decoded, { canvas })
       }
+      const changes = get('post-changes')
+      const notes = []
+      if (snapshot.identity?.method !== 'mojang')
+        notes.push(t('cmdefaultSkin').replace('{id}', publicationPlayer))
+      if (current.customBackground) notes.push(t('cmdefaultBg'))
+      changes.textContent = notes.filter(Boolean).join(' ')
+      changes.hidden = !changes.textContent
       get('share-receive').hidden = !!blob
       get('share-code').textContent = t('shortBusy')
-      get('share-copy').disabled = true
-      ready.then(({ code }) => {
+      submit.disabled = get('share-copy').disabled = true
+      ready.then(({ code, error }) => {
+        if (error) {
+          if (activeShare === current && dialog.open) {
+            get('share-code').textContent = '—'
+            report(error, true)
+          }
+          return
+        }
         onSave(snapshot.model, [code], blob ? 'image' : 'share')
         if (activeShare !== current || !dialog.open) return
-        get('share-copy').disabled = false
+        submit.disabled = get('share-copy').disabled = false
         get('share-code').textContent = code
         if (serial === token) report('')
         if (copied) copied.then((ok) => copyResult(ok, token))
       })
       if (blob) {
+        downloadMessage()
         url = URL.createObjectURL(blob)
         preview.src = url
         retry.href = url
         retry.download = filename
         retry.onclick = () => {
           celebrate('save', dialog)
-          ready.then(({ code }) => onSave(snapshot.model, [code], 'retry'))
+          ready.then(({ code }) => code && onSave(snapshot.model, [code], 'retry'))
         }
         preview.alt = t('modelNames')[snapshot.model]
       }

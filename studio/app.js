@@ -18,7 +18,8 @@ import { editor } from './editor.js'
 let prepareShare, starting
 const offline = window.MCCAG_OFFLINE
 let controlsReady = false
-const site = connectSite(offline)
+const draft = window.MCCAG_DRAFT
+const site = connectSite(offline, draft)
 const paths = {
   link: 'M14 4h6v6M20 4l-9 9m-1-8H4v15h15v-6',
   up: 'M5 16v4h14v-4M12 4v12M7 9l5-5 5 5',
@@ -78,14 +79,56 @@ const isAnimation = () => isMotion() && state.format !== 'PNG'
 let words = {},
   sample,
   requestId = 0
-const t = (key) => words[key]
+let wordLanguage, lastPolicy, disabled = new Set()
+function t(key, options) {
+  const policy = site.prompts()
+  if (options?.original || !policy || typeof words[key] !== 'string') return words[key]
+  if (lastPolicy !== policy) {
+    lastPolicy = policy
+    disabled = new Set(policy.disabled)
+  }
+  if (disabled.has(key)) return ''
+  const text = policy.texts?.[wordLanguage]?.[key]
+  return typeof text === 'string' ? text : words[key]
+}
 const { notify, finishProgress, clearTransient } = notices(t, site)
+const languages = languageController({ site, offline, apply: applyLanguage, clearTransient })
+let galleryModule, galleryStyle
+async function openGallery(code, destination = '', customBackground = false) {
+  const trigger = code ? $('#share-publish') : $('#gallery-open')
+  if (trigger.getAttribute('aria-busy') === 'true') return
+  trigger.setAttribute('aria-busy', 'true')
+  try {
+    if (!offline && !galleryStyle) {
+      galleryStyle = new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = 'studio/gallery.css?v=49'
+        link.onload = resolve
+        link.onerror = () => { link.remove(); galleryStyle = null; reject(Error('style')) }
+        document.head.append(link)
+      })
+    }
+    galleryModule ||= import('./gallery.js')
+    const [gallery, ready] = await Promise.all([galleryModule, startEditor(), galleryStyle])
+    if (!ready || (code && !$('#share-dialog').open)) return
+    const context = { t, state, sample, menu, syncMenu, closeMenu, session: languages.session, apply:applyCommunity, offline, backgroundCode: customBackground ? code : '' }
+    if (code) $('#share-dialog').close()
+    gallery.browse(context, code || '', destination)
+  } catch {
+    galleryModule = null
+    notify(t('failed'), true)
+  } finally {
+    trigger.removeAttribute('aria-busy')
+  }
+}
 function applyLanguage(data, lang) {
+  wordLanguage = lang
   words = data
   $('#language').value = lang
   $$('[i18n]').forEach((n) => {
     const label = t(n.getAttribute('i18n'))
-    if (label) n.textContent = label
+    if (typeof label === 'string') n.textContent = label
   })
   $$('[i18n-placeholder]').forEach((n) => {
     n.placeholder = t(n.getAttribute('i18n-placeholder'))
@@ -220,9 +263,10 @@ function rebuild(keep = false) {
   editor($('#controls'), state, t, updateControls, notify, keep)
   if (state.skin) refresh()
 }
-function useSkin(skin, identity = null) {
+function useSkin(skin, identity = null, personal = false) {
   const firstSample = !state.skin && skin === sample
   state.usingSample = skin === sample
+  state.personalSkin = personal && !state.usingSample
   state.identity = identity
   state.skin = skin
   refreshCards()
@@ -232,7 +276,8 @@ function shareSnapshot(options = current()) {
   const format = isAnimation() ? state.format : 'PNG'
   return {
     model: state.model,
-    identity: state.identity,
+    // Java UUIDs survive renames. Keep the friendly name in the UI and the stable ID in the payload.
+    identity: state.identity?.uuid ? { ...state.identity, name: state.identity.uuid } : state.identity,
     options,
     format,
     size: isAnimation() ? state.gifSize : state.pngSize,
@@ -252,34 +297,41 @@ function setPreset(model, options, format) {
     state.paused = format === 'PNG' || matchMedia('(prefers-reduced-motion: reduce)').matches
   }
 }
-async function applyShare({ model, options, format, size, identity, phase, code }) {
+// A gallery look changes the styling. A generated player, skin-site result or local PNG
+// belongs to the editor until explicitly restored. Opening several works never pins the first one.
+function applyCommunity(work, previewSkin) {
+  const own = state.personalSkin
+  return applyShare({ ...work, identity: own ? state.identity : work.identity },
+    own ? state.skin : previewSkin, own)
+}
+async function applyShare({ model, options, format, size, identity, phase, code }, previewSkin = null, personal = false) {
   if (model === 'rig' && !(await assets.prepare(options))) return
   site.track('l', model, code)
   const same =
-    identity && state.identity && ['method', 'name', 'host'].every((k) => identity[k] === state.identity[k])
+    identity?.method === 'website' && state.identity && ['method', 'name', 'host'].every((k) => identity[k] === state.identity[k])
   closeMenu()
-  source(identity?.method || 'mojang')
+  source(identity?.method || (personal ? 'upload' : 'mojang'))
   if (identity?.method === 'website') {
     $('#webPlayer').value = identity.name
     $('#host').value = identity.host
-  } else $('#player').value = identity?.name || ''
+  } else if (!personal || identity) $('#player').value = identity?.name || ''
   state.model = model
   setPreset(model, options, format)
   state.phase = phase
   state[format === 'PNG' ? 'pngSize' : 'gifSize'] = size
-  if (!identity || same) {
+  if (!identity || same || previewSkin) {
     ++requestId
     queryBusy = false
     busy(false)
-    useSkin(same ? state.skin : sample, identity)
+    useSkin(previewSkin || (same ? state.skin : sample), identity, previewSkin ? personal : same && state.personalSkin)
     notify(t('loaded'))
     return
   }
   useSkin(sample)
-  return acquire(() => state.engine.lookup(identity.method, identity.name, identity.host), identity, true)
+  return acquire(() => state.engine.lookup(identity.method, identity.uuid || identity.name, identity.host, identity), identity, true)
 }
-function updateModel(model, message = '', phase = 0) {
-  if (state.model === model && !message) return
+function updateModel(model, message = null, phase = 0) {
+  if (state.model === model && message === null) return
   if (state.model !== model) site.track('m', model)
   state.model = model
   busy(true)
@@ -288,8 +340,8 @@ function updateModel(model, message = '', phase = 0) {
   if (state.skin) {
     const note = $('.notification-list .model-change')
     if (note) note.remove()
-    notify(message || t('modelSwitched').replace('{model}', t('modelNames')[model]))
-    $('.notification-list').lastElementChild.classList.add('model-change')
+    const messageNode = notify(message ?? t('modelSwitched').replace('{model}', t('modelNames')[model]))
+    messageNode?.classList.add('model-change')
   }
 }
 function slide(track, index) {
@@ -347,7 +399,7 @@ const featured = spotlight({
     // Use the entire published look, never the author's identity or export resolution.
     setPreset(model, options, format)
     site.track('P', model, activityCode)
-    updateModel(model, t('seasonApplied') || t('loaded'), phase)
+    updateModel(model, t('seasonApplied') ?? t('loaded'), phase)
   },
 })
 function refreshCards() {
@@ -355,6 +407,7 @@ function refreshCards() {
 }
 
 function setupButtons() {
+  $('#gallery-open').onclick = () => openGallery()
   cards.bind(updateModel)
   $('.brand').onclick = (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -376,7 +429,7 @@ function setupButtons() {
         if (!state.skin && !(await startEditor())) return
         if (drawing) await new Promise(requestAnimationFrame)
         closeMenu()
-        prepareShare({ ...shareSnapshot(), preview: output('.preview') })()
+        prepareShare({ ...shareSnapshot(), skin: state.identity ? state.skin : sample })()
       }),
   )
   $('#reset').onclick = () => {
@@ -453,10 +506,12 @@ async function acquire(task, identity = null, fromShare = false) {
       invalidHost: 'host',
       missing: 'input',
       lookupFailed: 'account',
+      skinBlocked: 'account',
       lookupInvalid: 'format',
       rateError: 'rate',
       proxyError: 'proxy',
       timeoutError: 'timeout',
+      network: 'timeout',
       fileError: 'file',
       skinSize: 'file',
     }
@@ -472,7 +527,8 @@ async function acquire(task, identity = null, fromShare = false) {
     }
   }
   if (id !== requestId) return
-  useSkin(skin, identity)
+  if (fromShare && identity?.method === 'mojang') $('#player').value = identity.name
+  useSkin(skin, identity, true)
   site.track('o', '', origin)
   notify(t(fromShare ? 'loaded' : identity ? 'generated' : 'skinUploaded'))
   return true
@@ -495,6 +551,7 @@ async function enableEngine() {
           site.track('i')
           site.fault('share')
         },
+        openGallery,
       )
       state.engine = engine
       sample = skin
@@ -520,7 +577,7 @@ async function startEditor() {
   return true
 }
 function setupInputs() {
-  if (!offline) bindActivity(site, state)
+  if (!offline && !draft) bindActivity(site, state)
   for (const page of pages) {
     page.querySelector('form').onsubmit = async (e) => {
       e.preventDefault()
@@ -545,7 +602,8 @@ function setupInputs() {
       }
       if (!(await enableEngine())) return
       const host = method === 'website' ? state.engine.normalizeHost($('#host').value) : ''
-      acquire(() => state.engine.lookup(method, name, host), { method, name, host })
+      const identity = { method, name, host }
+      acquire(() => state.engine.lookup(method, name, host, identity), identity)
     }
   }
   let uploaded
@@ -593,7 +651,7 @@ async function download(allViews = false) {
     await saveSnapshot({
       engine, skin, snapshot, allViews, prepareShare, site,
       prepareRig: assets.prepare,
-      progress: (value) => notify(label + ' ' + value, false, true),
+      progress: (value) => label && notify(label + ' ' + value, false, true),
     })
   } catch {
     site.fault('save', true)
@@ -643,7 +701,7 @@ if ('IntersectionObserver' in window) {
   $$('.stage, #mini, #large').forEach((n) => observer.observe(n))
 }
 function syncMotion() {
-  if (!state.skin || state.paused || document.hidden || !isMotion() || !motionVisible()) {
+  if (!state.skin || state.paused || document.hidden || document.querySelector('.gallery-dialog[open]') || !isMotion() || !motionVisible()) {
     clearInterval(motionTimer)
     motionTimer = null
     return
@@ -663,17 +721,14 @@ function syncMotion() {
   }, 50)
 }
 async function init() {
-  const { initial, select, resolve } = languageController({
-    site,
-    offline,
-    apply: applyLanguage,
-    clearTransient,
-  })
+  const { initial, select, resolve } = languages
   $('#language').onchange = (e) => select(e.target.value).catch(() => notify(t('failed'), true))
   const renderReady = enableEngine()
   refreshCards()
-  await initial()
+  if (draft) draft.localize(applyLanguage)
+  else await initial()
   setupButtons()
+  document.addEventListener('gallery-visibility', syncMotion)
   const updateAnnouncement = announcements()
   setupInputs()
   function followLink() {
@@ -694,6 +749,9 @@ async function init() {
     if (!state.skin) useSkin(sample)
     else if (!drawing) rebuild()
   } else $('#start-failure').hidden = false
+  const destination = new URLSearchParams(location.search).get('inspiration')
+  if (!offline && ['mine', 'featured', 'history'].includes(destination)) openGallery('', destination)
+  if (draft) return draft.attach({ site, featured, updateAnnouncement, applyLanguage, startEditor, state })
   site.listen(({ data, version, country, now }) => {
     featured.update(data.siteinfo, now)
     if (!resolve(data.languages, country)) return
@@ -701,9 +759,10 @@ async function init() {
   })
 }
 init().catch((e) => {
+  if (draft) draft.failed()
   site.fault('startup')
   $('#start-failure').hidden = false
-  notify(t('failed') || '请通过 HTTP 访问本站，或直接打开离线版 HTML。', true, true)
+  notify(t('failed') ?? '请通过 HTTP 访问本站，或直接打开离线版 HTML。', true, true)
 })
 
-setupTheme()
+if (!draft) setupTheme()

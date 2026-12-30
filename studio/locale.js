@@ -39,7 +39,8 @@ export function languageAt(country, list) {
   )
 }
 
-// URL choices take precedence over automatic geolocation. Only a manual choice is persisted.
+// Guest choices stay local. Account preferences come from the authenticated opening response,
+// not from the public site cache or the UI's country hint.
 export function languageController({ site, offline, apply, clearTransient }) {
   const onPage = document.documentElement.dataset.locale
   const locales = JSON.parse($('#locales')?.textContent || '{}')
@@ -96,6 +97,7 @@ export function languageController({ site, offline, apply, clearTransient }) {
       viewGroups: viewGroups.length,
       faceGroups: faceGroups.length,
       expressionNames: expressions.length,
+      cmanimals: 12, cmcoats: 12, cmavatarColors: 12,
     }
     if (
       !data.armorClassic ||
@@ -108,6 +110,8 @@ export function languageController({ site, offline, apply, clearTransient }) {
       !data.browColor ||
       !data.scleraColor ||
       !data.pupilColor ||
+      !data.aboutPage?.intro || !data.aboutPage?.roles?.[2] ||
+      !data.galleryOpen || !data.galleryPublish || !data.galleryTitle || !data.cmlogin || !data.cmchangeEmail || !data.cmdownloadSkin || !data.cmvisitAuthor || !data.cmpostReview || !data.cmnameLanguage || !data.cmdirectPost || !data.cmruleLimits ||
       Object.entries(groups).some(([k, n]) => data[k]?.length !== n)
     ) {
       const builtIn = languageDefaults[lang] ? lang : 'en'
@@ -118,6 +122,13 @@ export function languageController({ site, offline, apply, clearTransient }) {
         throw Error('language')
       }
       const merged = { ...fresh, ...data }
+      merged.aboutPage = {
+        ...fresh.aboutPage, ...data.aboutPage,
+        roles: fresh.aboutPage.roles.map((role, i) => data.aboutPage?.roles?.[i] || role),
+      }
+      if (!data.cmruleLimits) {
+        for (const key of ['cmquota', 'cmqueueFull', 'cmruleThree']) merged[key] = fresh[key]
+      }
       for (const key of Object.keys(groups)) merged[key] = fresh[key].map((v, i) => data[key]?.[i] || v)
       data = merged
     }
@@ -161,9 +172,48 @@ export function languageController({ site, offline, apply, clearTransient }) {
     const first = site.catalog()?.[preferred] || supported.includes(preferred) ? preferred : 'en'
     await language(first)
   }
+  function rememberAccount(code) {
+    site.setAccountLanguage(code)
+    if (code) storage('mccag:auto-language', code)
+  }
+  async function session(me) {
+    const code = me ? me.uiLanguage || '' : null
+    if (code === site.accountLanguage() && (!code || code === selectedLang)) return
+    if (!me && site.accountLanguage() === undefined) return
+    rememberAccount(code)
+    if (!code) {
+      if (!me && selectedLang) manualChoice = selectedLang
+      return
+    }
+    manualChoice = undefined
+    try { await language(code) }
+    catch { site.fault('language') }
+  }
+  let saving = Promise.resolve()
+  function saveChoice(lang) {
+    // Serialize quick choices. Do not let an old request overwrite a later selection.
+    const write = async () => {
+      if (lang !== manualChoice || site.accountLanguage() == null) return
+      const { community } = await import('./community-api.js')
+      try {
+        await community('interfaceLanguage', { uiLanguage: lang })
+        if (lang === manualChoice && site.accountLanguage() != null) rememberAccount(lang)
+      } catch (e) {
+        if (e.message !== 'needLogin') throw e
+        rememberAccount(null)
+        storage('language', lang)
+      }
+    }
+    saving = saving.catch(() => {}).then(write)
+    return saving
+  }
+  let earlyChoice
   function select(lang) {
     manualChoice = lang
-    storage('language', lang)
+    const account = site.accountLanguage()
+    if (offline || account === null) storage('language', lang)
+    else if (account === undefined) earlyChoice = lang
+    else return Promise.all([language(lang), saveChoice(lang)])
     return language(lang)
   }
   function resolve(list, country) {
@@ -179,10 +229,19 @@ export function languageController({ site, offline, apply, clearTransient }) {
         select.value = list[old] ? old : 'en'
         syncMenu(select)
       }
-      const manual = manualChoice || preference
+      const account = site.accountLanguage()
+      if (earlyChoice && account !== undefined) {
+        const chosen = earlyChoice
+        earlyChoice = undefined
+        if (account == null) storage('language', chosen)
+        else saveChoice(chosen).catch(() => site.fault('language'))
+      }
+      const manual = manualChoice || account || preference
       const picked = country ? languageAt(country, list) : preferred
-      if (country && !manual) storage('mccag:auto-language', picked)
-      const target = list[manual] ? manual : list[picked] ? picked : 'en'
+      // A missing translation falls back to English without rewriting a saved preference.
+      const target = list[manual] ? manual : account ? 'en' : list[picked] ? picked : 'en'
+      if ((account && !manualChoice || country && !manual) && storage('mccag:auto-language') !== target)
+        storage('mccag:auto-language', target)
       if (target + '@' + list[target]?.version !== languageToken) {
         language(target).catch(() => site.fault('language'))
         return false
@@ -192,5 +251,5 @@ export function languageController({ site, offline, apply, clearTransient }) {
 
     return true
   }
-  return { initial, select, resolve }
+  return { initial, select, resolve, session }
 }

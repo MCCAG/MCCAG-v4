@@ -27,14 +27,17 @@ export function notices(t, site) {
   }
   window.addEventListener('resize', placeNotices)
   window.addEventListener('scroll', placeNotices, { passive: true })
-  function notify(message, error = false, sticky = false) {
+  function notify(message, error = false, sticky = false, fault = '') {
+    // Text may be customized, shared by multiple errors, or muted.
+    if (fault) site.fault(fault)
+    message ??= t('failed') ?? '加载失败'
+    if (!message) return
     const host = $('.notification-list')
     const node = (sticky && progressNotice) || document.createElement('li')
     const content = node.firstElementChild || document.createElement('p')
-    content.textContent = message || t('failed') || '加载失败'
+    content.textContent = message
     node.className = error ? 'error' : 'success'
-    if (node.isConnected) return
-    if (error && [t('fileError'), t('skinSize')].includes(message)) site.fault('file')
+    if (node.isConnected) return node
     for (const old of [...host.children])
       if (old !== progressNotice && old.textContent === content.textContent) old.remove()
     node.append(content)
@@ -52,6 +55,7 @@ export function notices(t, site) {
       )
     if (sticky) progressNotice = node
     else setTimeout(() => dismissNotice(node), error ? 4900 : 2700)
+    return node
   }
 
   function clearTransient() {
