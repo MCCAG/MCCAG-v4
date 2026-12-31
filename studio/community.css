@@ -121,7 +121,9 @@
 .cm-form .cm-danger {background:#d83c59;color:white}
 .cm-rules,.cm-sensitive {padding:6px var(--gal-pad) 24px;line-height:1.75;overflow:auto;display:flex;flex-direction:column;gap:12px}
 .cm-post {width:min(100%,396px)}
-.cm-post-hint,.cm-rules p,.cm-sensitive p {font-size:14px;color:var(--gal-hint)}
+.cm-post-hint,.cm-rules ol,.cm-rules p,.cm-sensitive p {font-size:14px;color:var(--gal-hint)}
+.cm-rules ol {margin:0;padding:0;padding-inline-start:1.65em;list-style:decimal outside;overflow-wrap:anywhere}
+.cm-rules li + li {margin-top:12px}
 .cm-post textarea {font-size:16px;width:100%;resize:none;line-height:1.45;color:var(--ink);background:var(--field);padding:10px 12px;border:1px solid var(--line);border-radius:10px}
 .cm-post .gal-confirm .gal-art {width:128px}
 .cm-post-detail {min-width:0;overflow-wrap:anywhere}
@@ -230,6 +232,3 @@
 .cm-alerts small {color:var(--gal-hint);font-size:12px}
 .cm-alerts .gal-primary {padding:10px}
 .cm-form-hint, .gal-empty, .cm-reason {overflow-wrap:anywhere}
-
-.cm-rule-values:not(:empty) {display:grid;gap:9px;border-radius:10px;padding:12px 15px;background:var(--gal-tint)}
-.cm-rule-values:empty {display:none}

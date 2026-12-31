@@ -24,6 +24,7 @@ export function submitCode(ctx, host, code, back, done, login) {
   const submit = control('gal-primary', t('gallerySubmit'), 'send', null)
   submit.type = 'submit'
   submit.disabled = true
+  const retry = control('gal-primary', t('galleryRetry'), 'refresh', change)
   const changes = el('p', 'cm-post-changes')
   changes.setAttribute('role', 'status')
   const preview = el('div', 'gal-confirm')
@@ -64,6 +65,7 @@ export function submitCode(ctx, host, code, back, done, login) {
     ctl?.abort()
     candidate = null
     submit.disabled = true
+    retry.replaceWith(submit)
     changes.textContent = ''
     feedback.textContent = ''
     feedback.classList.remove('cm-bad')
@@ -114,6 +116,12 @@ export function submitCode(ctx, host, code, back, done, login) {
           if (!active(id)) return
           if (err.status === 401) return login(field.value.trim())
           fail(err.status ? errorText(c, err) : t(err.message) ?? errorText(c, err))
+          // Retry only the preview. A failed submission must never be replayed automatically.
+          if (
+            err.status >= 500 || err.status === 408 || err.name === 'AbortError' ||
+            err instanceof TypeError || err instanceof SyntaxError ||
+            ['upstream', 'resolveError', 'cmcheckFailed', 'resource', 'network', 'failed'].includes(err.message)
+          ) submit.replaceWith(retry)
         }
       },
       input === code ? 0 : 360,

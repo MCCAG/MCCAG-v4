@@ -63,38 +63,37 @@ export function labLink(text, url = '/inbox/') {
 export function rules({ c, t }) {
   const box = panel('rules', c('rules'), t)
   const body = el('div', 'cm-rules')
-  const limits = el('div', 'cm-rule-values')
-  const add = (key, target = body, values = {}) => {
+  const list = el('ol')
+  const add = (key, values = {}, before = null) => {
     const text = c(key)?.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '')
-    if (text) target.append(el('p', '', text))
+    return text ? list.insertBefore(el('li', '', text), before) : null
   }
   add('ruleOne')
   add('ruleTwo')
   add('ruleThree')
   add('ruleFour')
-  body.append(limits)
-  add('ruleFive')
-  body.append(control('gal-primary', t('closePanel'), null, () => box.close()))
+  const closing = add('ruleFive')
+  list.setAttribute('aria-busy', 'true')
+  body.append(list, control('gal-primary', t('closePanel'), null, () => box.close()))
   box.append(body)
   box.present()
   const ctl = new AbortController()
   box.addEventListener('close', () => ctl.abort(), { once: true })
-  limits.setAttribute('aria-busy', 'true')
   community('rules', {}, ctl.signal).then((data) => {
     if (!box.open) return
-    const line = (key, values) => add(key, limits, values)
+    const line = (key, values) => add(key, values, closing)
     if (!data.register) line('ruleSignupsOff')
-    else if (data.registrationLimit) line('ruleRegistration', { hours: data.registrationHours, count: data.registrationQuota, total: data.registrationTotal })
     if (data.post) {
       line('ruleLimits', { daily: data.perDay, first: data.firstDay })
       if (data.reviewFirst) line('rulePending', { limit: data.pendingMax })
       else line('ruleDirect')
     } else line('ruleClosed')
     if (!data.vote) line('ruleLikesOff')
-    if (data.reports && data.autoHide) line('ruleHide', { hours: data.reportHours, count: data.reportThreshold })
   }).catch((e) => {
-    if (box.open && !ctl.signal.aborted) limits.textContent = errorText(c, e)
-  }).finally(() => limits.removeAttribute('aria-busy'))
+    if (!box.open || ctl.signal.aborted) return
+    const message = errorText(c, e)
+    if (message) list.after(el('p', '', message))
+  }).finally(() => list.removeAttribute('aria-busy'))
 }
 
 function codeField(c, email, purpose, hint, active, cooldown = { until: 0 }, current) {
