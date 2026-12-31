@@ -22,7 +22,15 @@ export function submitCode(ctx, host, code, back, done, login) {
   field.setAttribute('aria-label', t('codeLabel'))
   const feedback = el('p', 'cm-form-hint')
   feedback.setAttribute('role', 'status')
-  const submit = control('gal-primary', t('gallerySubmit'), 'send', null)
+  const hint = el('p', 'cm-post-hint')
+  const submit = control('gal-primary', '', 'send', null)
+  let reviewFirst = ctx.reviewFirst !== false
+  function showMode(confirmChanges = false) {
+    hint.textContent = reviewFirst === null ? '' : c(reviewFirst ? 'official' : 'directPost')
+    const action = reviewFirst === null ? 'galleryRetry' : reviewFirst ? 'gallerySubmit' : 'galleryPublish'
+    submit.querySelector('span').textContent = confirmChanges ? c('confirmPost') : t(action)
+  }
+  showMode()
   submit.type = 'submit'
   submit.disabled = true
   const retry = control('gal-primary', t('galleryRetry'), 'refresh', () => {
@@ -42,7 +50,7 @@ export function submitCode(ctx, host, code, back, done, login) {
   )
   form.append(
     el('h3', '', t('galleryPublish')),
-    el('p', 'cm-post-hint', ctx.reviewFirst === false ? c('directPost') : c('official')),
+    hint,
     line,
     field,
     changes,
@@ -68,6 +76,14 @@ export function submitCode(ctx, host, code, back, done, login) {
     feedback.classList.add('cm-bad')
     feedback.textContent = err.status ? errorText(c, err) : t(err.message) ?? errorText(c, err)
     preview.replaceChildren()
+    if (err.message === 'postChanged') {
+      // A different account or review policy requires a fresh, explicit confirmation.
+      changes.textContent = ''
+      reviewFirst = null
+      showMode()
+      submit.replaceWith(retry)
+      return
+    }
     // A retry only rebuilds the preview, even if the response to a submit was lost.
     // An HTTP status takes priority over generic error names such as "failed".
     const temporary = err.status ? retryable(err) :
@@ -83,6 +99,7 @@ export function submitCode(ctx, host, code, back, done, login) {
     candidate = null
     submit.disabled = true
     retry.replaceWith(submit)
+    showMode()
     changes.textContent = ''
     feedback.textContent = ''
     feedback.classList.remove('cm-bad')
@@ -116,7 +133,10 @@ export function submitCode(ctx, host, code, back, done, login) {
           const info = await community('inspect', { token }, ctl.signal)
           if (!active(id)) return
           if (info.status) return failed({ ...info, message: info.status }, 'galleryPreview')
-          if (!info.player || !info.texture) throw Error('cmcheckFailed')
+          if (!info.player || !info.texture || typeof info.reviewFirst !== 'boolean' ||
+              typeof info.number !== 'string' || !/^[1-9]\d{7}$/.test(info.number)) throw Error('cmcheckFailed')
+          reviewFirst = info.reviewFirst
+          showMode(!!notes.length)
           await art.paint(figure, { ...decoded, texture: info.texture }, true)
           if (!active(id)) return
           const label = el('div', 'cm-post-detail')
@@ -126,9 +146,7 @@ export function submitCode(ctx, host, code, back, done, login) {
             el('code', '', token),
           )
           preview.append(label)
-          candidate = { token, texture: info.texture, player: info.player, notes }
-          const text = submit.querySelector('span')
-          if (text) text.textContent = notes.length ? c('confirmPost') : t('gallerySubmit')
+          candidate = { token, texture: info.texture, player: info.player, notes, number: info.number, reviewFirst }
           submit.disabled = false
           ctx.activity('preview')
         } catch (err) {
@@ -153,7 +171,10 @@ export function submitCode(ctx, host, code, back, done, login) {
     prev.disabled = field.disabled = submit.disabled = true
     submit.setAttribute('aria-busy', 'true')
     try {
-      const result = await community('submit', { token: draft.token, texture: draft.texture })
+      const result = await community('submit', {
+        token: draft.token, texture: draft.texture,
+        expectedNumber: draft.number, expectedReviewFirst: draft.reviewFirst,
+      })
       if (!active(id)) return
       if (!['submitted', 'approved'].includes(result.status)) throw Error('failed')
       const receipt = el('div', 'gal-done cm-receipt')

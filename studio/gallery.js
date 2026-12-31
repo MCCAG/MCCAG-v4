@@ -179,6 +179,7 @@ export function browse(context, code = '', destination = '') {
   }
   function freeze() {
     // Keep the full browser height for account views, even after an expired post session.
+    box.classList.remove('short-list')
     if (box.dataset.screen === 'list' && box.offsetHeight) box.style.setProperty('--cm-height', box.offsetHeight + 'px')
     stop?.()
     job?.abort()
@@ -270,19 +271,37 @@ export function browse(context, code = '', destination = '') {
       load(view, page, { keep: true })
     }
   })
-  // Use the grid's actual space, including translated rules, the header and the local demo footer.
+  function fitList() {
+    if (!grid.firstElementChild?.classList.contains('gal-card')) return
+    const columns = Number(getComputedStyle(grid).getPropertyValue('--board-cols')) || 2
+    box.classList.toggle('short-list', grid.childElementCount <= columns * 2)
+  }
+  // Measure full capacity even if the previous batch had only one or two rows.
   function layout() {
+    box.classList.remove('short-list')
     const batch = isOneScreen(view)
-    if (isBoard(view) && !batch) return 20
     const style = getComputedStyle(grid)
     const cols = Number(style.getPropertyValue('--board-cols'))
     const rows = Number(style.getPropertyValue('--board-rows'))
-    if (!batch) return rows && cols ? rows * cols : 15
+    const minCard = parseFloat(style.getPropertyValue('--phone-min-card'))
+    if (!batch && !minCard) return isBoard(view) ? 20 : (rows && cols ? rows * cols : 15)
     // Grid tracks resolve to pixels. A square image plus the two information
     // lines must fit as a whole, even when a translated rule wraps.
     const gap = parseFloat(style.rowGap) || 0
-    const room = grid.getBoundingClientRect().height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
-    const cardHeight = parseFloat(style.gridTemplateColumns) + parseFloat(style.getPropertyValue('--card-extra'))
+    // The rule sits inside the scroller, above the grid. Measure the grid's start
+    // at scroll position zero so a translated or custom note is counted exactly once.
+    const start = grid.getBoundingClientRect().top + scroll.scrollTop
+    const room = scroll.getBoundingClientRect().bottom - start - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+    const extra = parseFloat(style.getPropertyValue('--card-extra'))
+    if (minCard) {
+      // The board note can wrap. Size the two columns from the remaining height,
+      // leaving both action lines visible under each square preview.
+      const count = room >= 3 * (minCard + extra) + 2 * gap ? 3 : 2
+      const width = Math.floor((room + gap) / count - gap - extra)
+      grid.style.setProperty('--phone-card', Math.max(112, width) + 'px')
+      return batch ? count * 2 : 20
+    }
+    const cardHeight = parseFloat(style.gridTemplateColumns) + extra
     const count = Math.max(1, Math.min(rows || 3, Math.floor((room + gap) / (cardHeight + gap))))
     return count * (cols || 2)
   }
@@ -295,7 +314,7 @@ export function browse(context, code = '', destination = '') {
       if(size!==capacity){
         const next=Math.floor((page-1)*capacity/size)+1
         load(view, next, { keep: true })
-      }
+      } else fitList()
     },180)
   }
   const observer = globalThis.ResizeObserver && new ResizeObserver(resize)
@@ -515,6 +534,7 @@ export function browse(context, code = '', destination = '') {
     const fit = isOneScreen(mode)
     scroll.classList.toggle('is-fit', fit)
     grid.classList.toggle('is-fit', fit)
+    grid.classList.toggle('is-board', isBoard(mode))
     capacity = layout()
     grid.setAttribute('aria-busy', 'true')
     try {
@@ -543,6 +563,7 @@ export function browse(context, code = '', destination = '') {
       const nodes = new Map()
       if (items.length) {
         grid.replaceChildren(...items.map(item => works.card(item, nodes, mode, box)))
+        fitList()
         if (previousTop) scroll.scrollTop = previousTop
         if (focus && mode === 'history') {
           const index = items.findIndex(item => item.token === focus)

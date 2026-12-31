@@ -1,5 +1,6 @@
 /* The title and navigation are outside the only vertical scroller. */
 #gallery-dialog {overflow:hidden;overscroll-behavior:contain}
+#gallery-dialog[data-screen="list"].short-list {max-height:max-content}
 #gallery-dialog .gal-scroll {overflow-x:hidden;overflow-y:auto;scrollbar-gutter:stable}
 #gallery-dialog .gal-footer:has(.gal-pages:empty):not(:has(a)) {display:none}
 #gallery-dialog .gal-footer:has(.gal-pages:empty) {margin-bottom:4px;font-size:12px}
@@ -82,8 +83,7 @@
 @media(min-width:741px) and (max-height:519px) {
  #gallery-dialog {--board-rows:1;--cm-height:min(88dvh,398px)}
 }
-/* The six boards share the same columns, square artwork and card padding.
-   Batch views change their item count, never the size of a card. */
+/* Boards share the same columns and square artwork. */
 .gal-rules {flex:none}
 #gallery-dialog .gal-scroll.is-fit {display:flex;flex-direction:column}
 #gallery-dialog .gal-grid {
@@ -93,9 +93,26 @@
   align-content:start;
 }
 #gallery-dialog .gal-grid.is-fit {flex:1 1 0;min-height:0}
+#gallery-dialog.short-list .gal-grid.is-fit {flex-basis:auto}
 #gallery-dialog .gal-grid.is-fit .gal-empty {min-height:0}
 @media(max-width:740px) {
   #gallery-dialog .gal-grid {--card-extra:63px}
+}
+/* On portrait phones, budget for three complete rows below the actual heading and note.
+   Trim only the gaps and card width. Labels and targets keep their original size. */
+@media(max-width:540px) and (orientation:portrait) {
+  #gallery-dialog .gal-grid.is-board {
+    --phone-min-card:117px;--card-extra:59px;
+    grid-template-columns:repeat(2,minmax(0,var(--phone-card,1fr)));
+    justify-content:center;padding-block:8px;row-gap:6px;
+  }
+  .gal-grid.is-board .cm-by {padding-block:2px 1px}
+  .gal-grid.is-board .gal-bar {padding-bottom:3px}
+}
+@media(max-width:540px) and (max-height:760px) and (orientation:portrait) {
+  #gallery-dialog[data-screen="list"] .gal-heading {padding-block:7px 3px}
+  #gallery-dialog .gal-toolbar .gal-tabs button {padding-block:6px 7px}
+  #gallery-dialog .gal-rules {margin-top:5px}
 }
 @media(min-width:510px) and (max-width:740px) and (orientation:landscape) {
   #gallery-dialog .gal-grid {--board-cols:3}

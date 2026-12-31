@@ -74,7 +74,10 @@ outputs.set(
 // Changing a guide or preview must not invalidate the entire JS module graph.
 const pinned = process.argv[3]
 const hash = createHash('sha256')
-for (const [file, text] of outputs) if (file.endsWith('.js')) hash.update(file).update(text)
+// The app embeds the lazy gallery stylesheet URL, so a CSS-only change also changes the JS.
+for (const [file, text] of outputs) {
+  if (file.endsWith('.js') || file === 'studio/gallery.css') hash.update(file).update(text)
+}
 const version = pinned || hash.digest('hex').slice(0, 12)
 if (!/^[a-zA-Z0-9]{6,32}$/.test(version)) throw Error('Invalid asset version')
 const assets = new Map()

@@ -84,9 +84,11 @@ export function rules({ c, t }) {
     const line = (key, values) => add(key, values, closing)
     if (!data.register) line('ruleSignupsOff')
     if (data.post) {
-      line('ruleLimits', { daily: data.perDay, first: data.firstDay })
-      if (data.reviewFirst) line('rulePending', { limit: data.pendingMax })
-      else line('ruleDirect')
+      if (data.unlimited !== true) {
+        line('ruleLimits', { daily: data.perDay, first: data.firstDay })
+        if (data.reviewFirst !== false) line('rulePending', { limit: data.pendingMax })
+      }
+      if (data.reviewFirst === false) line('ruleDirect')
     } else line('ruleClosed')
     if (!data.vote) line('ruleLikesOff')
   }).catch((e) => {

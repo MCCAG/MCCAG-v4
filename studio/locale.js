@@ -111,7 +111,7 @@ export function languageController({ site, offline, apply, clearTransient }) {
       !data.scleraColor ||
       !data.pupilColor ||
       !data.aboutPage?.intro || !data.aboutPage?.roles?.[2] ||
-      !data.galleryOpen || !data.galleryPublish || !data.galleryTitle || !data.cmlogin || !data.cmchangeEmail || !data.cmdownloadSkin || !data.cmvisitAuthor || !data.cmpostReview || !data.cmnameLanguage || !data.cmdirectPost || !data.cmruleLimits || !data.cmofficialBadge ||
+      !data.galleryOpen || !data.galleryPublish || !data.galleryTitle || !data.cmlogin || !data.cmchangeEmail || !data.cmdownloadSkin || !data.cmvisitAuthor || !data.cmpostReview || !data.cmnameLanguage || !data.cmdirectPost || !data.cmruleLimits || !data.cmofficialBadge || !data.cmpostChanged ||
       Object.entries(groups).some(([k, n]) => data[k]?.length !== n)
     ) {
       const builtIn = languageDefaults[lang] ? lang : 'en'
