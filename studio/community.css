@@ -121,7 +121,24 @@
 .cm-form .cm-outline {background:var(--gal-tint);min-height:41px}
 .cm-form .cm-danger {background:#d83c59;color:white}
 .cm-rules,.cm-sensitive {padding:6px var(--gal-pad) 24px;line-height:1.75;overflow:auto;display:flex;flex-direction:column;gap:12px}
-.cm-post {width:min(100%,396px)}
+/* Posting has one form. Keep the board dimensions for browsing only. */
+#gallery-dialog[data-screen="post"], #gallery-dialog[data-screen="wait"][data-post] {
+  --gal-pad:clamp(16px,4vw,24px);
+  width:min(94vw,480px);
+  height:fit-content;
+  max-height:calc(100dvh - 24px);
+}
+#gallery-dialog[data-screen="wait"][data-post] .cm-view {flex:0 1 260px}
+#gallery-dialog[data-screen="post"] .cm-view {flex:0 1 auto;padding-bottom:var(--gal-pad)}
+#gallery-dialog[data-screen="post"] .cm-post {width:100%;margin:0;padding:2px 1px 0;gap:12px}
+.cm-post h3 {margin:0 0 4px}
+.cm-post :is(.cm-post-hint,.gal-warning) {text-wrap:pretty}
+.cm-post .cm-line {flex-wrap:wrap}
+.cm-post .cm-line button {max-width:100%;height:auto;text-align:start}
+@media(max-height:690px) {
+  #gallery-dialog[data-screen="post"] .cm-view {padding-bottom:14px}
+  #gallery-dialog[data-screen="post"] .cm-post {gap:9px}
+}
 .cm-post-hint,.cm-rules ol,.cm-rules p,.cm-sensitive p {font-size:14px;color:var(--gal-hint)}
 .cm-rules ol {margin:0;padding:0;padding-inline-start:1.65em;list-style:decimal outside;overflow-wrap:anywhere}
 .cm-rules li + li {margin-top:12px}

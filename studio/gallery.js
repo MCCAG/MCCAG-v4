@@ -2,6 +2,7 @@ import { element as el } from './dom.js'
 import { control, panel, glyph } from './gallery-ui.js'
 import { artwork } from './gallery-art.js'
 import { community, errorText, previewLab, reasonText } from './community-api.js'
+import { retryable } from './requests.js'
 import { signIn, settings, labLink } from './community-account.js'
 import { submitCode, reportPost, withdrawPost } from './community-post.js'
 
@@ -177,9 +178,8 @@ export function browse(context, code = '', destination = '') {
     profile.title = me ? c('account') : c('login')
   }
   function freeze() {
-    // Keep the same outer bounds when replacing a page of artwork with a form.
-    const h = box.offsetHeight
-    if (h > 0) box.style.setProperty('--cm-height', h + 'px')
+    // Keep the full browser height for account views, even after an expired post session.
+    if (box.dataset.screen === 'list' && box.offsetHeight) box.style.setProperty('--cm-height', box.offsetHeight + 'px')
     stop?.()
     job?.abort()
     version++
@@ -323,6 +323,7 @@ export function browse(context, code = '', destination = '') {
     load('mix')
     box.message(c('localOnly'), true)
   } else if (code||mine) {
+    if (code) box.dataset.post = ''
     screen('wait')
     account.setAttribute('aria-busy', 'true')
     community('session')
@@ -566,7 +567,7 @@ export function browse(context, code = '', destination = '') {
       if (e.message === 'banned') update(null)
       fault('galleryLoad', e)
       const msg = el('div', 'gal-empty', errorText(c, e))
-      msg.append(control('gal-apply', t('galleryRetry'), 'refresh', () => {
+      if (retryable(e)) msg.append(control('gal-apply', t('galleryRetry'), 'refresh', () => {
         activity('reload')
         load(mode, number)
       }))

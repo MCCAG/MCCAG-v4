@@ -90,6 +90,34 @@ try {
   assert.equal(sent, 1)
   globalThis.fetch = async () => new Response(null, { status: 404 })
   await assert.rejects(resolveShare('22223333'), /codeMissing/)
+  globalThis.fetch = async () => new Response('<h1>Busy</h1>', { status: 429 })
+  await assert.rejects(resolveShare('22223333'), /rateError/)
+  // A proxy-generated HTML 429 must not turn into a network error or a mail-code warning.
+  globalThis.location = { hostname: 'example.test' }
+  globalThis.document = { documentElement: { lang: 'zh' } }
+  const { community, errorText } = await import('../studio/community-api.js')
+  const rateLimit = e => e.status === 429 && e.message === 'rate' && !retryable(e)
+  await assert.rejects(community('inspect'), rateLimit)
+  globalThis.fetch = async () => Response.json({ error: 'limited' }, { status: 429 })
+  await assert.rejects(community('inspect'), rateLimit)
+  await assert.rejects(community('send'), e => e.message === 'limited')
+  // A localized quota uses server time even on a device outside China. Disabled
+  // notifications stay silent, and an incomplete response cannot leak placeholders.
+  const quota = { error: 'firstQuota', limit: 3, retryAt: Date.UTC(2026, 0, 1, 16) / 1000 }
+  globalThis.fetch = async () => Response.json(quota, { status: 429 })
+  await assert.rejects(community('inspect'), e => {
+    assert.equal(e.status, 429)
+    assert.equal(e.message, 'firstQuota')
+    assert.equal(errorText(() => '', e), '')
+    const custom = key => key === 'firstQuota' ? '{limit} / {time}' : key
+    assert.match(errorText(custom, e), /^3 \/ .*00:00:00（北京时间）$/)
+    document.documentElement.lang = 'en'
+    assert.match(errorText(custom, e), /^3 \/ .*00:00:00 \(GMT\+8\)$/)
+    assert.equal(errorText(custom, { message: e.message, limit: 3 }), 'rate')
+    return true
+  })
+  globalThis.fetch = async () => new Response(null, { status: 503 })
+  await assert.rejects(community('inspect'), e => e.status === 503 && retryable(e))
   globalThis.fetch = async () => { throw Error('offline') }
   await assert.rejects(resolveShare('22223333'), /resolveError/)
   assert.deepEqual(await issueCodes(['uncached']), ['uncached'])
@@ -125,6 +153,8 @@ try {
   assert.equal(new Set((await list('hot')).map(row=>row.token)).size,6)
   assert.equal(sent, 1)
 } finally {
+  delete globalThis.location
+  delete globalThis.document
   delete globalThis.MCCAG_OFFLINE
   globalThis.fetch = originalFetch
 }

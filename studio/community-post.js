@@ -3,6 +3,7 @@ import { element as el } from './dom.js'
 import { control, panel } from './gallery-ui.js'
 import { artwork } from './gallery-art.js'
 import { community, errorText, previewLab } from './community-api.js'
+import { retryable } from './requests.js'
 import { tokenWithBackground } from './short.js'
 import { rules, labLink } from './community-account.js'
 
@@ -60,10 +61,20 @@ export function submitCode(ctx, host, code, back, done, login) {
   function active(id) {
     return id === version && form.isConnected && !!form.closest('dialog[open]')
   }
-  function fail(msg) {
+  function failed(err, phase) {
+    if (err.status === 401) return login(field.value.trim())
+    candidate = null
+    submit.disabled = true
     feedback.classList.add('cm-bad')
-    feedback.textContent = msg
+    feedback.textContent = err.status ? errorText(c, err) : t(err.message) ?? errorText(c, err)
     preview.replaceChildren()
+    // A retry only rebuilds the preview, even if the response to a submit was lost.
+    // An HTTP status takes priority over generic error names such as "failed".
+    const temporary = err.status ? retryable(err) :
+      err.name === 'AbortError' || err instanceof TypeError || err instanceof SyntaxError ||
+      ['upstream', 'resolveError', 'cmcheckFailed', 'resource', 'network', 'failed'].includes(err.message)
+    if (temporary) ctx.fault(phase, err)
+    if (temporary || err.message === 'skinChanged' || err.message === 'cmskinChanged') submit.replaceWith(retry)
   }
   function change() {
     const id = ++version
@@ -104,7 +115,8 @@ export function submitCode(ctx, host, code, back, done, login) {
           ctl = new AbortController()
           const info = await community('inspect', { token }, ctl.signal)
           if (!active(id)) return
-          if (info.status) return fail(c(info.status))
+          if (info.status) return failed({ ...info, message: info.status }, 'galleryPreview')
+          if (!info.player || !info.texture) throw Error('cmcheckFailed')
           await art.paint(figure, { ...decoded, texture: info.texture }, true)
           if (!active(id)) return
           const label = el('div', 'cm-post-detail')
@@ -121,17 +133,7 @@ export function submitCode(ctx, host, code, back, done, login) {
           ctx.activity('preview')
         } catch (err) {
           if (!active(id)) return
-          if (err.status === 401) return login(field.value.trim())
-          fail(err.status ? errorText(c, err) : t(err.message) ?? errorText(c, err))
-          // Retry only the preview. A failed submission must never be replayed automatically.
-          if (
-            err.status >= 500 || err.status === 408 || err.name === 'AbortError' ||
-            err instanceof TypeError || err instanceof SyntaxError ||
-            ['upstream', 'resolveError', 'cmcheckFailed', 'resource', 'network', 'failed'].includes(err.message)
-          ) {
-            ctx.fault('galleryPreview', err)
-            submit.replaceWith(retry)
-          }
+          failed(err, 'galleryPreview')
         }
       },
       input === code ? 0 : 360,
@@ -153,6 +155,7 @@ export function submitCode(ctx, host, code, back, done, login) {
     try {
       const result = await community('submit', { token: draft.token, texture: draft.texture })
       if (!active(id)) return
+      if (!['submitted', 'approved'].includes(result.status)) throw Error('failed')
       const receipt = el('div', 'gal-done cm-receipt')
       const title = c(result.status)
       const detail = result.status === 'submitted' ? t('gallerySent') : c('seeMine')
@@ -165,11 +168,9 @@ export function submitCode(ctx, host, code, back, done, login) {
       )
       host.replaceChildren(receipt)
     } catch (err) {
-      if (err.status === 401) return login(field.value.trim())
-      ctx.fault('gallerySubmit', err)
-      feedback.textContent = errorText(c, err)
-      feedback.classList.add('cm-bad')
-      prev.disabled = field.disabled = submit.disabled = false
+      if (!active(id)) return
+      prev.disabled = field.disabled = false
+      failed(err, 'gallerySubmit')
     } finally {
       submit.removeAttribute('aria-busy')
     }

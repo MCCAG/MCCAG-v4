@@ -19,13 +19,19 @@ export async function community(action, data = {}, signal) {
       signal: ctl.signal,
       body: JSON.stringify({ ...data, action, visit: context.visit }),
     })
-    const result = await response.json()
-    if (!response.ok || result.error) {
-      const error = Error(result.error || 'failed')
+    // A gateway can return an empty or HTML error page. Preserve its HTTP
+    // status instead of turning a rate limit into a retryable JSON parse error.
+    const result = response.ok ? await response.json() : await response.json().catch(() => null)
+    if (response.ok && (!result || typeof result !== 'object')) throw SyntaxError('failed')
+    if (!response.ok || result?.error) {
+      let reason = typeof result?.error === 'string' ? result.error : 'failed'
+      if (response.status === 429 && !['quota', 'firstQuota', 'queueFull', 'registrationWait'].includes(reason))
+        reason = action === 'send' && reason === 'limited' ? 'limited' : 'rate'
+      const error = Error(reason)
       error.status = response.status
-      if (result.error === 'banned') error.details = result.details
-      if (result.error === 'registrationWait') error.hours = result.hours
-      if (Number.isInteger(result.limit)) {
+      if (reason === 'banned') error.details = result.details
+      if (reason === 'registrationWait') error.hours = result.hours
+      if (Number.isInteger(result?.limit)) {
         error.limit = result.limit
         error.retryAt = result.retryAt
       }
@@ -41,11 +47,27 @@ export function reasonText(c,item) {
   return item.note || (document.documentElement.lang.startsWith('zh') && item.description) || c('reason' + item.reason) || c('reasonother')
 }
 export function errorText(c, e) {
-  if (['quota', 'firstQuota', 'queueFull'].includes(e.message) && e.limit) {
-    const time = e.retryAt ? new Date(e.retryAt * 1000).toLocaleString(document.documentElement.lang) : ''
-    return c(e.message).replace('{limit}', e.limit).replace('{time}', time)
+  if (['quota', 'firstQuota', 'queueFull'].includes(e.message)) {
+    const text = c(e.message)
+    if (text === '') return ''
+    if (!text || !Number.isInteger(e.limit) || e.limit < 1) return c('rate')
+    const message = text.replaceAll('{limit}', e.limit)
+    if (e.message === 'queueFull') return message
+    const date = new Date(e.retryAt * 1000)
+    if (!Number.isInteger(e.retryAt) || e.retryAt <= 0 || !Number.isFinite(date.getTime())) return c('rate')
+    const lang = document.documentElement.lang
+    // Some mobile browsers reject timeZoneName: 'shortOffset'.
+    const time = date.toLocaleString(lang, {
+      timeZone: 'Asia/Shanghai', hourCycle: 'h23',
+      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+    })
+    return message.replaceAll('{time}', time + (lang.startsWith('zh') ? '（北京时间）' : ' (GMT+8)'))
   }
-  if (e.message === 'registrationWait') return c('registrationWait').replace('{hours}', e.hours || 24)
+  if (e.message === 'registrationWait') {
+    const text = c('registrationWait')
+    if (text === '') return ''
+    return text && Number.isInteger(e.hours) && e.hours > 0 ? text.replaceAll('{hours}', e.hours) : c('rate')
+  }
   if (e.message === 'banned' && e.details) {
     if (!c('accountBan')) return ''
     const end = e.details.until_time

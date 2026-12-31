@@ -52,6 +52,7 @@ MCCAG 是一个在浏览器里制作 Minecraft 头像的工具。输入正版 ID
 - 社区里的 GIF 和动态 PNG 会在进入视野后自动播放。手机主页精简了预览按钮，平板和电脑仍可全屏查看。
 - 修正了部分皮肤的 3D 贴图方向。关于页面更新了六种语言的介绍和联系方式，反馈、合作、隐私与申诉请联系 [支持邮箱](mailto:support@mccag.cn)。
 - 投稿优先使用已核验的皮肤，预览超时可以直接重试。官方作品会在图片右下角标注「官方」。社区规则分条编号，隐私政策和服务条款更简短。
+- 点击皮肤 ID 可查看包括当前作品在内的全部公开作品。发布框更紧凑，投稿达到上限时会说明原因和恢复时间。
 
 ## V4.8 · 2026.12.30
 
@@ -166,7 +167,7 @@ Q版 GIF 可选择文字上置或下置，设置 0–50 px 图文间距。文字
 分享码可解码。发送前请确认愿意分享其中的玩家信息。官网在分享或保存时会记录参数码。访问统计包含来源域名和操作类型，详情见页脚「关于我们 → 隐私政策」。
 
 > [!TIP]
-> 机器人和插件可用 [MCCAG HTTP API V4.9.1](https://github.com/MCCAG/MCCAG-v4-Api#compatibility) 还原网页分享码，包括全部 24 个视角、像素表情与特色服饰。也可以给自己的皮肤套用 [12 套节日限定预设](https://github.com/MCCAG/MCCAG-v4-Api#holidays)。
+> 机器人和插件可用 [MCCAG HTTP API V4.9.2](https://github.com/MCCAG/MCCAG-v4-Api#compatibility) 还原网页分享码，包括全部 24 个视角、像素表情与特色服饰。也可以给自己的皮肤套用 [12 套节日限定预设](https://github.com/MCCAG/MCCAG-v4-Api#holidays)。
 
 <a name="development"></a>
 

@@ -94,7 +94,7 @@ export async function resolveShare(text) {
       payload = profile.code
     }
   } catch (e) {
-    if (e.reason === 'blockedSkin' || e.reason === 'noProfile' || e.status === 403) throw shareFailure(e)
+    if (e.reason === 'blockedSkin' || e.reason === 'noProfile' || [403, 409, 429].includes(e.status)) throw shareFailure(e)
     throw Error(e.status === 404 ? 'codeMissing' : 'resolveError')
   }
   const decoded = readCode(payload)
