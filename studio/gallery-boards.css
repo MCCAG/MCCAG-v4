@@ -98,9 +98,13 @@
 @media(max-width:740px) {
   #gallery-dialog .gal-grid {--card-extra:63px}
 }
-/* On portrait phones, budget for three complete rows below the actual heading and note.
-   Trim only the gaps and card width. Labels and targets keep their original size. */
+/* Fit three complete rows below the heading and note without shrinking labels or controls. */
 @media(max-width:540px) and (orientation:portrait) {
+  /* Follow the widest of the two-column grid, toolbar and translated note.
+     Leave room for the account controls while the board is loading. */
+  #gallery-dialog[data-screen="list"]:not(.short-list):has(.gal-grid.is-board.is-fit) {
+    width:max-content;min-width:clamp(84vw,320px,96vw);max-width:96vw;
+  }
   #gallery-dialog .gal-grid.is-board {
     --phone-min-card:117px;--card-extra:59px;
     grid-template-columns:repeat(2,minmax(0,var(--phone-card,1fr)));
@@ -113,6 +117,8 @@
   #gallery-dialog[data-screen="list"] .gal-heading {padding-block:7px 3px}
   #gallery-dialog .gal-toolbar .gal-tabs button {padding-block:6px 7px}
   #gallery-dialog .gal-rules {margin-top:5px}
+  /* A two-line ranking note needs a little more room on short browser viewports. */
+  #gallery-dialog .gal-rules:not([hidden]) + .gal-grid.is-board {padding-block:5px}
 }
 @media(min-width:510px) and (max-width:740px) and (orientation:landscape) {
   #gallery-dialog .gal-grid {--board-cols:3}

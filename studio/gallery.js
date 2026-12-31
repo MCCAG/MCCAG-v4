@@ -288,10 +288,9 @@ export function browse(context, code = '', destination = '') {
     // Grid tracks resolve to pixels. A square image plus the two information
     // lines must fit as a whole, even when a translated rule wraps.
     const gap = parseFloat(style.rowGap) || 0
-    // The rule sits inside the scroller, above the grid. Measure the grid's start
-    // at scroll position zero so a translated or custom note is counted exactly once.
-    const start = grid.getBoundingClientRect().top + scroll.scrollTop
-    const room = scroll.getBoundingClientRect().bottom - start - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+    // Layout pixels ignore the dialog's opening scale and the current scroll
+    // position. Allow for subpixel rounding of the scroller and the note.
+    const room = scroll.clientHeight - grid.offsetTop - 1 - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
     const extra = parseFloat(style.getPropertyValue('--card-extra'))
     if (minCard) {
       // The board note can wrap. Size the two columns from the remaining height,
@@ -424,7 +423,7 @@ export function browse(context, code = '', destination = '') {
       item.applying = use.disabled = true
       try {
         if (item.decoded.model === 'rig' && !(await state.prepareRig(item.decoded.options)))
-          return parent.message(t('galleryUnavailable'), true)
+          return parent.message(t('galleryFailed'), true)
         const profile = offline ? null : await community('workAccess', {
           token: item.token, intent: 'apply',
           current: state.personalSkin && state.identity?.method === 'mojang' ? state.identity.uuid : undefined,
@@ -443,7 +442,7 @@ export function browse(context, code = '', destination = '') {
           document.querySelector('#active-content .stage')?.scrollIntoView({ block: 'center' })
       } catch (e) {
         fault('galleryWork', e)
-        parent.message(e.status ? errorText(c,e) : t('galleryUnavailable'), true)
+        parent.message(e.status ? errorText(c,e) : t('galleryFailed'), true)
       } finally {
         item.applying = use.disabled = false
       }
@@ -494,16 +493,25 @@ export function browse(context, code = '', destination = '') {
       }) : null
     zoom = panel('zoom', t('modelNames')[item.decoded.model], t, report)
     const host = el('div', 'gal-art gal-large')
-    host.setAttribute('aria-busy', 'true')
     zoom.append(host, works.details(item, zoom))
     zoom.present()
     if (!fromShare) activity('zoom')
-    art.paint(host, item.decoded, true).catch(e => {
-      if (!host.isConnected) return
-      fault('galleryArt', e)
-      host.removeAttribute('aria-busy')
-      host.textContent = t('galleryUnavailable')
-    })
+    async function preview() {
+      host.replaceChildren()
+      host.setAttribute('aria-busy', 'true')
+      try {
+        await art.paint(host, item.decoded, true)
+      } catch (e) {
+        const detail = host.closest('dialog[open]')
+        if (!detail) return
+        fault('galleryArt', e)
+        host.removeAttribute('aria-busy')
+        if (['rateError', 'skinBlocked', 'offlineError'].includes(e.skinError))
+          detail.message(t(e.skinError), true)
+        host.append(control('gal-apply', t('retryLoading'), 'refresh', preview))
+      }
+    }
+    preview()
   }
   function pager(pages) {
     navigation.replaceChildren()

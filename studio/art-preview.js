@@ -17,6 +17,8 @@ export function renderPreview(skin, decoded, { length = 512, canvas = document.c
       transparent: options.shape === 'clear', phase: time, outputSize: size,
     })
     g.drawImage(source, 0, 0)
+    // The copy owns its pixels. Release this temporary buffer between gallery frames.
+    source.width = 0
     onFrame?.()
   }
   draw(frames ? frames[0].phase : phase)

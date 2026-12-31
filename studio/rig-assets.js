@@ -23,10 +23,11 @@ export function rigAssets(engine, offline, fault) {
   }
   const armor = resource('Equipment.png?v=46a', offline?.armor, (e, image) => e.setArmor(image))
   const items = resource('Items.png', offline?.items, (e, image) => e.setItems(image))
-  async function prepare(o) {
+  // Galleries can share a bounded retry for each atlas across the visible page.
+  async function prepare(o, acquire = load => load()) {
     const textures = []
-    if (needsArmorAtlas(o)) textures.push(armor())
-    if (needsItemAtlas(o)) textures.push(items())
+    if (needsArmorAtlas(o)) textures.push(acquire(armor))
+    if (needsItemAtlas(o)) textures.push(acquire(items))
     return (await Promise.all(textures)).every(Boolean)
   }
   return { armor, items, prepare }

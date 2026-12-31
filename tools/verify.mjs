@@ -1,6 +1,7 @@
 // One offline check for the renderer, static pages and editor workflows.
 import './check.mjs'
 import './check-pages.mjs'
+import './check-gallery-art.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { siteCache } from '../studio/site.js'
