@@ -181,7 +181,7 @@ export function verifyPlayer(name) {
   if (globalThis.MCCAG_OFFLINE || navigator.onLine === false) throw Error('offlineError')
   const key = name.toLowerCase().replaceAll('-', '')
   if (!profiles.has(key)) profiles.set(key,
-    post('skin', { player: name }, { timeout: 12500, keepalive: false })
+    post('skin', { player: name }, { timeout: 18000, keepalive: false })
       .then(data => {
         if (!/^[a-f0-9]{32}$/.test(data.uuid) || !/^\w{1,16}$/.test(data.player) ||
             !/^[a-f0-9]{32,64}$/.test(data.texture) ||

@@ -14,19 +14,29 @@ let draw = Math.floor(Math.random() * 100)
 export function browse(context, code = '', destination = '') {
   const mine = destination === 'mine' || destination === true
   if (document.querySelector('#gallery-dialog[open]')) return
-  const { t, state, offline, apply } = context
+  const { t, state, offline, apply, activity = () => {} } = context
   const c = (key) => t('cm' + key)
-  const ctx = { ...context, c }
+  // Ignore expected validation and permissions responses. Rig asset errors are reported by the editor.
+  function fault(key, error) {
+    const status = error?.status
+    if (!error?.reported && (!status || status === 408 || status >= 500)) context.fault?.(key)
+  }
+  // Logged-in work actions are already recorded by the community API.
+  const ctx = { ...context, c, activity, fault, guestActivity: key => { if (!me) activity(key) } }
   const art = artwork(ctx)
   const actions = el('div', 'cm-actions')
   const box = panel('dialog', t('galleryTitle'), t, actions)
   const head = box.querySelector('.gal-heading h2')
   const board = boards(ctx, {
-    visit: (key, refresh = false, focus = '') => load(key, 1, { refresh, focus }),
+    visit(key, refresh = false, focus = '') {
+      const action = refresh ? (isOneScreen(key) ? 'shuffle' : 'refresh') : key
+      // A linked board already has its own entry action.
+      load(key, 1, { refresh, focus, record: box.dataset.screen ? action : '' })
+    },
     goBack,
     changeOrder(order) {
       authorSort = order
-      load('author')
+      load('author', 1, { record: 'sort' })
     },
   })
   const works = workViews(ctx, {
@@ -40,7 +50,10 @@ export function browse(context, code = '', destination = '') {
   const navigation = el('div', 'gal-pages')
   const account = el('div', 'cm-view')
   const menu = el('div', 'cm-menu')
-  const upload = control('gal-primary gal-publish', t('galleryPublish'), 'plus', () => postCode(''))
+  const upload = control('gal-primary gal-publish', t('galleryPublish'), 'plus', () => {
+    activity('post')
+    postCode('')
+  })
   const user = el('div', 'cm-user')
   user.id = 'gallery-user'
   const home = control('cm-home', c('home'), null, () => showAuthor(), true)
@@ -200,13 +213,14 @@ export function browse(context, code = '', destination = '') {
       account,
       value,
       () => load(view, page, { keep: true }),
-      () => load('mine'),
+      () => load('mine', 1, { record: 'mine' }),
       (current) => auth(() => postCode(current || value)),
     )
   }
   function goSettings() {
     freeze()
     screen('settings')
+    activity('settings')
     const host = el('div', 'cm-settings')
     account.replaceChildren(
       control('cm-back', c('back'), 'left', () => load('mix')),
@@ -233,8 +247,8 @@ export function browse(context, code = '', destination = '') {
   menu.hidden = account.hidden = true
   for (const [key, icon, fn] of [
     ['home', 'user', () => showAuthor()],
-    ['mine', 'grid', () => load('mine')],
-    ['favorites', 'bookmark', () => load('favorites')],
+    ['mine', 'grid', () => load('mine', 1, { record: 'mine' })],
+    ['favorites', 'bookmark', () => load('favorites', 1, { record: 'favorites' })],
     ['settings', 'gear', goSettings],
     ['logout', 'exit', logout],
   ]) {
@@ -300,6 +314,11 @@ export function browse(context, code = '', destination = '') {
   })
   box.append(board.bar, scroll, footer, account)
   box.present()
+  if (code) activity('sharePost')
+  else if (mine) activity('directMine')
+  else if (destination === 'featured') activity('directFeatured')
+  else if (destination === 'history') activity('directHistory')
+  else activity('open')
   if (code && offline) {
     load('mix')
     box.message(c('localOnly'), true)
@@ -318,6 +337,7 @@ export function browse(context, code = '', destination = '') {
       })
       .catch((e) => {
         if (!box.open) return
+        fault('galleryLoad', e)
         account.removeAttribute('aria-busy')
         load('mix')
         handle(e)
@@ -355,6 +375,7 @@ export function browse(context, code = '', destination = '') {
             for (const bt of root?.querySelectorAll('[data-reaction]') || [])
               if (bt.dataset.token === item.token) bt.refresh?.(item)
         } catch (e) {
+          fault('galleryWork', e)
           handle(e, parent || zoom)
         } finally {
           item.pending = false
@@ -383,7 +404,7 @@ export function browse(context, code = '', destination = '') {
       item.applying = use.disabled = true
       try {
         if (item.decoded.model === 'rig' && !(await state.prepareRig(item.decoded.options)))
-          throw Error('resource')
+          return parent.message(t('galleryUnavailable'), true)
         const profile = offline ? null : await community('workAccess', {
           token: item.token, intent: 'apply',
           current: state.personalSkin && state.identity?.method === 'mojang' ? state.identity.uuid : undefined,
@@ -392,14 +413,16 @@ export function browse(context, code = '', destination = '') {
         if (!skin && !offline) throw Error('skin')
         if (!parent.open) return
         await apply(
-          { ...item.decoded, identity: offline ? null : { method: 'mojang', name: profile.player, uuid: profile.uuid, host: '' }, code: item.token },
+          { ...item.decoded, identity: offline ? null : { method: 'mojang', name: profile.player, uuid: profile.uuid, host: '' } },
           skin,
         )
+        ctx.guestActivity('apply')
         zoom?.close()
         box.close()
         if (matchMedia('(max-width:980px)').matches)
           document.querySelector('#active-content .stage')?.scrollIntoView({ block: 'center' })
       } catch (e) {
+        fault('galleryWork', e)
         parent.message(e.status ? errorText(c,e) : t('galleryUnavailable'), true)
       } finally {
         item.applying = use.disabled = false
@@ -426,13 +449,13 @@ export function browse(context, code = '', destination = '') {
     if (view !== 'author') remember()
     authorSort = 'latest'
     author = !item || item.own ? 'me' : item.token
-    load('author')
+    load('author', 1, { record: 'author' })
   }
   function showSkin(item) {
     zoom?.close()
     if (view !== 'skin') remember()
     skin = item.token
-    load('skin')
+    load('skin', 1, { record: 'skin' })
   }
   function goBack() {
     const last = trail.pop()
@@ -442,7 +465,7 @@ export function browse(context, code = '', destination = '') {
     skin = last.skin
     load(last.mode, last.page, { keep: true, restore: last })
   }
-  function enlarge(item) {
+  function enlarge(item, fromShare = false) {
     if (zoom?.open) return
     const report = item.author && !item.own && item.state === 'approved' ?
       control('cm-report-link', c('reportAction'), null, () => {
@@ -454,7 +477,10 @@ export function browse(context, code = '', destination = '') {
     host.setAttribute('aria-busy', 'true')
     zoom.append(host, works.details(item, zoom))
     zoom.present()
-    art.paint(host, item.decoded, true).catch(() => {
+    if (!fromShare) activity('zoom')
+    art.paint(host, item.decoded, true).catch(e => {
+      if (!host.isConnected) return
+      fault('galleryArt', e)
       host.removeAttribute('aria-busy')
       host.textContent = t('galleryUnavailable')
     })
@@ -462,13 +488,13 @@ export function browse(context, code = '', destination = '') {
   function pager(pages) {
     navigation.replaceChildren()
     if (isBoard(view) || pages <= 1) return
-    const prev = control('', t('galleryPrev'), 'left', () => load(view, page - 1), true)
-    const next = control('', t('galleryNext'), 'right', () => load(view, page + 1), true)
+    const prev = control('', t('galleryPrev'), 'left', () => load(view, page - 1, { record: 'page' }), true)
+    const next = control('', t('galleryNext'), 'right', () => load(view, page + 1, { record: 'page' }), true)
     prev.disabled = page === 1
     next.disabled = page === pages
     navigation.append(prev, el('span', '', page + ' / ' + pages), next)
   }
-  async function load(mode, number = 1, { keep = false, refresh = false, focus = '', restore } = {}) {
+  async function load(mode, number = 1, { keep = false, refresh = false, focus = '', restore, record } = {}) {
     if (mode !== 'author' && mode !== 'skin') trail.length = 0
     const previousTop = restore?.top ?? (keep ? scroll.scrollTop : 0)
     const seq = ++version
@@ -528,6 +554,8 @@ export function browse(context, code = '', destination = '') {
         if (message) grid.append(el('p', 'gal-empty', message))
       }
       pager(data.pages)
+      // Layout changes, restoring the previous list and reaction updates are not navigation.
+      if (record) activity(record)
     } catch (e) {
       if (seq !== version || !box.open) return
       if (e.status === 401) {
@@ -536,8 +564,12 @@ export function browse(context, code = '', destination = '') {
         return auth()
       }
       if (e.message === 'banned') update(null)
+      fault('galleryLoad', e)
       const msg = el('div', 'gal-empty', errorText(c, e))
-      msg.append(control('gal-apply', t('galleryRetry'), 'refresh', () => load(mode, number)))
+      msg.append(control('gal-apply', t('galleryRetry'), 'refresh', () => {
+        activity('reload')
+        load(mode, number)
+      }))
       grid.replaceChildren(msg)
     } finally {
       if (seq === version) {

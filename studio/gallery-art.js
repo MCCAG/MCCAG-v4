@@ -1,7 +1,7 @@
 import { playGallery, stopGallery } from './gallery-motion.js'
 
 // Decode one page at a time. Playing a thumbnail never changes the editor or reloads a skin.
-export function artwork({ state, sample, offline, t }) {
+export function artwork({ state, sample, offline, t, fault }) {
   const engine = state.engine
   let frame = Promise.resolve()
   const nextFrame = () => new Promise(requestAnimationFrame)
@@ -19,7 +19,7 @@ export function artwork({ state, sample, offline, t }) {
       skinFor(identity, decoded.texture),
     ])
     if (!alive()) return
-    if (!ready || (!skin && identity)) throw Error('resource')
+    if (!ready || (!skin && identity)) throw Object.assign(Error('resource'), { reported: !ready })
     // Two network lookups may overlap. Expensive canvas draws never share a frame.
     if (!big) {
       frame = frame.then(nextFrame)
@@ -54,8 +54,9 @@ export function artwork({ state, sample, offline, t }) {
         const job = jobs.shift()
         running++
         paint(job, nodes.get(job), false, () => stopped)
-          .catch(() => {
+          .catch(e => {
             if (stopped) return
+            fault('galleryArt', e)
             job.removeAttribute('aria-busy')
             job.textContent = t('galleryUnavailable')
           })

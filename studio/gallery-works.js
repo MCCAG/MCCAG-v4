@@ -5,10 +5,12 @@ import { community, errorText } from './community-api.js'
 import { avatar } from './community-avatars.js'
 
 // A player identifies the skin source. A short code identifies a specific published work.
-export function workViews({ t, c, state, offline }, { showSkin, showAuthor, enlarge, react, applyButton, skinFor, labels, withdraw }) {
+export function workViews({ t, c, state, offline, guestActivity, fault }, { showSkin, showAuthor, enlarge, react, applyButton, skinFor, labels, withdraw }) {
   function trackShare(item, button) {
     if (!offline && item.state === 'approved')
-      community('shareClick', { token: item.token, button }).catch(() => {})
+      community('shareClick', { token: item.token, button })
+        .then(() => guestActivity('share'))
+        .catch(e => fault('galleryWork', e))
   }
 
   async function share(item, button, panel, steps) {
@@ -18,9 +20,11 @@ export function workViews({ t, c, state, offline }, { showSkin, showAuthor, enla
       if (!offline) {
         if (steps) await community('shareClick', { token:item.token, button:'steps' })
         else await community('workAccess', { token:item.token, intent:'copy' })
+        guestActivity(steps ? 'steps' : 'copy')
       }
       if (panel.open) await copyText(button, steps ? shareInstructions(t, item.token) : item.token, panel, t, steps)
     } catch (error) {
+      fault('galleryWork', error)
       panel.message(errorText(c,error), true)
     } finally {
       button.disabled = false
@@ -36,8 +40,12 @@ export function workViews({ t, c, state, offline }, { showSkin, showAuthor, enla
         const skin = await skinFor(item.decoded.identity, item.texture)
         const png = state.engine.originalSkin(skin)
         if (!png) throw Error('skin')
-        if (panel.open) state.engine.saveFile(png, item.player + '.png')
+        if (panel.open) {
+          state.engine.saveFile(png, item.player + '.png')
+          guestActivity('download')
+        }
       } catch (e) {
+        fault('galleryWork', e)
         if (panel.open) panel.message(e.status ? errorText(c,e) : c('skinUnavailable'), true)
       } finally {
         button.disabled = false
@@ -85,6 +93,7 @@ export function workViews({ t, c, state, offline }, { showSkin, showAuthor, enla
       labels(item, picture)
       host.onclick = () => enlarge(item)
     } catch {
+      fault('galleryArt')
       host.removeAttribute('aria-busy')
       host.textContent = t('galleryUnavailable')
       host.disabled = true
@@ -98,7 +107,7 @@ export function workViews({ t, c, state, offline }, { showSkin, showAuthor, enla
     reactions(item, bar, panel)
     if (item.decoded && item.state === 'approved') {
       const share = control('cm-share-open', c('share'), 'share', () => {
-        enlarge(item)
+        enlarge(item, true)
         trackShare(item, 'card')
       }, true)
       share.setAttribute('aria-haspopup', 'dialog')

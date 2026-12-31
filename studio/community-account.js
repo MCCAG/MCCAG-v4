@@ -178,12 +178,10 @@ export function signIn({ c, t }, host, finish, back) {
     if (!login) form.append(codeField(c, mail.f, which, hint, () => serial === id && form.isConnected, cooldown))
     form.append(password(c, c(login ? 'password' : 'passwordHint'), 'password', login))
     const line = el('div', 'cm-line')
-    if (login)
-      line.append(
-        check(c('remember'), 'remember'),
-        control('', c('forgot'), null, () => show('reset')),
-      )
-    else if (register) {
+    if (login) {
+      line.classList.add('cm-recovery')
+      line.append(control('', c('forgot'), null, () => show('reset')))
+    } else if (register) {
       const agree = check(c('consent'), 'agree')
       agree.querySelector('input').required = true
       line.append(
@@ -205,7 +203,6 @@ export function signIn({ c, t }, host, finish, back) {
       if (submit.disabled) return
       submit.disabled = true
       const body = Object.fromEntries(new FormData(form))
-      body.remember = !!body.remember
       body.agree = !!body.agree
       if (register || login) body.uiLanguage = document.documentElement.lang
       hint('')
@@ -228,7 +225,7 @@ export function signIn({ c, t }, host, finish, back) {
   show('login')
 }
 
-function namePicker({ c, t, menu, syncMenu }, me, save, note) {
+function namePicker({ c, t, menu, syncMenu }, me, save, note, failed) {
   const row = el('div', 'cm-name-row')
   const header = el('div', 'cm-name-heading')
   const label = el('div')
@@ -278,7 +275,7 @@ function namePicker({ c, t, menu, syncMenu }, me, save, note) {
       }
       select(pickFirst ? names[0] : '')
     } catch (e) {
-      note.textContent = errorText(c, e)
+      await failed(e)
     } finally {
       busy(false)
     }
@@ -320,21 +317,46 @@ export function settings(ctx, host, me, update, exit, showHome) {
   notify.checked=!!me.notices
   const change = control('gal-primary', c('saveProfile'), null, null)
   change.type = 'submit'
-  const names = namePicker(ctx, me, change, note)
+  let names
+  function showName(member) {
+    title.firstChild.textContent = member.nickname
+    if (member.nicknameLocked) {
+      names?.row.remove()
+      names = null
+    } else if (!names) {
+      names = namePicker(ctx, member, change, note, failed)
+      head.after(names.row)
+    } else names.saved(member)
+  }
+  async function failed(error) {
+    if (error.message !== 'stale') {
+      note.textContent = errorText(c, error)
+      return
+    }
+    // A name can become locked while a previous choice is still on screen.
+    note.textContent = c('failed')
+    const session = await community('session').catch(() => null)
+    if (!form.isConnected || session?.me?.number !== me.number) return
+    update(session.me)
+    showName(session.me)
+  }
   form.onsubmit = async (e) => {
     e.preventDefault()
     if (change.disabled) return
-    names.busy(true)
+    change.disabled = true
+    names?.busy(true)
     try {
-      const result = await community('avatar', { avatar: picker.value(), notices:notify.checked, choice: names.choice() })
+      const data = { avatar: picker.value(), notices: notify.checked }
+      if (names) data.choice = names.choice()
+      const result = await community('avatar', data)
       update(result.me)
-      names.saved(result.me)
-      title.firstChild.textContent = result.me.nickname
+      showName(result.me)
       note.textContent = c('saved')
     } catch (e) {
-      note.textContent = errorText(c, e)
+      await failed(e)
     } finally {
-      names.busy(false)
+      change.disabled = false
+      names?.busy(false)
     }
   }
   function sensitive(action) {
@@ -367,6 +389,8 @@ export function settings(ctx, host, me, update, exit, showHome) {
         box.close()
         if (action === 'changeEmail') {
           update(result.me)
+          if (!names || result.me.nicknameLocked || result.me.nickname !== title.firstChild.textContent)
+            showName(result.me)
           emailText.textContent = result.me.email
           note.textContent = c('changeEmailDone')
           host.closest('dialog')?.message(c('changeEmailDone'))
@@ -382,7 +406,6 @@ export function settings(ctx, host, me, update, exit, showHome) {
   }
   form.append(
     head,
-    names.row,
     picker.root,
     review,
     change,
@@ -392,5 +415,6 @@ export function settings(ctx, host, me, update, exit, showHome) {
     control('cm-outline', c('rules'), 'shield', () => rules({ c, t })),
     control('cm-remove', c('deleteMe'), null, () => sensitive('deleteMe')),
   )
+  showName(me)
   host.replaceChildren(form)
 }

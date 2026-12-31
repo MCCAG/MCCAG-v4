@@ -106,13 +106,15 @@ export function boards({c,t,menu,syncMenu,closeMenu},{visit,goBack,changeOrder})
       picture.append(rank)
     }
     const badges=el('div','cm-badges')
-    if(item.featured)badges.append(control('cm-badge',c('featured'),null,()=>go('featured','',item.token)))
+    if (item.featured && !item.official)
+      badges.append(control('cm-badge', c('featured'), null, () => go('featured', '', item.token)))
     if(item.archive){
       const stamp=control('cm-badge cm-past',periodLabel(item.archive),null,()=>go('history',item.archive,item.token))
       stamp.title=c('history')+' · '+periodLabel(item.archive)
       stamp.setAttribute('aria-label',stamp.title)
       badges.append(stamp)
     }
+    if (item.official === true) badges.append(el('span', 'cm-badge cm-official', c('officialBadge')))
     if(badges.childElementCount)picture.append(badges)
   }
   function translate() {

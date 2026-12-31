@@ -112,11 +112,17 @@ async function openGallery(code, destination = '', customBackground = false) {
     galleryModule ||= import('./gallery.js')
     const [gallery, ready] = await Promise.all([galleryModule, startEditor(), galleryStyle])
     if (!ready || (code && !$('#share-dialog').open)) return
-    const context = { t, state, sample, menu, syncMenu, closeMenu, session: languages.session, apply:applyCommunity, offline, backgroundCode: customBackground ? code : '' }
+    const context = {
+      t, state, sample, menu, syncMenu, closeMenu, session: languages.session, apply: applyCommunity,
+      offline, backgroundCode: customBackground ? code : '',
+      activity: (key) => site.track('Z', '', key), fault: site.fault,
+    }
     if (code) $('#share-dialog').close()
     gallery.browse(context, code || '', destination)
-  } catch {
+  } catch (e) {
     galleryModule = null
+    // The global resource listener has already reported a failed stylesheet.
+    if (e.message !== 'style') site.fault('galleryOpen')
     notify(t('failed'), true)
   } finally {
     trigger.removeAttribute('aria-busy')
@@ -301,12 +307,13 @@ function setPreset(model, options, format) {
 // belongs to the editor until explicitly restored. Opening several works never pins the first one.
 function applyCommunity(work, previewSkin) {
   const own = state.personalSkin
-  return applyShare({ ...work, identity: own ? state.identity : work.identity },
+  // The community already accounts for the apply action. It is not a share-code import.
+  return applyShare({ ...work, code: null, identity: own ? state.identity : work.identity },
     own ? state.skin : previewSkin, own)
 }
 async function applyShare({ model, options, format, size, identity, phase, code }, previewSkin = null, personal = false) {
   if (model === 'rig' && !(await assets.prepare(options))) return
-  site.track('l', model, code)
+  if (code) site.track('l', model, code)
   const same =
     identity?.method === 'website' && state.identity && ['method', 'name', 'host'].every((k) => identity[k] === state.identity[k])
   closeMenu()

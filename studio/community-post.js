@@ -24,14 +24,20 @@ export function submitCode(ctx, host, code, back, done, login) {
   const submit = control('gal-primary', t('gallerySubmit'), 'send', null)
   submit.type = 'submit'
   submit.disabled = true
-  const retry = control('gal-primary', t('galleryRetry'), 'refresh', change)
+  const retry = control('gal-primary', t('galleryRetry'), 'refresh', () => {
+    ctx.activity('retry')
+    change()
+  })
   const changes = el('p', 'cm-post-changes')
   changes.setAttribute('role', 'status')
   const preview = el('div', 'gal-confirm')
   const line = el('div', 'cm-line')
   line.append(
     el('b', '', t('codeLabel')),
-    control('', c('rules'), 'shield', () => rules(ctx)),
+    control('', c('rules'), 'shield', () => {
+      ctx.activity('rules')
+      rules(ctx)
+    }),
   )
   form.append(
     el('h3', '', t('galleryPublish')),
@@ -112,6 +118,7 @@ export function submitCode(ctx, host, code, back, done, login) {
           const text = submit.querySelector('span')
           if (text) text.textContent = notes.length ? c('confirmPost') : t('gallerySubmit')
           submit.disabled = false
+          ctx.activity('preview')
         } catch (err) {
           if (!active(id)) return
           if (err.status === 401) return login(field.value.trim())
@@ -121,7 +128,10 @@ export function submitCode(ctx, host, code, back, done, login) {
             err.status >= 500 || err.status === 408 || err.name === 'AbortError' ||
             err instanceof TypeError || err instanceof SyntaxError ||
             ['upstream', 'resolveError', 'cmcheckFailed', 'resource', 'network', 'failed'].includes(err.message)
-          ) submit.replaceWith(retry)
+          ) {
+            ctx.fault('galleryPreview', err)
+            submit.replaceWith(retry)
+          }
         }
       },
       input === code ? 0 : 360,
@@ -156,6 +166,7 @@ export function submitCode(ctx, host, code, back, done, login) {
       host.replaceChildren(receipt)
     } catch (err) {
       if (err.status === 401) return login(field.value.trim())
+      ctx.fault('gallerySubmit', err)
       feedback.textContent = errorText(c, err)
       feedback.classList.add('cm-bad')
       prev.disabled = field.disabled = submit.disabled = false

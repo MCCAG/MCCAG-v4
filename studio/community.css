@@ -57,6 +57,7 @@
 .cm-eye {width:30px;color:var(--gal-hint)!important}
 .cm-eye[aria-pressed=true] {color:var(--gal-action)!important}
 .cm-check {display:flex;align-items:center;gap:7px;color:var(--gal-hint);cursor:pointer;font-size:14px}
+.cm-line.cm-recovery {justify-content:flex-end}
 .cm-line button {flex:none;font-size:14px;min-height:26px}
 .cm-report {display:grid;gap:12px;grid-template-columns:1fr 1fr;padding:6px 0}
 .cm-form .gal-primary,.cm-form .cm-danger {position:relative;font-size:16px;min-height:44px}
@@ -193,6 +194,7 @@
 }
 
 .cm-account-title {display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.cm-account-title span {max-width:100%;overflow-wrap:anywhere}
 .cm-account-title small {user-select:all;font-size:13px;color:var(--gal-hint);font-weight:400;font-variant-numeric:tabular-nums}
 .cm-name-row {background:var(--gal-tint);border-radius:12px;display:grid;gap:9px;padding:12px 14px;min-width:0}
 .cm-name-heading {display:flex;align-items:center;gap:8px;flex-wrap:wrap}

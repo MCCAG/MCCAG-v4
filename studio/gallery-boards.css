@@ -23,14 +23,19 @@
 .gallery-dialog .language-selector-list {position:absolute;font-size:14px;color:var(--gal-action)}
 .cm-badges {
   position:absolute;bottom:5px;right:5px;display:flex;gap:3px;justify-content:flex-end;
-  align-items:end;flex-wrap:wrap;max-width:calc(100% - 10px);
+  align-items:end;flex-wrap:wrap;max-width:calc(100% - 10px);pointer-events:none;
 }
 .gal-picture .cm-badge,.gal-picture .cm-rank {
  background:#fff6dbf5;color:#975806;min-height:20px;padding:2px 5px;
  border-radius:7px;line-height:1.2;font-size:11px;box-shadow:0 1px 5px #182e5e14;white-space:nowrap
 }
+.cm-badges button {pointer-events:auto}
 .gal-picture .cm-past {background:#eff5fff7;color:#325caa}
-.gal-picture .cm-badge:hover,.gal-picture .cm-badge:focus-visible {background:var(--gal-action);color:var(--white)}
+.gal-picture .cm-official {
+  display:inline-flex;align-items:center;pointer-events:none;
+  color:#fff;background:#2463c9;font-weight:600
+}
+.gal-picture button.cm-badge:hover,.gal-picture button.cm-badge:focus-visible {background:var(--gal-action);color:var(--white)}
 /* Rank and discovery links occupy separate corners, even when a work has both badges. */
 .gal-picture .cm-rank {
   position:absolute; top:5px; left:5px; pointer-events:none;
