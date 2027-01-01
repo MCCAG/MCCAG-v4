@@ -62,7 +62,7 @@ export function panel(name, title, t, action) {
   h.id = box.id + '-title'
   h.tabIndex = -1
   h.autofocus = true
-  if (name === 'dialog') h.prepend(document.querySelector('#gallery-open svg').cloneNode(true))
+  if (name === 'dialog' || name === 'post') h.prepend(document.querySelector('#gallery-open svg').cloneNode(true))
   head.append(h)
   if (action) head.append(action)
   head.append(control('gal-close', t('closePanel'), 'close', () => box.close(), true))

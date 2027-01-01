@@ -7,7 +7,7 @@
 _Minecraft Cute Avatar Generator_<br>
 一张皮肤，六种画风。给自己做个头像，或是给朋友做个会挥手的表情。
 
-[![MCCAG V4.9](https://img.shields.io/badge/MCCAG-V4.9-5392ef)](https://mccag.cn/)
+[![MCCAG V4.10](https://img.shields.io/badge/MCCAG-V4.10-5392ef)](https://mccag.cn/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES%20Modules-efbd4a?logo=javascript&logoColor=white)](studio/app.js)
 [![Canvas](https://img.shields.io/badge/Canvas-2D-36aea6?logo=html5&logoColor=white)](studio/render.js)
 [![License GPL v3](https://img.shields.io/badge/License-GPLv3-8871d7)](LICENSE)
@@ -44,6 +44,12 @@ MCCAG 是一个在浏览器里制作 Minecraft 头像的工具。输入正版 ID
 | **3D 自定义** | 从 24 个视角预设开始，换表情和服饰，再调关节、手持物与灯光 | `MC1WrC51M` |
 
 <a name="looks"></a>
+
+## V4.10 · 2027.01.02
+
+- 在[灵感社区](https://mccag.cn/?inspiration)切换推荐、精选和榜单，卡片左右对齐。有说明时窗口向下延伸，切回后自动收起。平板横屏时，最后一排下方的多余空白也会收起。
+- 点「发布作品」会在当前列表上方打开投稿窗口，关闭后可以从原来的位置继续浏览。
+- 分享码和投稿提示之间留出了更多间距。电脑和手机上的广告图片短暂加载失败时会自动重试。
 
 ## V4.9 · 2026.12.31
 
@@ -168,7 +174,7 @@ Q版 GIF 可选择文字上置或下置，设置 0–50 px 图文间距。文字
 分享码可解码。发送前请确认愿意分享其中的玩家信息。官网在分享或保存时会记录参数码。访问统计包含来源域名和操作类型，详情见页脚「关于我们 → 隐私政策」。
 
 > [!TIP]
-> 机器人和插件可用 [MCCAG HTTP API V4.9.4](https://github.com/MCCAG/MCCAG-v4-Api#compatibility) 还原网页分享码，包括全部 24 个视角、像素表情与特色服饰。也可以给自己的皮肤套用 [12 套节日限定预设](https://github.com/MCCAG/MCCAG-v4-Api#holidays)。
+> 机器人和插件可用 [MCCAG HTTP API V4.10.0](https://github.com/MCCAG/MCCAG-v4-Api#compatibility) 还原网页分享码，包括全部 24 个视角、像素表情与特色服饰。也可以给自己的皮肤套用 [12 套节日限定预设](https://github.com/MCCAG/MCCAG-v4-Api#holidays)。
 
 <a name="development"></a>
 

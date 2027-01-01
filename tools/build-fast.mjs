@@ -93,7 +93,7 @@ function tag(file, body) {
     /(?<=['"])((?:\.\/|studio\/)[\w-]+\.js)(?=['"])/g,
     (match) => match + '?v=' + version,
   )
-  if (!file.endsWith('.html')) return js.replaceAll('studio/gallery.css?v=49', url('studio/gallery.css'))
+  if (!file.endsWith('.html')) return js.replaceAll('studio/gallery.css?v=410', url('studio/gallery.css'))
   return js
     .replace(/(?<=["'])(\/?studio\/[\w-]+\.css)(?:\?v=[\da-f]+)?(?=["'])/g, (_, name) => url(name))
     .replace(

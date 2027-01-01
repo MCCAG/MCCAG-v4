@@ -2300,17 +2300,18 @@ input:is([type='checkbox'],[type='radio']):not(.toggle input):enabled:hover {bor
 #sponsor .introduction span + span:before {
   content: ' ';
 }
-.advertisement-image {
+#sponsor picture {
   display: block;
+  flex: none;
   width: 100%;
   aspect-ratio: 400 / 90;
   transition: transform var(--transition-normal);
   transform-origin: bottom center;
 }
-.advertisement-image:hover {
+#sponsor picture:hover {
   transform: scale(1.1);
 }
-.advertisement-image img {
+#sponsor picture img {
   display: block;
   width: 100%;
   height: 100%;
@@ -2342,7 +2343,7 @@ input:is([type='checkbox'],[type='radio']):not(.toggle input):enabled:hover {bor
     grid-template-columns: 140px;
     width: 140px;
   }
-  .advertisement-image {
+  #sponsor picture {
     aspect-ratio: auto;
     height: 140px;
   }
@@ -3459,19 +3460,19 @@ input:is([type='checkbox'],[type='radio']):not(.toggle input):enabled:hover {bor
 .sampleGrid.scroll .still-tile { width:min(48px,100%) }
 
 /* The image boxes keep their dimensions while artwork is fetched and decoded. */
-.advertisement-image, #mini { position: relative }
-.advertisement-image img {
+#sponsor picture, #mini { position: relative }
+#sponsor picture img {
   visibility: hidden;
   opacity: 0;
   transition: opacity .18s ease;
 }
-.advertisement-image.art-ready img {
+#sponsor picture.art-ready img {
   visibility: visible;
   opacity: 1;
 }
 .pose-loading::before, .model[aria-busy='true']::before, .stage.loading::before, #mini.loading::before, .tip-figure.tip-loading::before,
 :where(.gal-art,.gal-grid,.gal-submit-form button,#share-publish,#gallery-open)[aria-busy=true]::before,
-.advertisement-image:not(.art-ready)::before {
+#sponsor picture:not(.art-ready)::before {
   content: '';
   position: absolute;
   pointer-events: none;
@@ -3487,14 +3488,14 @@ input:is([type='checkbox'],[type='radio']):not(.toggle input):enabled:hover {bor
   font-size: var(--dot, 10px);
   animation: image-pulse 1.15s ease-in-out infinite;
 }
-.advertisement-image:not(.art-ready)::before { color: #fe607b; --dot: 7px }
+#sponsor picture:not(.art-ready)::before { color: #fe607b; --dot: 7px }
 #mini { --dot: 5px }
 @keyframes image-pulse {
   0%, 100% { box-shadow: -1.6em -.45em, 1.6em 0 0 -.12em; opacity:.6 }
   33% { transform: translateY(-.45em); box-shadow: -1.6em .45em 0 -.12em, 1.6em .45em 0 -.12em; opacity:1 }
   66% { transform: none; box-shadow: -1.6em 0 0 -.12em, 1.6em -.45em; opacity:.8 }
 }
-.advertisement-image.art-missing:not(.art-ready)::before {
+#sponsor picture.art-missing:not(.art-ready)::before {
   animation: none;
   width: 32px;
   height: 32px;
@@ -3505,8 +3506,8 @@ input:is([type='checkbox'],[type='radio']):not(.toggle input):enabled:hover {bor
 @media (prefers-reduced-motion: reduce) {
   .pose-loading::before, .model[aria-busy='true']::before, .stage.loading::before, #mini.loading::before, .tip-figure.tip-loading::before,
   :where(.gal-art,.gal-grid,.gal-submit-form button,#share-publish,#gallery-open)[aria-busy=true]::before,
-  .advertisement-image:not(.art-ready)::before { animation: none }
-  .advertisement-image img { transition: none }
+  #sponsor picture:not(.art-ready)::before { animation: none }
+  #sponsor picture img { transition: none }
 }
 
 .stage .preview { position:absolute; inset:0; width:100%; height:100%; display:block; }
@@ -3909,5 +3910,5 @@ details:not([open]) .expression-name { display:none; }
 }
 #studio-contact[hidden] { display: none; }
 
-#post-changes { font-size: 13px; line-height: 1.5; color: var(--ink); margin: 3px 0; padding: 9px 12px; border-radius: 10px; background: color-mix(in srgb, var(--blue) 9%, transparent); }
+#post-changes { font-size: 13px; line-height: 1.5; color: var(--ink); margin: 12px 0 0; padding: 9px 12px; border-radius: 10px; background: color-mix(in srgb, var(--blue) 9%, transparent); }
 #post-changes:empty { display: none; }

@@ -32,7 +32,7 @@ export function boards({c,t,menu,syncMenu,closeMenu},{visit,goBack,changeOrder})
   const descriptions = new Map()
   function describe(mode, config) {
     const fallback = mode === 'mix' || mode === 'latest' ? '' : c('rule' + mode[0].toUpperCase() + mode.slice(1))
-    const text = config?.text ?? fallback
+    const text = (config?.text ?? fallback).trim()
     note.textContent = text.replaceAll('{pool}', config?.pool || c('poolAll')).replaceAll('{rank}', config?.rank || 20)
     note.hidden = !text
     rules.hidden = !text && mode !== 'history'
@@ -125,5 +125,46 @@ export function boards({c,t,menu,syncMenu,closeMenu},{visit,goBack,changeOrder})
     for(const [key,title] of modes)buttons.get(key).querySelector('span').textContent=t(title)
     creator.translate()
   }
-  return {bar,rules,begin,update,translate,labels,go,adjust:creator.adjust,finish:()=>{refresh.disabled=false},month:()=>period}
+  // Measure one empty recommendation grid on open and viewport changes. The
+  // visible tab may have a note, paging, a profile header or no grid at all.
+  function measure(box, upload) {
+    const sample = el('div', 'gal-measure')
+    sample.inert = true
+    const title = el('div', 'gal-heading')
+    title.append(upload.cloneNode(true), el('button', 'gal-close'))
+    const toolbar = el('div', 'gal-toolbar')
+    const tabs = el('div', 'gal-tabs')
+    tabs.append(buttons.get('mix').cloneNode(true))
+    toolbar.append(tabs, control('gal-shuffle', t('galleryShuffle'), 'shuffle', null))
+    const area = el('div', 'gal-scroll is-fit')
+    const cells = el('div', 'gal-grid is-board is-fit')
+    area.append(cells)
+    sample.append(title, toolbar, area)
+    box.append(sample)
+
+    const style = getComputedStyle(cells)
+    const gap = parseFloat(style.rowGap)
+    const extra = parseFloat(style.getPropertyValue('--card-extra'))
+    const minCard = parseFloat(style.getPropertyValue('--phone-min-card'))
+    const columns = Number(style.getPropertyValue('--board-cols')) || 2
+    const inner = cells.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    const width = (inner - (columns - 1) * parseFloat(style.columnGap)) / columns
+    const room = area.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - 1
+    const maxRows = Number(style.getPropertyValue('--board-rows')) || 3
+    const rows = Math.floor((room + gap) / ((minCard || width) + extra + gap))
+    const frameRows = Math.max(minCard ? 2 : 1, Math.min(maxRows, rows))
+    // Keep the reference columns even when a board adds a translated note.
+    const card = Math.max(112, Math.floor((room + gap) / frameRows - gap - extra))
+    const used = frameRows * (width + extra + gap) - gap
+    const height = Math.ceil(sample.clientHeight - Math.max(0, room - used))
+    sample.remove()
+    box.style.setProperty('--gallery-height', height + 'px')
+    box.style.setProperty('--fit-card', card + 'px')
+    return { rows: frameRows, width: Math.min(width, card) }
+  }
+  return {
+    bar, rules, begin, update, translate, labels, go, measure, adjust: creator.adjust,
+    hasNote: () => !rules.hidden && !note.hidden,
+    finish: () => { refresh.disabled = false }, month: () => period,
+  }
 }

@@ -3,6 +3,8 @@ import { serviceRoot } from './environment.js'
 export const previewLab =
   location.hostname === '127.0.0.1' && !!document.querySelector('meta[name="mccag-preview"]')
 export async function community(action, data = {}, signal) {
+  // The standalone preview never sends account or publication data to the live service.
+  if (globalThis.MCCAG_OFFLINE) return globalThis.MCCAG_OFFLINE.gallery.request(action, data)
   const ctl = new AbortController()
   const cancel = () => ctl.abort()
   const timer = setTimeout(cancel, action === 'submit' ? 30000 : 18000)

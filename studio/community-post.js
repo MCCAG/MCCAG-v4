@@ -66,6 +66,10 @@ export function submitCode(ctx, host, code, back, done, login) {
     version = 0,
     candidate,
     ctl
+  host.closest('dialog').addEventListener('close', () => {
+    clearTimeout(timer)
+    ctl?.abort()
+  }, { once: true })
   function active(id) {
     return id === version && form.isConnected && !!form.closest('dialog[open]')
   }
@@ -111,6 +115,7 @@ export function submitCode(ctx, host, code, back, done, login) {
     preview.append(figure)
     timer = setTimeout(
       async () => {
+        if (!active(id)) return
         try {
           let decoded = await state.engine.resolveShare(input)
           if (!active(id)) return

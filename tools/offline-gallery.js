@@ -2,7 +2,7 @@
 import { makeCode, readCode } from '../studio/share.js'
 import { defaults, setView } from '../studio/quick.js'
 
-const key = 'mccag:offline-gallery:49'
+const key = 'mccag:offline-gallery:410'
 const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 function examples(site) {
   const rows = site.recommendations.map(({ code }) => code)
@@ -50,7 +50,7 @@ function randomOrder(rows) {
   }
   return rows
 }
-function choose(rows, { turn, avoid }) {
+function choose(rows, { turn, avoid, size = 6 }) {
   const fresh = [...rows].sort((a, b) => a.age - b.age)
   const popular = [...rows].sort((a, b) => b.likes - a.likes)
   const pools = [
@@ -62,15 +62,15 @@ function choose(rows, { turn, avoid }) {
   const extra = [0, 2, 0, 1, 2][turn % 5]
   function pick(pool, count, skip) {
     for (const row of randomOrder(pool)) {
-      if (chosen.size === 6 || count === 0) break
+      if (chosen.size === size || count === 0) break
       if (chosen.has(row) || (skip && avoid.includes(row.token))) continue
       chosen.add(row)
       count--
     }
   }
   pools.forEach((pool, i) => pick(pool, [2, 1, 2][i] + Number(extra === i), true))
-  pick([...rows], 6, true)
-  pick([...rows], 6, false)
+  pick([...rows], size, true)
+  pick([...rows], size, false)
   return randomOrder([...chosen])
 }
 function localGallery(site) {
@@ -119,23 +119,42 @@ function localGallery(site) {
     const { view, token } = input
     const items = all()
     const item = items.find((row) => row.token === token)
+    if (action === 'rules') return { register:true, post:true, vote:true, perDay:5, firstDay:2, pendingMax:10 }
     if (action === 'gallery') {
-      const shown = items.filter((r) => r.status === (view === 'pending' ? 'pending' : 'approved'))
-      const pages = Math.max(1, Math.ceil(shown.length / 6))
+      const size = input.size || 6
+      const shown = items.filter((r) => view === 'mine' ? r.own && r.status !== 'private' :
+        r.status === (view === 'pending' ? 'pending' : 'approved'))
+      const popular = ['hot','month','week','history'].includes(view)
+      shown.sort((a, b) => popular ? b.likes - a.likes || a.age - b.age : a.age - b.age)
+      // Include a one-work chart so the mobile preview exercises sparse lists.
+      if (view === 'month') shown.splice(1)
+      const pages = Math.max(1, Math.ceil(shown.length / size))
       const page = Math.min(input.page, pages)
-      const results =
-        view === 'mix'
-          ? choose(shown, input)
-          : shown
-              .sort((a, b) => (view === 'hot' ? b.likes - a.likes || a.age - b.age : a.age - b.age))
-              .slice((page - 1) * 6, page * 6)
-      return { items: results.map((r) => ({ ...r })), page, pages }
+      const results = view === 'mix' ? choose(shown, input) : shown.slice((page - 1) * size, page * size)
+      const author = { nickname:'MCCAG', number:'10000001', avatar:0, posts:shown.length,
+        likes:shown.reduce((n, r) => n + r.likes, 0), saves:0 }
+      return {
+        items:results.map((r, i) => ({ ...r, author:author.nickname, player:'NKeishi',
+          official:!r.own, rank:popular ? i + 1 : undefined })),
+        page, pages, months:['2026-12'], period:'2026-12',
+        author:view === 'author' ? author : undefined,
+        skin:view === 'skin' ? { player:'NKeishi', posts:shown.length } : undefined,
+      }
     }
     if (!item) throw Error('missing')
-    if (action === 'gallerySubmit') {
+    if (action === 'inspect') {
+      return { token, texture:'sample', player:'NKeishi', number:'10000001', reviewFirst:true }
+    }
+    if (action === 'withdraw' && item.own) {
+      item.status = 'withdrawn'
+      save()
+      return { ok:true }
+    }
+    if (action === 'gallerySubmit' || action === 'submit') {
       readCode(item.payload)
       if (item.status !== 'private')
         return { status: item.status === 'rejected' ? 'unavailable' : item.status }
+      item.own = true
       item.status = 'pending'
       save()
       return { status: 'submitted' }

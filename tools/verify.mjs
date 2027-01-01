@@ -13,6 +13,8 @@ import { issueCodes, resolveShare } from '../studio/short.js'
 import { makeCode } from '../studio/share.js'
 import { defaults } from '../studio/render.js'
 import { retryable } from '../studio/requests.js'
+import { activeAd } from '../studio/ads.js'
+import { loadArt } from '../studio/media.js'
 
 // The admin draft uses the current editor DOM and cannot silently start public analytics.
 const frame = await readFile(new URL('../content-preview.html', import.meta.url), 'utf8')
@@ -22,6 +24,34 @@ assert.deepEqual(ids(frame), ids(pageHTML))
 assert.match(frame, /studio\/content-preview\.js/)
 assert.match(frame, /noindex,nofollow/)
 assert.doesNotMatch(frame, /googletagmanager|studio\/app\.js/)
+
+// An old desktop retry must not replace an already cached mobile image.
+{
+  const slot = { start: 20, end: 40 }
+  const ads = { default: {}, schedule: [slot] }
+  assert.deepEqual(activeAd(ads, 19), { active: ads.default, next: 20 })
+  assert.equal(activeAd(ads, 20).active, slot)
+  assert.equal(activeAd(ads, 40).active, ads.default)
+  const classes = new Set()
+  const image = {
+    parentElement: {
+      classList: { add: c => classes.add(c), remove: (...keys) => keys.forEach(k => classes.delete(k)) },
+      setAttribute() {}, removeAttribute() {},
+    },
+    removeAttribute(key) { delete this[key] },
+  }
+  const fail = () => assert.fail('Unexpected fallback')
+  loadArt(image, 'large', fail, true)
+  const lateError = image.onerror
+  lateError()
+  assert.equal(image.src, undefined)
+  image.complete = true
+  image.naturalWidth = 889
+  loadArt(image, 'small', fail)
+  lateError()
+  assert.equal(image.src, 'small')
+  assert.ok(classes.has('art-ready') && !classes.has('art-missing'))
+}
 
 // Damaged entries must not suppress sync. Local defaults fill gaps without masking server edits.
 const fallback = JSON.parse(await readFile(new URL('../Resources/Data/SiteFallback.json', import.meta.url)))
@@ -138,7 +168,10 @@ try {
   const list = async (view, avoid = []) =>
     (await request('gallery', { view, page: 1, turn: 0, avoid })).items
   const send = async () => (await request('gallerySubmit', {token:id})).status
+  assert.equal((await list('month')).length, 1)
+  assert.equal((await request('inspect', { token: id })).reviewFirst, true)
   assert.equal(await send(), 'submitted')
+  assert.equal((await list('mine'))[0].token, id)
   assert.equal(await send(), 'pending')
   assert.equal((await list('pending'))[0].token, id)
   for (const view of ['mix','latest','hot']) assert.ok(!(await list(view)).some(r=>r.token===id))

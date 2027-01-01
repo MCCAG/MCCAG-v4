@@ -1,6 +1,10 @@
 /* The title and navigation are outside the only vertical scroller. */
 #gallery-dialog {overflow:hidden;overscroll-behavior:contain}
-#gallery-dialog[data-screen="list"].short-list {max-height:max-content}
+#gallery-dialog .gal-measure {
+  position:absolute;inset:0 0 auto;visibility:hidden;pointer-events:none;
+  display:flex;flex-direction:column;overflow:hidden;
+  height:min(var(--cm-height),var(--cm-limit));
+}
 #gallery-dialog .gal-scroll {overflow-x:hidden;overflow-y:auto;scrollbar-gutter:stable}
 #gallery-dialog .gal-footer:has(.gal-pages:empty):not(:has(a)) {display:none}
 #gallery-dialog .gal-footer:has(.gal-pages:empty) {margin-bottom:4px;font-size:12px}
@@ -58,9 +62,9 @@
    width:min(87vw,clamp(870px,110dvh,1060px));
    --cm-height:min(88dvh,944px);
  }
- #gallery-dialog .gal-heading {padding-block:16px 6px}
- #gallery-dialog .gal-heading h2 {font-size:19px;gap:7px}
- #gallery-dialog .gal-heading h2 svg {width:23px;height:23px}
+ :is(#gallery-dialog,#gallery-post) .gal-heading {padding-block:16px 6px}
+ :is(#gallery-dialog,#gallery-post) .gal-heading h2 {font-size:19px;gap:7px}
+ :is(#gallery-dialog,#gallery-post) .gal-heading h2 svg {width:23px;height:23px}
  #gallery-dialog .gal-toolbar button {font-size:14px;padding-block:9px 10px}
  #gallery-dialog .gal-grid {padding-block:14px;row-gap:var(--gal-gap)}
  .gal-grid .gal-card {padding:5px 5px 0;border-radius:14px}
@@ -93,46 +97,58 @@
   align-content:start;
 }
 #gallery-dialog .gal-grid.is-fit {flex:1 1 0;min-height:0}
-#gallery-dialog.short-list .gal-grid.is-fit {flex-basis:auto}
+#gallery-dialog .gal-grid.is-board {
+  grid-template-columns:repeat(var(--board-cols,2),minmax(0,var(--fit-card,1fr)));
+  justify-content:center;
+}
+#gallery-dialog .gal-grid.is-fit .gal-picture {
+  margin-inline:clamp(0px,(var(--fit-trim,0px) - var(--bar-trim,0px)) / 2,12px);
+}
 #gallery-dialog .gal-grid.is-fit .gal-empty {min-height:0}
 @media(max-width:740px) {
   #gallery-dialog .gal-grid {--card-extra:63px}
 }
 /* Fit three complete rows below the heading and note without shrinking labels or controls. */
 @media(max-width:540px) and (orientation:portrait) {
-  /* Follow the widest of the two-column grid, toolbar and translated note.
-     Leave room for the account controls while the board is loading. */
-  #gallery-dialog[data-screen="list"]:not(.short-list):has(.gal-grid.is-board.is-fit) {
-    width:max-content;min-width:clamp(84vw,320px,96vw);max-width:96vw;
+  /* Keep the same frame on lists and account screens, even with no results.
+     Short, two-row phones can use the full width. */
+  @media(min-height:680px) {
+    #gallery-dialog {width:min(96vw,max(84vw,320px,45dvh))}
   }
   #gallery-dialog .gal-grid.is-board {
+    padding-block:8px;row-gap:6px;
+  }
+  #gallery-dialog .gal-grid.is-board.is-fit {
     --phone-min-card:117px;--card-extra:59px;
-    grid-template-columns:repeat(2,minmax(0,var(--phone-card,1fr)));
-    justify-content:center;padding-block:8px;row-gap:6px;
+    --bar-trim:min(2px,var(--fit-trim,0px));
+  }
+  /* Use spare grid and action row padding before reducing square previews. */
+  #gallery-dialog > .gal-scroll.is-fit .gal-rules:not([hidden]) + .gal-grid {
+    padding-block:max(4px,8px - (var(--gallery-note,0px) - var(--cm-grow,0px)) / 2);
   }
   .gal-grid.is-board .cm-by {padding-block:2px 1px}
-  .gal-grid.is-board .gal-bar {padding-bottom:3px}
+  .gal-grid.is-board .gal-bar {padding-bottom:calc(3px - var(--bar-trim,0px))}
 }
 @media(max-width:540px) and (max-height:760px) and (orientation:portrait) {
-  #gallery-dialog[data-screen="list"] .gal-heading {padding-block:7px 3px}
+  #gallery-dialog[data-screen="list"] .gal-heading,
+  #gallery-dialog .gal-measure .gal-heading {padding-block:7px 3px}
   #gallery-dialog .gal-toolbar .gal-tabs button {padding-block:6px 7px}
   #gallery-dialog .gal-rules {margin-top:5px}
-  /* A two-line ranking note needs a little more room on short browser viewports. */
-  #gallery-dialog .gal-rules:not([hidden]) + .gal-grid.is-board {padding-block:5px}
+  #gallery-dialog .gal-rules:not([hidden]) + .gal-grid.is-board:not(.is-fit) {padding-block:5px}
 }
 @media(min-width:510px) and (max-width:740px) and (orientation:landscape) {
   #gallery-dialog .gal-grid {--board-cols:3}
 }
 @media(max-height:430px) {
-  #gallery-dialog {--cm-height:95dvh;max-height:calc(100dvh - 12px);height:var(--cm-height)}
-  #gallery-dialog .gal-heading {padding-block:5px 1px}
+  #gallery-dialog {--cm-height:95dvh;--cm-limit:calc(100dvh - 12px)}
+  :is(#gallery-dialog,#gallery-post) .gal-heading {padding-block:5px 1px}
   #gallery-dialog .gal-toolbar .gal-tabs button {padding-block:4px;min-height:28px}
   #gallery-dialog .gal-grid {padding-block:2px}
   #gallery-dialog .gal-rules {margin-top:3px;font-size:11px}
   #gallery-dialog .gal-footer:has(.gal-pages:empty) {margin-bottom:1px}
 }
 @media(min-width:741px) and (max-height:810px){
- #gallery-dialog .gal-heading {padding-block:10px 3px}
+ :is(#gallery-dialog,#gallery-post) .gal-heading {padding-block:10px 3px}
  #gallery-dialog .gal-toolbar button {padding-block:6px}
  .gal-rules {margin-top:6px;font-size:12px}
  #gallery-dialog .gal-grid {padding-block:10px}
@@ -148,7 +164,7 @@
   #gallery-dialog .gal-tabs {gap:clamp(8px,3vw,14px);overscroll-behavior-x:contain}
   #gallery-dialog .gal-tabs button {padding:9px 0 10px}
   #gallery-dialog .gal-shuffle {padding-inline:0}
-  #gallery-dialog .gal-heading {padding-block:10px 5px}
+  :is(#gallery-dialog,#gallery-post) .gal-heading {padding-block:10px 5px}
   #gallery-dialog .gal-toolbar .gal-shuffle svg {display:block;width:16px;height:16px}
   #gallery-dialog .gal-shuffle span {display:none}
   #gallery-dialog .gal-shuffle {width:28px;justify-content:end}

@@ -103,7 +103,7 @@ async function openGallery(code, destination = '', customBackground = false) {
       galleryStyle = new Promise((resolve, reject) => {
         const link = document.createElement('link')
         link.rel = 'stylesheet'
-        link.href = 'studio/gallery.css?v=49'
+        link.href = 'studio/gallery.css?v=410'
         link.onload = resolve
         link.onerror = () => { link.remove(); galleryStyle = null; reject(Error('style')) }
         document.head.append(link)

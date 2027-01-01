@@ -55,6 +55,7 @@ export function browse(context, code = '', destination = '') {
     activity('post')
     postCode('')
   })
+  upload.setAttribute('aria-haspopup', 'dialog')
   const user = el('div', 'cm-user')
   user.id = 'gallery-user'
   const home = control('cm-home', c('home'), null, () => showAuthor(), true)
@@ -77,7 +78,6 @@ export function browse(context, code = '', destination = '') {
     job
   const screen = (mode) => {
     const form = mode !== 'list'
-    if(!form)box.style.removeProperty('--cm-height')
     box.dataset.screen = mode
     board.bar.hidden = scroll.hidden = footer.hidden = form
     actions.hidden = form
@@ -178,45 +178,76 @@ export function browse(context, code = '', destination = '') {
     profile.title = me ? c('account') : c('login')
   }
   function freeze() {
-    // Keep the full browser height for account views, even after an expired post session.
-    box.classList.remove('short-list')
-    if (box.dataset.screen === 'list' && box.offsetHeight) box.style.setProperty('--cm-height', box.offsetHeight + 'px')
     stop?.()
     job?.abort()
     version++
   }
-  function auth(after) {
+  function auth(after, dialog = box, host = account) {
     if (offline) return box.message(c('localOnly'), true)
     zoom?.close()
-    freeze()
-    screen('auth')
+    if (dialog === box) {
+      freeze()
+      screen('auth')
+    } else dialog.dataset.screen = 'auth'
     signIn(
       ctx,
-      account,
+      host,
       async (info, restored) => {
         await session(info)
-        if (!box.open) return
+        if (!box.open || !dialog.open) return
         update(info)
-        if (restored) box.message(c('restored'))
+        if (restored) dialog.message(c('restored'))
         if (after) after()
         else load(view, page, { keep: true })
       },
-      () => load(view, page, { keep: true }),
+      () => dialog === box ? load(view, page, { keep: true }) : dialog.close(),
     )
   }
+  let publisher
   function postCode(value) {
     toggleMenu(false)
-    if (!me) return auth(() => postCode(value))
-    freeze()
-    screen('post')
-    submitCode(
-      { ...ctx, officialOnly: me.officialOnly, reviewFirst: me.reviewFirst },
-      account,
-      value,
-      () => load(view, page, { keep: true }),
-      () => load('mine', 1, { record: 'mine' }),
-      (current) => auth(() => postCode(current || value)),
-    )
+    // The share entry already owns a dialog. From a list, keep the board and
+    // its loaded canvases mounted behind a second, independent modal.
+    if (publisher?.open) return
+    const overlay = box.dataset.screen === 'list'
+    const dialog = overlay ? panel('post', t('galleryTitle'), t) : box
+    const host = overlay ? el('div', 'cm-view') : account
+    if (overlay) {
+      const owner = me?.number, listVersion = version
+      publisher = dialog
+      dialog.append(host)
+      dialog.addEventListener('close', () => {
+        if (publisher === dialog) publisher = null
+        if (!box.open) return
+        // Never show the previous account's private list after a failed or changed login.
+        if (owner && me?.number !== owner && version === listVersion) load('mix')
+        else resize()
+      }, { once: true })
+      dialog.present()
+    }
+    function compose(code) {
+      if (!me && !offline) return auth(() => compose(code), dialog, host)
+      if (overlay) dialog.dataset.screen = 'post'
+      else {
+        freeze()
+        screen('post')
+      }
+      submitCode(
+        { ...ctx, officialOnly: me?.officialOnly, reviewFirst: me?.reviewFirst },
+        host,
+        code,
+        () => overlay ? dialog.close() : load(view, page, { keep: true }),
+        () => {
+          if (overlay) dialog.close()
+          load('mine', 1, { record: 'mine' })
+        },
+        (current) => {
+          update(null)
+          compose(current || code)
+        },
+      )
+    }
+    compose(value)
   }
   function goSettings() {
     freeze()
@@ -271,76 +302,70 @@ export function browse(context, code = '', destination = '') {
       load(view, page, { keep: true })
     }
   })
-  function fitList() {
-    if (!grid.firstElementChild?.classList.contains('gal-card')) return
-    const columns = Number(getComputedStyle(grid).getPropertyValue('--board-cols')) || 2
-    box.classList.toggle('short-list', grid.childElementCount <= columns * 2)
-  }
-  // Measure full capacity even if the previous batch had only one or two rows.
+  let frame
   function layout() {
-    box.classList.remove('short-list')
-    const batch = isOneScreen(view)
+    if (!frame) frame = board.measure(box, upload)
+    const note = board.hasNote() ? grid.offsetTop : 0
+    box.style.setProperty('--gallery-note', note + 'px')
     const style = getComputedStyle(grid)
-    const cols = Number(style.getPropertyValue('--board-cols'))
+    const cols = Number(style.getPropertyValue('--board-cols')) || 2
     const rows = Number(style.getPropertyValue('--board-rows'))
-    const minCard = parseFloat(style.getPropertyValue('--phone-min-card'))
-    if (!batch && !minCard) return isBoard(view) ? 20 : (rows && cols ? rows * cols : 15)
-    // Grid tracks resolve to pixels. A square image plus the two information
-    // lines must fit as a whole, even when a translated rule wraps.
+    if (!isBoard(view)) return rows ? rows * cols : 15
+    if (!isOneScreen(view)) return 20
+    // If a note is taller than the space below the window, distribute
+    // the remaining shortfall across rows without changing the columns.
     const gap = parseFloat(style.rowGap) || 0
-    // Layout pixels ignore the dialog's opening scale and the current scroll
-    // position. Allow for subpixel rounding of the scroller and the note.
-    const room = scroll.clientHeight - grid.offsetTop - 1 - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+    const room = scroll.clientHeight - note - 1 - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
     const extra = parseFloat(style.getPropertyValue('--card-extra'))
-    if (minCard) {
-      // The board note can wrap. Size the two columns from the remaining height,
-      // leaving both action lines visible under each square preview.
-      const count = room >= 3 * (minCard + extra) + 2 * gap ? 3 : 2
-      const width = Math.floor((room + gap) / count - gap - extra)
-      grid.style.setProperty('--phone-card', Math.max(112, width) + 'px')
-      return batch ? count * 2 : 20
-    }
-    const cardHeight = parseFloat(style.gridTemplateColumns) + extra
-    const count = Math.max(1, Math.min(rows || 3, Math.floor((room + gap) / (cardHeight + gap))))
-    return count * (cols || 2)
+    const width = (room + gap) / frame.rows - gap - extra
+    grid.style.setProperty('--fit-trim', Math.max(0, frame.width - width) + 'px')
+    return frame.rows * cols
   }
-  let capacity=15,resizeTimer
-  const resize=()=>{
-    clearTimeout(resizeTimer)
-    resizeTimer=setTimeout(()=>{
-      if(!box.open||box.dataset.screen!=='list')return
-      const size=layout()
-      if(size!==capacity){
-        const next=Math.floor((page-1)*capacity/size)+1
+  let capacity = 15, resizeFrame
+  function resize() {
+    if (resizeFrame) return
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0
+      if (!box.open || box.dataset.screen === 'post') return
+      if (!frame) frame = board.measure(box, upload)
+      if (publisher?.open || box.dataset.screen !== 'list') return
+      const size = layout()
+      if (size !== capacity) {
+        const next = Math.floor((page - 1) * capacity / size) + 1
         load(view, next, { keep: true })
-      } else fitList()
-    },180)
+      }
+    })
   }
   const observer = globalThis.ResizeObserver && new ResizeObserver(resize)
   observer?.observe(scroll)
   observer?.observe(board.rules)
-  window.addEventListener('resize',resize)
+  function viewportChanged() {
+    frame = null
+    resize()
+  }
+  window.addEventListener('resize', viewportChanged)
   box.addEventListener('close', () => {
     context.closeMenu()
     observer?.disconnect()
-    window.removeEventListener('resize',resize)
-    clearTimeout(resizeTimer)
+    window.removeEventListener('resize', viewportChanged)
+    cancelAnimationFrame(resizeFrame)
     version++
     job?.abort()
     stop?.()
     zoom?.close()
+    publisher?.close()
   })
   box.append(board.bar, scroll, footer, account)
   box.present()
+  if (mine) frame = board.measure(box, upload)
   if (code) activity('sharePost')
   else if (mine) activity('directMine')
   else if (destination === 'featured') activity('directFeatured')
   else if (destination === 'history') activity('directHistory')
   else activity('open')
   if (code && offline) {
-    load('mix')
-    box.message(c('localOnly'), true)
-  } else if (code||mine) {
+    postCode(code)
+  } else if (code || mine) {
     if (code) box.dataset.post = ''
     screen('wait')
     account.setAttribute('aria-busy', 'true')
@@ -561,17 +586,19 @@ export function browse(context, code = '', destination = '') {
       if (seq !== version || !box.open) return
       update(data.me || null)
       board.update(data)
+      // The history picker can keep the same height when the server
+      // adds or clears its note, so a ResizeObserver alone can miss it.
+      if (isBoard(mode)) resize()
       if(mode==='mix'&&!params.keep)draw=(draw+capacity)%100
       items = data.items
       page = data.page
       for (const item of items) {
         item.allowSelf = !!data.allowSelf
-        if (offline) item.state = 'approved'
+        if (offline) item.state = item.status || 'approved'
       }
       const nodes = new Map()
       if (items.length) {
         grid.replaceChildren(...items.map(item => works.card(item, nodes, mode, box)))
-        fitList()
         if (previousTop) scroll.scrollTop = previousTop
         if (focus && mode === 'history') {
           const index = items.findIndex(item => item.token === focus)

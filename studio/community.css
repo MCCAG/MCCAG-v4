@@ -2,7 +2,17 @@
 .gallery-dialog [hidden] {display:none!important}
 #gallery-dialog {
   --cm-height:min(92dvh,838px);
-  height:min(var(--cm-height),calc(100dvh - 30px));position:fixed;
+  --cm-limit:calc(100dvh - 30px);
+  --cm-base:min(var(--cm-height),var(--cm-limit),var(--gallery-height,100dvh));
+  height:var(--cm-base);max-height:var(--cm-limit);position:fixed;
+}
+/* Add the measured note below the centered frame. Equal increments to top
+   and height keep the heading anchored while the lower edge moves. */
+#gallery-dialog[data-screen="list"] {
+  --cm-grow:clamp(0px,var(--gallery-note,0px),(100dvh - var(--cm-base)) / 2 - 8px);
+  top:var(--cm-grow);bottom:0;
+  height:calc(var(--cm-base) + var(--cm-grow));
+  max-height:calc(100dvh - 12px);
 }
 #gallery-dialog .gal-scroll {flex:1 1 auto}
 #gallery-dialog .gal-grid {padding-block:14px;row-gap:12px}
@@ -10,8 +20,8 @@
  #gallery-dialog .gal-grid {padding-block:9px}
 }
 #gallery-dialog .gal-footer {margin-bottom:8px}
-#gallery-dialog .gal-heading {padding-block:16px 9px}
-#gallery-dialog .gal-heading h2 {flex-shrink:1}
+:is(#gallery-dialog,#gallery-post) .gal-heading {padding-block:16px 9px}
+:is(#gallery-dialog,#gallery-post) .gal-heading h2 {flex-shrink:1}
 #gallery-dialog .cm-actions {display:flex;align-items:center;gap:10px;position:relative}
 .gallery-dialog .cm-user {display:inline-flex;align-items:center;background:var(--gal-tint);border-radius:10px;min-width:0}
 .gallery-dialog .cm-account {padding:5px 12px;min-height:36px;min-width:0}
@@ -121,23 +131,25 @@
 .cm-form .cm-outline {background:var(--gal-tint);min-height:41px}
 .cm-form .cm-danger {background:#d83c59;color:white}
 .cm-rules,.cm-sensitive {padding:6px var(--gal-pad) 24px;line-height:1.75;overflow:auto;display:flex;flex-direction:column;gap:12px}
-/* Posting has one form. Keep the board dimensions for browsing only. */
-#gallery-dialog[data-screen="post"], #gallery-dialog[data-screen="wait"][data-post] {
+/* Use the same compact form over a community list and from the share panel. */
+#gallery-post {overflow:hidden;overscroll-behavior:contain}
+#gallery-post[data-screen="auth"] {width:min(94vw,480px);height:min(90dvh,650px)}
+:is(#gallery-dialog,#gallery-post)[data-screen="post"], #gallery-dialog[data-screen="wait"][data-post] {
   --gal-pad:clamp(16px,4vw,24px);
   width:min(94vw,480px);
   height:fit-content;
   max-height:calc(100dvh - 24px);
 }
 #gallery-dialog[data-screen="wait"][data-post] .cm-view {flex:0 1 260px}
-#gallery-dialog[data-screen="post"] .cm-view {flex:0 1 auto;padding-bottom:var(--gal-pad)}
-#gallery-dialog[data-screen="post"] .cm-post {width:100%;margin:0;padding:2px 1px 0;gap:12px}
+:is(#gallery-dialog,#gallery-post)[data-screen="post"] .cm-view {flex:0 1 auto;padding-bottom:var(--gal-pad)}
+:is(#gallery-dialog,#gallery-post)[data-screen="post"] .cm-post {width:100%;margin:0;padding:2px 1px 0;gap:12px}
 .cm-post h3 {margin:0 0 4px}
 .cm-post :is(.cm-post-hint,.gal-warning) {text-wrap:pretty}
 .cm-post .cm-line {flex-wrap:wrap}
 .cm-post .cm-line button {max-width:100%;height:auto;text-align:start}
 @media(max-height:690px) {
-  #gallery-dialog[data-screen="post"] .cm-view {padding-bottom:14px}
-  #gallery-dialog[data-screen="post"] .cm-post {gap:9px}
+  :is(#gallery-dialog,#gallery-post)[data-screen="post"] .cm-view {padding-bottom:14px}
+  :is(#gallery-dialog,#gallery-post)[data-screen="post"] .cm-post {gap:9px}
 }
 .cm-post-hint,.cm-rules ol,.cm-rules p,.cm-sensitive p {font-size:14px;color:var(--gal-hint)}
 .cm-rules ol {margin:0;padding:0;padding-inline-start:1.65em;list-style:decimal outside;overflow-wrap:anywhere}
@@ -154,8 +166,8 @@
 }
 @media(max-width:740px){
  #gallery-dialog {--cm-height:95dvh}
- #gallery-dialog .gal-heading {padding-block:12px 7px;gap:6px}
- #gallery-dialog .gal-heading h2 {font-size:16px;gap:4px}
+ :is(#gallery-dialog,#gallery-post) .gal-heading {padding-block:12px 7px;gap:6px}
+ :is(#gallery-dialog,#gallery-post) .gal-heading h2 {font-size:16px;gap:4px}
  #gallery-dialog .cm-actions {gap:5px}
  .gallery-dialog .cm-account {font-size:12px;min-height:32px;gap:4px;padding:4px 7px}
  .gallery-dialog .cm-home {min-height:32px;padding:5px}
@@ -178,13 +190,13 @@
  .cm-view .cm-back {font-size:13px}
  html:not(:lang(zh)) .cm-user:not(:has(.cm-avatar)) span {display:none}
  html:not(:lang(zh)) .cm-user:not(:has(.cm-avatar)) svg {height:17px;width:18px}
- html:not(:lang(zh)) #gallery-dialog .gal-heading h2 svg {display:none}
+ html:not(:lang(zh)) :is(#gallery-dialog,#gallery-post) .gal-heading h2 svg {display:none}
 }
 @media(max-width:420px){
  #gallery-dialog .gal-toolbar .gal-shuffle svg,.cm-actions .gal-publish svg {display:none}
  .cm-actions .gal-publish {white-space:nowrap}
  html:not(:lang(zh)) #gallery-dialog .gal-tabs {gap:8px}
- #gallery-dialog .gal-heading h2 svg {display:none}
+ :is(#gallery-dialog,#gallery-post) .gal-heading h2 svg {display:none}
  #gallery-dialog .gal-toolbar button {font-size:12px}
 }
 @media(max-width:740px) {
@@ -192,7 +204,7 @@
  .cm-actions .cm-user .cm-avatar {width:20px;height:20px}
 }
 @media(max-width:355px) {
- #gallery-dialog .gal-heading h2 {font-size:14px}
+ :is(#gallery-dialog,#gallery-post) .gal-heading h2 {font-size:14px}
  #gallery-dialog .gal-heading .gal-publish {padding-inline:6px;font-size:12px}
  #gallery-dialog .gal-tabs {gap:9px}
  .cm-actions .cm-account svg {display:none}
